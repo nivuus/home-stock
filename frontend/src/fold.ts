@@ -2,7 +2,7 @@
  *
  *  One folding for every search of the panel, so that what the server finds
  *  and what a screen filters locally agree. The steps mirror the server:
- *  expand the œ/æ ligatures, apply Unicode full case folding (Python's
+ *  expand the oe/ae ligatures (U+0153, U+00E6), apply Unicode full case folding (Python's
  *  `str.casefold`: "ß" → "ss", final sigma → σ), decompose, drop combining
  *  marks only when they sit on a Latin letter (an accent there is a variant of
  *  the letter; in Japanese, Devanagari, Thai or Cyrillic it is part of it),
@@ -13,7 +13,8 @@
 import { caseFold } from 'unicode-case-folding';
 
 const LIGATURES: ReadonlyArray<[RegExp, string]> = [
-  [/œ/g, 'oe'], [/æ/g, 'ae'], [/Œ/g, 'OE'], [/Æ/g, 'AE'],
+  // policy: allow-fr on the next line: the ligature letters are the data being folded.
+  [/œ/g, 'oe'], [/æ/g, 'ae'], [/Œ/g, 'OE'], [/Æ/g, 'AE'], // policy: allow-fr
 ];
 const LATIN = /\p{Script=Latin}/u;
 const MARK = /\p{M}/u;

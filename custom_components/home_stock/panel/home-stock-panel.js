@@ -362,10 +362,10 @@ const ce=e=>(t,i)=>{void 0!==i?i.addInitializer(()=>{customElements.define(e,t)}
     `}rendreRepartition(e){if(void 0===e.estimated)return B;const t=e.unpriced_lines??0,i=(e.list_items??0)>0?`${e.checked_items??0} / ${e.list_items} de la liste`:null;return I`
       <p class="repartition">${`dont ${Me(e.estimated,this.money)} estimé`+(t>0?`, ${t} ligne${t>1?"s":""} sans prix`:"")}</p>
       ${i?I`<p class="progression">${i}</p>`:B}
-    `}render(){const e=this.donnees;if(!e)return I`<p class="vide">Aucune session de courses ouverte.</p>`;const t=function(e){const t=[];for(const i of e){const e=i.aisle_name??"Sans rayon",s=t[t.length-1];s&&s.rayon===e?s.lignes.push(i):t.push({rayon:e,lignes:[i]})}return t}(e.lines),i="shopping"!==e.session.state;return I`
+    `}render(){const e=this.donnees;if(!e)return I`<p class="vide">Aucune session de courses ouverte.</p>`;const t=function(e){const t=[];for(const i of e){const e=i.aisle_name??"Sans rayon",s=t[t.length-1];s&&s.rayon===e?s.lignes.push(i):t.push({rayon:e,lignes:[i]})}return t}(e.lines),i="shopping"!==e.session.state,s=Me(e.totals.total,this.money);return I`
       <section class="entete">
         <p class="magasin">${e.session.store??"Sans enseigne"}</p>
-        <p class="total">${Me(e.totals.total,this.money)}</p>
+        <p class="total">${s}</p>
       </section>
 
       ${this.rendreRepartition(e.totals)}
@@ -483,12 +483,12 @@ const ce=e=>(t,i)=>{void 0!==i?i.addInitializer(()=>{customElements.define(e,t)}
       <button class="ouvrir-session" ?disabled=${this.enCours} @click=${this.ouvrir}>
         ${this.enCours?"Ouverture…":"Ouvrir la session"}
       </button>
-    `}rendreCloture(e){const t="shopping"===e.session.state,i=e.totals.pending;return I`
+    `}rendreCloture(e){const t="shopping"===e.session.state,i=e.totals.pending,s=Me(e.totals.total,this.money);return I`
       <h2 class="titre">${t?"Session en cours":"Courses à ranger"}</h2>
       <p class="magasin-retenu">${e.session.store??"Sans enseigne"}</p>
       <p class="resume">
         ${e.totals.lines} ligne${e.totals.lines>1?"s":""} —
-        ${Me(e.totals.total,this.money)}
+        ${s}
       </p>
       ${t&&(e.totals.list_items??0)>0?I`
         <button class="emporter-liste" @click=${()=>this.dispatchEvent(new CustomEvent("aller-liste",{bubbles:!0,composed:!0}))}>
@@ -2632,7 +2632,8 @@ const ce=e=>(t,i)=>{void 0!==i?i.addInitializer(()=>{customElements.define(e,t)}
           .mode=${"shopping"===this.session?.session?.state?"panier":"rangement"}
           .connexion=${this.connexion} .file=${this.file} @article-pret=${this.surArticlePret}>
         </home-stock-fiche>`:"panier"===this.ecran&&this.session?I`
-        <home-stock-panier .money=${this.connexion?.money()} .donnees=${this.session} .connexion=${this.connexion}
+        <home-stock-panier .donnees=${this.session} .connexion=${this.connexion}
+          .money=${this.connexion?.money()}
           .file=${this.file} .enAttente=${this.enAttente} @file-changee=${this.surFileChangee}>
         </home-stock-panier>`:"rangement"===this.ecran?I`
         <home-stock-rangement .lignes=${this.lignesARanger} .connexion=${this.connexion} .file=${this.file}
@@ -2640,7 +2641,8 @@ const ce=e=>(t,i)=>{void 0!==i?i.addInitializer(()=>{customElements.define(e,t)}
           @ligne-autonome-rangee=${this.surLigneAutonomeRangee} @termine=${this.surRangementTermine}
           @file-changee=${this.surFileChangee}>
         </home-stock-rangement>`:"session"===this.ecran?I`
-        <home-stock-session .money=${this.connexion?.money()} .donnees=${this.session} .connexion=${this.connexion}
+        <home-stock-session .donnees=${this.session} .connexion=${this.connexion}
+          .money=${this.connexion?.money()}
           .file=${this.file} .enAttente=${this.enAttente}
           @session-changee=${this.surSessionChangee} @file-changee=${this.surFileChangee}
           >
@@ -2654,7 +2656,8 @@ const ce=e=>(t,i)=>{void 0!==i?i.addInitializer(()=>{customElements.define(e,t)}
         <home-stock-consommation .connexion=${this.connexion} .file=${this.file}
           .productId=${this.produitAManger}>
         </home-stock-consommation>`:"journal"===this.ecran?I`
-        <home-stock-journal .money=${this.connexion?.money()} .connexion=${this.connexion} .file=${this.file}
+        <home-stock-journal .connexion=${this.connexion} .file=${this.file}
+          .money=${this.connexion?.money()}
           .large=${this.large} @file-changee=${this.surFileChangee}>
         </home-stock-journal>`:"recettes"===this.ecran?I`
         <home-stock-recettes .connexion=${this.connexion} .file=${this.file}
@@ -2677,15 +2680,18 @@ const ce=e=>(t,i)=>{void 0!==i?i.addInitializer(()=>{customElements.define(e,t)}
         <home-stock-equipements .connexion=${this.connexion} .file=${this.file}
           .large=${this.large} @file-changee=${this.surFileChangee}>
         </home-stock-equipements>`:"liste"===this.ecran?I`
-        <home-stock-liste .money=${this.connexion?.money()} .connexion=${this.connexion} .file=${this.file}
+        <home-stock-liste .connexion=${this.connexion} .file=${this.file}
+          .money=${this.connexion?.money()}
           .enAttente=${this.enAttente} .large=${this.large} @file-changee=${this.surFileChangee}>
         </home-stock-liste>`:"ticket"===this.ecran?I`
-        <home-stock-ticket .money=${this.connexion?.money()} .connexion=${this.connexion} .file=${this.file}
+        <home-stock-ticket .connexion=${this.connexion} .file=${this.file}
+          .money=${this.connexion?.money()}
           .enAttente=${this.enAttente} .ticket=${this.ticketOuvert}
           .agentConfigure=${this.agentTicketConfigure} .large=${this.large}
           @file-changee=${this.surFileChangee}>
         </home-stock-ticket>`:I`
-      <home-stock-scanner .money=${this.connexion?.money()} .session=${this.session?.session?{store:this.session.session.store}:null}
+      <home-stock-scanner .session=${this.session?.session?{store:this.session.session.store}:null}
+        .money=${this.connexion?.money()}
         .derniereFiche=${this.derniereFiche} .enAttente=${this.enAttente} @code-lu=${this.surCodeLu}>
       </home-stock-scanner>`}render(){const e="fiche"===this.ecran;return I`
       <div class="coquille ${this.large?"large":""}">

@@ -725,7 +725,8 @@ export class PanneauGardeManger extends LitElement {
     }
     if (this.ecran === 'panier' && this.session) {
       return html`
-        <home-stock-panier .money=${this.connexion?.money()} .donnees=${this.session} .connexion=${this.connexion}
+        <home-stock-panier .donnees=${this.session} .connexion=${this.connexion}
+          .money=${this.connexion?.money()}
           .file=${this.file} .enAttente=${this.enAttente} @file-changee=${this.surFileChangee}>
         </home-stock-panier>`;
     }
@@ -739,7 +740,8 @@ export class PanneauGardeManger extends LitElement {
     }
     if (this.ecran === 'session') {
       return html`
-        <home-stock-session .money=${this.connexion?.money()} .donnees=${this.session} .connexion=${this.connexion}
+        <home-stock-session .donnees=${this.session} .connexion=${this.connexion}
+          .money=${this.connexion?.money()}
           .file=${this.file} .enAttente=${this.enAttente}
           @session-changee=${this.surSessionChangee} @file-changee=${this.surFileChangee}
           >
@@ -765,7 +767,8 @@ export class PanneauGardeManger extends LitElement {
     }
     if (this.ecran === 'journal') {
       return html`
-        <home-stock-journal .money=${this.connexion?.money()} .connexion=${this.connexion} .file=${this.file}
+        <home-stock-journal .connexion=${this.connexion} .file=${this.file}
+          .money=${this.connexion?.money()}
           .large=${this.large} @file-changee=${this.surFileChangee}>
         </home-stock-journal>`;
     }
@@ -809,20 +812,23 @@ export class PanneauGardeManger extends LitElement {
     }
     if (this.ecran === 'liste') {
       return html`
-        <home-stock-liste .money=${this.connexion?.money()} .connexion=${this.connexion} .file=${this.file}
+        <home-stock-liste .connexion=${this.connexion} .file=${this.file}
+          .money=${this.connexion?.money()}
           .enAttente=${this.enAttente} .large=${this.large} @file-changee=${this.surFileChangee}>
         </home-stock-liste>`;
     }
     if (this.ecran === 'ticket') {
       return html`
-        <home-stock-ticket .money=${this.connexion?.money()} .connexion=${this.connexion} .file=${this.file}
+        <home-stock-ticket .connexion=${this.connexion} .file=${this.file}
+          .money=${this.connexion?.money()}
           .enAttente=${this.enAttente} .ticket=${this.ticketOuvert}
           .agentConfigure=${this.agentTicketConfigure} .large=${this.large}
           @file-changee=${this.surFileChangee}>
         </home-stock-ticket>`;
     }
     return html`
-      <home-stock-scanner .money=${this.connexion?.money()} .session=${this.session?.session ? { store: this.session.session.store } : null}
+      <home-stock-scanner .session=${this.session?.session ? { store: this.session.session.store } : null}
+        .money=${this.connexion?.money()}
         .derniereFiche=${this.derniereFiche} .enAttente=${this.enAttente} @code-lu=${this.surCodeLu}>
       </home-stock-scanner>`;
   }

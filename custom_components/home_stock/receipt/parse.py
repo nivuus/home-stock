@@ -1,12 +1,12 @@
-"""La réponse structurée d'un modèle → des lignes validées, une par une.
+"""A model's structured answer -> validated lines, one by one.
 
-Aucun réseau, aucun `hass`, aucun SQLite. `parse()` **ne lève jamais** : le
-seul appelant est une lecture de ticket, et un ticket illisible est un
-inconvénient, pas une panne.
+No network, no `hass`, no SQLite. `parse()` **never raises**: its only
+caller is a receipt read, and an unreadable receipt is an inconvenience,
+not a failure.
 
-**La réponse structurée est validée quand même.** Un schéma contraint la
-FORME, pas la VRAISEMBLANCE : rien n'empêche un modèle de rendre une ligne
-plus chère que le ticket entier, ou une date en 1970.
+**The structured answer is validated anyway.** A schema constrains the
+SHAPE, not the PLAUSIBILITY: nothing stops a model from returning a line
+dearer than the whole receipt, or a date in 1970.
 
 No absolute price ceiling: a receipt can be in any currency, and a number
 that is absurd in one is ordinary in another (1 200 is a lunch in yen). The
@@ -14,12 +14,12 @@ checks that hold in every currency are the ones applied: no negative price,
 no line dearer than the total printed under it, and the gap between the
 lines and the total reported, never hidden.
 
-**Une ligne fautive est écartée SEULE**, contrairement à la nutrition OFF du
-lot 1 où un dépassement refuse toute la fiche. La différence est assumée :
-une fiche OFF est un tout cohérent dont une valeur aberrante trahit la table
-entière ; un ticket est une suite de lignes indépendantes, et perdre les
-dix-neuf bonnes parce que la vingtième est illisible n'aide personne.
-L'écart au total rend l'omission visible.
+**A faulty line is dropped ALONE**, unlike the Open Food Facts nutrition of
+the first lot, where one out-of-range value refuses the whole product sheet.
+The difference is deliberate: a product sheet is a coherent whole in which
+one absurd value betrays the entire table; a receipt is a sequence of
+independent lines, and losing the nineteen good ones because the twentieth
+is unreadable helps nobody. The gap to the total makes the omission visible.
 """
 from __future__ import annotations
 

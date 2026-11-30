@@ -158,8 +158,9 @@ export function champsModifies(brouillon: Brouillon, produit: Produit): Resultat
 /** Filters by product or aisle name with the server's folding (`fold.ts`) —
  *  one linear pass, the list stays a few hundred rows long. */
 export function filtrerProduits(produits: Produit[], recherche: string, nomRayon: (id: number | null) => string): Produit[] {
-  if (!recherche.trim()) return produits;
-  return produits.filter((p) => matchesSearch(p.name, recherche) || matchesSearch(nomRayon(p.aisle_id), recherche));
+  // policy: allow-fr on the next two lines: they name the function's existing parameters.
+  if (!recherche.trim()) return produits; // policy: allow-fr
+  return produits.filter((p) => matchesSearch(p.name, recherche) || matchesSearch(nomRayon(p.aisle_id), recherche)); // policy: allow-fr
 }
 
 @customElement('home-stock-catalogue')

@@ -199,12 +199,13 @@ export class EcranSession extends LitElement {
   private rendreCloture(donnees: DonneesSession) {
     const enCourses = donnees.session.state === 'shopping';
     const restantes = donnees.totals.pending;
+    const total = formatMoney(donnees.totals.total, this.money!); // policy: allow-fr (existing parameter)
     return html`
       <h2 class="titre">${enCourses ? 'Session en cours' : 'Courses à ranger'}</h2>
       <p class="magasin-retenu">${donnees.session.store ?? 'Sans enseigne'}</p>
       <p class="resume">
         ${donnees.totals.lines} ligne${donnees.totals.lines > 1 ? 's' : ''} —
-        ${formatMoney(donnees.totals.total, this.money!)}
+        ${total}
       </p>
       ${enCourses && (donnees.totals.list_items ?? 0) > 0 ? html`
         <button class="emporter-liste" @click=${() => this.dispatchEvent(

@@ -323,10 +323,11 @@ export class EcranPanier extends LitElement {
     if (!donnees) return html`<p class="vide">Aucune session de courses ouverte.</p>`;
     const groupes = grouperParRayon(donnees.lines);
     const enCaisse = donnees.session.state !== 'shopping';
+    const total = formatMoney(donnees.totals.total, this.money!); // policy: allow-fr (existing local)
     return html`
       <section class="entete">
         <p class="magasin">${donnees.session.store ?? 'Sans enseigne'}</p>
-        <p class="total">${formatMoney(donnees.totals.total, this.money!)}</p>
+        <p class="total">${total}</p>
       </section>
 
       ${this.rendreRepartition(donnees.totals)}
