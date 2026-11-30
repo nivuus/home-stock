@@ -1,4 +1,4 @@
-pytest-homeassistant==2026.11.1
+pytest-homeassistant==2026.11.3
 
 # pytest-homeassistant is the harness published from home-assistant/core, one
 # release per Home Assistant release. It replaces
