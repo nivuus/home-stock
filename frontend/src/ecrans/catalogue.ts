@@ -1,3 +1,5 @@
+// policy: allow-long-file -- already 611 lines on main; this branch only swaps the
+// search filter for the server's folding (fold.ts). Splitting it is its own change.
 /** L'écran Catalogue : consultation et correction des produits.
  *
  *  Pensé pour le PC — un champ de recherche, une liste dense, l'édition

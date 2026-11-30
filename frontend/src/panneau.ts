@@ -1,3 +1,5 @@
+// policy: allow-long-file -- already 907 lines on main; this branch only hands
+// each screen the household's money format. Splitting the panel is its own change.
 import { LitElement, html, css, nothing, type PropertyValues } from 'lit';
 import { customElement, property, state } from 'lit/decorators.js';
 import { Connexion, type Hass } from './connexion';

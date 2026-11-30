@@ -1,3 +1,5 @@
+// policy: allow-long-file -- already 588 lines on main; this branch only writes
+// amounts in the household's currency. Splitting it is its own change.
 /** L'écran « journal » : ce qui est sorti du stock, jour par jour.
  *
  *  Deux vues : le détail d'UNE journée (`home_stock/journal/day`) et un
