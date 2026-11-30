@@ -11,18 +11,30 @@ jobs:
   security:
     uses: nivuus/.github/.github/workflows/security.yml@main
     with:
-      # pytest-homeassistant-custom-component pins Home Assistant, which uses
-      # Python 3.14 syntax. The socle's 3.12 default cannot run this suite.
+      # pytest-homeassistant pins Home Assistant, which requires Python
+      # >= 3.14.2. The socle's 3.12 default cannot run this suite.
       python-version: "3.14"
   python:
     uses: nivuus/.github/.github/workflows/ci-python.yml@main
     with:
       test-paths: tests
-      # pytest-homeassistant-custom-component pins Home Assistant, which uses
-      # Python 3.14 syntax. The socle's 3.12 default cannot run this suite.
+      # pytest-homeassistant pins Home Assistant, which requires Python
+      # >= 3.14.2. The socle's 3.12 default cannot run this suite.
       python-version: "3.14"
   package:
     uses: nivuus/.github/.github/workflows/ci-package.yml@main
+  frontend:
+    uses: nivuus/.github/.github/workflows/ci-node.yml@main
+    with:
+      working-directory: frontend
+      # jsdom 29 needs Node ^20.19, ^22.13 or >= 24; the bundle was measured
+      # reproducible on 24.
+      node-version: "24"
+      # check-bundle builds in memory and fails when the tracked bundle that
+      # Home Assistant serves (custom_components/home_stock/panel/) is not the
+      # build of frontend/src. `build` itself is never run here: it writes
+      # that file.
+      scripts: typecheck test check-bundle
 
   dependabot-auto-merge:
     uses: nivuus/.github/.github/workflows/dependabot-auto-merge.yml@main
