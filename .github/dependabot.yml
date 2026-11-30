@@ -30,3 +30,9 @@ updates:
       # Dependabot names pip packages by their normalised (lowercase) name,
       # as its own PR #29 does for this one.
       - dependency-name: "pyturbojpeg"
+  - package-ecosystem: npm
+    directory: "/frontend"
+    schedule:
+      interval: weekly
+    commit-message:
+      prefix: "ci"
