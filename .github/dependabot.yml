@@ -30,9 +30,20 @@ updates:
       # Dependabot names pip packages by their normalised (lowercase) name,
       # as its own PR #29 does for this one.
       - dependency-name: "pyturbojpeg"
+  # The production dependencies of frontend/ (lit, tslib,
+  # unicode-case-folding) are bundled into the tracked panel bundle
+  # (custom_components/home_stock/panel/) that the integration ships. The
+  # shared release workflow releases only on fix, perf, refactor and feat
+  # subjects, so their bumps must be `fix(deps)`; titled `ci`, the tslib bump
+  # (#49) merged without reaching a release. Development dependencies (the
+  # build and test toolchain) keep `chore(deps-dev)`. A toolchain bump that
+  # changes the bundle fails check-bundle until the rebuilt bundle is pushed;
+  # that push must then carry a releasable subject.
   - package-ecosystem: npm
     directory: "/frontend"
     schedule:
       interval: weekly
     commit-message:
-      prefix: "ci"
+      prefix: "fix"
+      prefix-development: "chore"
+      include: "scope"
