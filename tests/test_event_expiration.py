@@ -1,4 +1,5 @@
 """Announcing expirations: once, and only once."""
+import asyncio
 from datetime import UTC, datetime, timedelta
 
 from freezegun import freeze_time
@@ -249,3 +250,63 @@ async def test_the_blueprint_is_valid_yaml_and_declares_its_inputs(hass):
     # text Bleuenn reads out would silently see no batches at all.
     assert substituted["variables"] == {"nom_capteur": defaults["capteur"]}
     assert "nom_capteur" in document["actions"][0]["data"]["text"]
+
+
+async def test_unloading_waits_for_an_announcement_still_pending(
+        hass, setup_entry, monkeypatch):
+    """The entry closes the database right after unloading its platforms. An
+    announcement a coordinator update started, still waiting when unload
+    begins, must not claim afterwards from the closed database (it used to
+    raise "database is not connected" at random during test teardown), and
+    the batches it did not claim must still be announced on the next load."""
+    from custom_components.home_stock import event as event_module
+
+    entry = await setup_entry(with_article=True)
+    manager = entry.runtime_data.manager
+    soon = (datetime.now(UTC).date() + timedelta(days=1)).isoformat()
+    await hass.async_add_executor_job(lambda: manager.add_stock(
+        article_id=1, quantity=500.0, location_id=1, best_before=soon))
+
+    reached, gate = asyncio.Event(), asyncio.Event()
+    resolve = event_module.async_resolve_time_zone
+
+    async def gated_resolve(hass_):
+        reached.set()
+        await gate.wait()
+        return await resolve(hass_)
+
+    claims = []
+    claim = manager.claim_expiry_announcements
+
+    def recording_claim(**kwargs):
+        try:
+            result = claim(**kwargs)
+        except Exception as err:
+            claims.append(err)
+            raise
+        claims.append(result)
+        return result
+
+    monkeypatch.setattr(event_module, "async_resolve_time_zone", gated_resolve)
+    monkeypatch.setattr(manager, "claim_expiry_announcements", recording_claim)
+
+    entry.runtime_data.coordinator.async_update_listeners()
+    await reached.wait()
+    unload = hass.async_create_task(
+        hass.config_entries.async_unload(entry.entry_id))
+    try:
+        # Unloading cannot finish while the announcement is pending; before
+        # the fix it closed the database here, long before this timeout.
+        done, _ = await asyncio.wait({unload}, timeout=1)
+        assert not done, "unload closed the database under a pending announcement"
+    finally:
+        gate.set()
+    assert await unload
+    assert claims == []
+
+    monkeypatch.setattr(event_module, "async_resolve_time_zone", resolve)
+    assert await hass.config_entries.async_setup(entry.entry_id)
+    await hass.async_block_till_done()
+    state = hass.states.get("event.home_stock_expiration")
+    assert state.attributes["event_type"] == "approaching"
+    assert state.attributes["count"] == 1
