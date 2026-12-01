@@ -1,4 +1,4 @@
-pytest-homeassistant==2026.11.1
+pytest-homeassistant==2026.11.3
 
 # pytest-homeassistant is the harness published from home-assistant/core, one
 # release per Home Assistant release. It replaces
@@ -79,4 +79,4 @@ PyTurboJPEG==1.8.3
 # the version the control runs with. Unpinned, the rule set moves under the
 # repository between releases - see ruff.toml for the measurement and for the
 # selection this code is written against.
-ruff==0.16.6
+ruff==0.17.6
