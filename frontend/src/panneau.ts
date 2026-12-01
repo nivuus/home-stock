@@ -1,3 +1,5 @@
+// policy: allow-long-file -- already 907 lines on main; this branch only hands
+// each screen the household's money format. Splitting the panel is its own change.
 import { LitElement, html, css, nothing, type PropertyValues } from 'lit';
 import { customElement, property, state } from 'lit/decorators.js';
 import { Connexion, type Hass } from './connexion';
@@ -724,6 +726,7 @@ export class PanneauGardeManger extends LitElement {
     if (this.ecran === 'panier' && this.session) {
       return html`
         <home-stock-panier .donnees=${this.session} .connexion=${this.connexion}
+          .money=${this.connexion?.money()}
           .file=${this.file} .enAttente=${this.enAttente} @file-changee=${this.surFileChangee}>
         </home-stock-panier>`;
     }
@@ -738,6 +741,7 @@ export class PanneauGardeManger extends LitElement {
     if (this.ecran === 'session') {
       return html`
         <home-stock-session .donnees=${this.session} .connexion=${this.connexion}
+          .money=${this.connexion?.money()}
           .file=${this.file} .enAttente=${this.enAttente}
           @session-changee=${this.surSessionChangee} @file-changee=${this.surFileChangee}
           >
@@ -764,6 +768,7 @@ export class PanneauGardeManger extends LitElement {
     if (this.ecran === 'journal') {
       return html`
         <home-stock-journal .connexion=${this.connexion} .file=${this.file}
+          .money=${this.connexion?.money()}
           .large=${this.large} @file-changee=${this.surFileChangee}>
         </home-stock-journal>`;
     }
@@ -808,12 +813,14 @@ export class PanneauGardeManger extends LitElement {
     if (this.ecran === 'liste') {
       return html`
         <home-stock-liste .connexion=${this.connexion} .file=${this.file}
+          .money=${this.connexion?.money()}
           .enAttente=${this.enAttente} .large=${this.large} @file-changee=${this.surFileChangee}>
         </home-stock-liste>`;
     }
     if (this.ecran === 'ticket') {
       return html`
         <home-stock-ticket .connexion=${this.connexion} .file=${this.file}
+          .money=${this.connexion?.money()}
           .enAttente=${this.enAttente} .ticket=${this.ticketOuvert}
           .agentConfigure=${this.agentTicketConfigure} .large=${this.large}
           @file-changee=${this.surFileChangee}>
@@ -821,6 +828,7 @@ export class PanneauGardeManger extends LitElement {
     }
     return html`
       <home-stock-scanner .session=${this.session?.session ? { store: this.session.session.store } : null}
+        .money=${this.connexion?.money()}
         .derniereFiche=${this.derniereFiche} .enAttente=${this.enAttente} @code-lu=${this.surCodeLu}>
       </home-stock-scanner>`;
   }
