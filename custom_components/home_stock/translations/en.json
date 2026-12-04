@@ -205,6 +205,20 @@
           "description": "The article's identifier."
         }
       }
+    },
+    "set_best_before": {
+      "name": "Change a batch's best-before date",
+      "description": "Replaces the best-before date of a batch still in stock, or removes it. Unlike \"Open a batch\", the date may move later. A batch whose date leaves the alert window leaves the list of products to use up, and is announced again when its new date comes close. Nothing is consumed, and the movement journal is not changed.",
+      "fields": {
+        "batch_id": {
+          "name": "Batch",
+          "description": "The batch's identifier."
+        },
+        "best_before": {
+          "name": "Best-before date",
+          "description": "The new best-before date. Required: to remove the date, pass \"best_before: null\" in YAML mode."
+        }
+      }
     }
   },
   "exceptions": {

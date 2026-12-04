@@ -67,6 +67,21 @@ CAS_LIMITES = [
     ("home_stock/recipe/ingredient/delete", "remove_recipe_ingredient",
      {"ingredient_id": True}, "refusé"),
     ("home_stock/recipe/ingredient/delete", "remove_recipe_ingredient", {}, "refusé"),
+    # La date limite d'un lot : mêmes champs des deux côtés. Les cas acceptés
+    # et le lot clôturé dépendent d'un lot en stock : ils vivent dans
+    # tests/test_best_before_surfaces.py.
+    ("home_stock/batch/set_best_before", "set_best_before",
+     {"batch_id": 4242, "best_before": "2027-01-01"}, "refusé"),
+    ("home_stock/batch/set_best_before", "set_best_before",
+     {"batch_id": -3, "best_before": None}, "refusé"),
+    ("home_stock/batch/set_best_before", "set_best_before",
+     {"batch_id": True, "best_before": None}, "refusé"),
+    ("home_stock/batch/set_best_before", "set_best_before",
+     {"batch_id": 1}, "refusé"),   # un champ oublié n'efface pas la date
+    ("home_stock/batch/set_best_before", "set_best_before",
+     {"batch_id": 1, "best_before": "21/08/2026"}, "refusé"),
+    ("home_stock/batch/set_best_before", "set_best_before",
+     {"batch_id": 1, "best_before": "2026-02-30"}, "refusé"),
 ]
 
 

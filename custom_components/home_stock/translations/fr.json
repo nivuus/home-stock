@@ -205,6 +205,20 @@
           "description": "L'identifiant de l'article."
         }
       }
+    },
+    "set_best_before": {
+      "name": "Changer la date limite d'un lot",
+      "description": "Remplace la date limite d'un lot encore en stock, ou la retire. Contrairement à « Ouvrir un lot », la date peut reculer. Un lot dont la date sort de la fenêtre d'alerte quitte la liste des produits à consommer, et sera annoncé de nouveau quand sa nouvelle date approchera. Rien n'est consommé, et le journal des mouvements n'est pas modifié.",
+      "fields": {
+        "batch_id": {
+          "name": "Lot",
+          "description": "L'identifiant du lot."
+        },
+        "best_before": {
+          "name": "Date limite",
+          "description": "La nouvelle date limite. Obligatoire : pour retirer la date, passer « best_before: null » en mode YAML."
+        }
+      }
     }
   },
   "exceptions": {
