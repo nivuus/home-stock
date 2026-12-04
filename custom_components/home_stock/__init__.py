@@ -14,6 +14,7 @@ from homeassistant.loader import async_get_integration
 from homeassistant.util import dt as dt_util
 
 from .application import StockManager
+from .best_before_surfaces import async_register_best_before_surfaces
 from .const import (
     CONF_RECIPE_SOURCE_KEY,
     DATABASE_FILENAME,
@@ -140,6 +141,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: HomeStockConfigEntry) ->
     async_register_update_product_service(hass)
     async_register_websocket(hass)
     async_register_delete_surfaces(hass)
+    async_register_best_before_surfaces(hass)
     async_register_recipe_line_surfaces(hass)
     await async_register_panel(hass)
     return True
