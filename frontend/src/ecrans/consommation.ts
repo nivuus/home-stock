@@ -18,7 +18,7 @@ import { customElement, property, state } from 'lit/decorators.js';
 import type { Connexion } from '../connexion';
 import type { FileAttente } from '../file-attente';
 import type { UniteBase } from './fiche';
-import { parseNumber, formatNumber } from '../nombres';
+import { parseNumber, formatNumber, formatNumberForInput } from '../nombres';
 import { raccourcisQuantite } from '../portion';
 import { formatCivilDate } from '../dates';
 import type { SourcePortion } from '../portion';
@@ -108,7 +108,7 @@ export class EcranConsommation extends LitElement {
     // Un produit à la pièce a « 1 » déjà armé : un appui suffit, et c'est le
     // cas de 239 des 299 produits du catalogue.
     this.quantite = this.produit?.base_unit === 'piece' && this.lot ? 1 : null;
-    this.texteQuantite = this.quantite === null ? '' : String(this.quantite);
+    this.texteQuantite = this.quantite === null ? '' : formatNumberForInput(this.quantite, this.locale);
   }
 
   /** Le pavé numérique. La virgule est acceptée comme le point : un incident
@@ -129,7 +129,8 @@ export class EcranConsommation extends LitElement {
   private choisirRaccourci(quantite: number): void {
     this.error = null;
     this.quantite = quantite;
-    this.texteQuantite = String(quantite);
+    // Written the locale's way, so it reads back as itself (« 1,5 » in de).
+    this.texteQuantite = formatNumberForInput(quantite, this.locale);
   }
 
   private avertirFile(): void {

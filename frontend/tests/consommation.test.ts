@@ -46,6 +46,30 @@ function fileEspionne(envoi: Mock<(type: string, charge: unknown) => unknown>) {
 describe('<home-stock-consommation>', () => {
   beforeEach(() => { document.body.innerHTML = ''; });
 
+  it('a shortcut writes its amount the locale’s way, and reads back as itself (de)', async () => {
+    const element = monter({ ...PRODUIT_G, suggested_portion: 1.5 }, 'de');
+    await element.updateComplete;
+    await element.updateComplete;
+    const shortcut = [...element.shadowRoot.querySelectorAll('.raccourci')]
+      .find((b: any) => b.textContent.includes('1,5')) as HTMLButtonElement;
+    shortcut.click();
+    await element.updateComplete;
+    const field = element.shadowRoot.querySelector('.pave') as HTMLInputElement;
+    expect(field.value).toBe('1,5');
+
+    field.dispatchEvent(new Event('input'));
+    await element.updateComplete;
+    expect(element.quantite).toBe(1.5);
+    expect(element.error).toBeNull();
+  });
+
+  it('the « 1 » armed for a product by the piece is written the locale’s way', async () => {
+    const element = monter(PRODUIT_PIECE, 'ar-EG');
+    await element.updateComplete;
+    await element.updateComplete;
+    expect((element.shadowRoot.querySelector('.pave') as HTMLInputElement).value).toBe('١');
+  });
+
   it('arme « 1 pièce » pour un produit à la pièce', async () => {
     const element = monter(PRODUIT_PIECE);
     await element.updateComplete;
