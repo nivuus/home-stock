@@ -14,6 +14,9 @@ describe('routeur', () => {
     expect(parsePath('/more/catalog')).toEqual({ screen: 'catalogue', param: null, legacy: false });
     expect(parsePath('/more/receipt/12')).toEqual({ screen: 'ticket', param: '12', legacy: false });
     expect(parsePath('/more/receipt')).toEqual({ screen: 'ticket', param: null, legacy: false });
+    expect(parsePath('/more/receipts')).toEqual({ screen: 'tickets', param: null, legacy: false });
+    expect(parsePath('/eat/5')).toEqual({ screen: 'consommation', param: '5', legacy: false });
+    expect(parsePath('/eat')).toBeNull();
   });
 
   it('lit un segment paramétré', () => {
@@ -88,7 +91,6 @@ describe('routeur : anciens segments', () => {
     ['/batteries', 'piles', null],
     ['/equipment', 'equipements', null],
     ['/settings', 'reglages', null],
-    ['/eat/5', 'consommation', '5'],
     ['/receipt/12', 'ticket', '12'],
     ['/cart', 'courses', null],
   ])('%s mène encore à %s', (chemin, screen, param) => {

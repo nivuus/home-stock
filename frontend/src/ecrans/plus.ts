@@ -14,21 +14,21 @@ import '../shell/ui/hs-nav-list';
 export type PlusRow = { screen: Ecran; label: string; icon: IconName };
 export type PlusGroup = { title: string | null; rows: ReadonlyArray<PlusRow> };
 
-/** Row labels are the Plus page's own: « Tickets » names the receipts as a
- *  whole, while the sub-page title says « Ticket » for the one on screen. */
+/** « Ce que j'ai mangé » is the journal: what left the stock, day by day.
+ *  Saying what one eats now (`consommation`) starts from an item, through
+ *  « J'en mange » on its sheet, so it has no row here. */
 export const PLUS_GROUPS: ReadonlyArray<PlusGroup> = [
   { title: 'Cuisine', rows: [
     { screen: 'planning', label: 'Planning', icon: 'calendar' },
     { screen: 'recettes', label: 'Recettes', icon: 'recipe' },
-    { screen: 'consommation', label: 'Ce que j’ai mangé', icon: 'eat' },
+    { screen: 'journal', label: 'Ce que j’ai mangé', icon: 'eat' },
   ] },
   { title: 'Maison', rows: [
     { screen: 'piles', label: 'Piles', icon: 'battery' },
     { screen: 'equipements', label: 'Équipements', icon: 'tools' },
   ] },
   { title: 'Historique', rows: [
-    { screen: 'journal', label: 'Journal', icon: 'history' },
-    { screen: 'ticket', label: 'Tickets', icon: 'receipt' },
+    { screen: 'tickets', label: 'Tickets', icon: 'receipt' },
     { screen: 'catalogue', label: 'Catalogue', icon: 'catalog' },
   ] },
   { title: null, rows: [

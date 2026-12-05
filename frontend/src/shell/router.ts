@@ -15,11 +15,10 @@ export const DEFAULT_PATH = '/list';
 /** Segments of the old 17-screen bar, still reached by bookmarks and
  *  automations. Written out rather than derived from the current table: they
  *  are history, and must keep resolving whatever the current segments
- *  become. `shopping` is absent because it is still a current segment. */
+ *  become. `shopping` and `eat` are absent: they are current segments. */
 export const LEGACY_SEGMENTS: Readonly<Record<string, Ecran>> = {
   catalog: 'catalogue',
   log: 'journal',
-  eat: 'consommation',
   planner: 'planning',
   recipes: 'recettes',
   batteries: 'piles',

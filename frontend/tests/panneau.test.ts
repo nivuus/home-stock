@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import '../src/panneau';
 import type { Hass } from '../src/connexion';
+import { PLUS_GROUPS } from '../src/ecrans/plus';
 
 // Each test is a fresh page: jsdom keeps one history for the whole file, and
 // an entry left by an earlier test (a pushed depth) would make the first
@@ -837,6 +838,13 @@ describe('panneau : le journal et l’écran « manger »', () => {
         return Promise.resolve({ items: [], store_id: null, store_name: null,
           estimate: { amount: 0, confidence: 0, priced: 0, total: 0 } });
       }
+      // « Ce que j'ai mangé » opens the journal, which loads on mount.
+      if (msg.type === 'home_stock/journal/series') return Promise.resolve({ granularity: 'day', buckets: [] });
+      if (msg.type === 'home_stock/journal/day') {
+        return Promise.resolve({ food_day: '2026-08-21', start: '2026-08-21T02:00:00',
+          end: '2026-08-22T02:00:00', entries: [],
+          totals: { kcal: 0, cost: 0, waste_cost: 0, unvalued: 0 } });
+      }
       return Promise.resolve({});
     });
     const element = document.createElement('home-stock-panel') as HTMLElement & {
@@ -849,17 +857,16 @@ describe('panneau : le journal et l’écran « manger »', () => {
     return element as any;
   }
 
-  it('« Ce que j’ai mangé » s’ouvre sans produit, et dit quoi faire', async () => {
+  it('« Ce que j’ai mangé » ouvre le journal, et seulement lui', async () => {
     const panneau = await monterPanneau();
-    expect(await ongletsAffiches(panneau)).not.toContain('Journal');
-    await ouvrirDepuisPlus(panneau, 'consommation');
+    expect(await ongletsAffiches(panneau)).not.toContain('Ce que j’ai mangé');
+    const plus = PLUS_GROUPS.flatMap((g) => g.rows);
+    expect(plus.find((r) => r.label === 'Ce que j’ai mangé')?.screen).toBe('journal');
+    expect(plus.map((r) => r.screen)).not.toContain('consommation');
+    await ouvrirDepuisPlus(panneau, 'journal');
     await panneau.updateComplete;
-    expect(panneau.ecran).toBe('consommation');
-    expect(window.location.pathname).toBe('/home-stock/more/eat');
-    const ecran = panneau.shadowRoot.querySelector('home-stock-consommation');
-    await ecran.updateComplete;
-    // Never a blank page: without a product the screen says what to do.
-    expect(ecran.shadowRoot.querySelector('.sans-produit')).not.toBeNull();
+    expect(panneau.ecran).toBe('journal');
+    expect(window.location.pathname).toBe('/home-stock/more/log');
   });
 
   it('ouvre l’écran « manger » sur le produit qu’on lui désigne', async () => {

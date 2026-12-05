@@ -5,8 +5,8 @@
  *  modèle lit, et on lit le lendemain matin si le réseau du parking était
  *  mauvais. Cet écran ne bloque donc jamais rien.
  *
- *  On n'y entre pas par un bouton nu : depuis la session, ou depuis un
- *  bandeau de ticket en attente — comme `recette` et `validation` au lot 3.
+ *  Opened from Courses to photograph a new receipt (no id yet), or from
+ *  Plus → Tickets to read an existing one (`/more/receipt/<id>`).
  *
  *  Appliquer demande DEUX appuis, parce que ça peut écrire des
  *  contrepassations dans un journal en ajout seul ; rapprocher une ligne
@@ -70,7 +70,7 @@ export type DonneesTicket = {
   total_gap: number | null;
 };
 
-const ETATS: Record<DonneesTicket['state'], string> = {
+export const ETATS: Record<DonneesTicket['state'], string> = {
   pending: 'Lecture en cours…',
   read: 'Ticket lu',
   failed: 'Lecture impossible',

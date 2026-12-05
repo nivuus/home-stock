@@ -1522,7 +1522,7 @@ async function monterEtMesurer({ fixture, actions, cibleMinPx, contrasteMin, sty
       'home-stock-reglages', 'home-stock-consommation', 'home-stock-journal',
       'home-stock-recettes', 'home-stock-recette', 'home-stock-validation',
       'home-stock-planning', 'home-stock-piles', 'home-stock-equipements',
-      'home-stock-liste', 'home-stock-ticket', 'home-stock-plus'];
+      'home-stock-liste', 'home-stock-ticket', 'home-stock-plus', 'home-stock-tickets'];
     for (const nom of enfants) {
       const enfant = panneau.shadowRoot.querySelector(nom);
       if (enfant && enfant.updateComplete) await enfant.updateComplete;

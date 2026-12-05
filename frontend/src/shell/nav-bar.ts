@@ -11,6 +11,9 @@ import type { IconName } from './ui/icons';
 @customElement('hs-nav-bar')
 export class HsNavBar extends LitElement {
   @property({ attribute: false }) current: Ecran = 'liste';
+  /** The tab to highlight, when it is not the table's tab of `current`: a
+   *  contextual screen belongs to the tab it was opened from. */
+  @property({ attribute: false }) tab: TabId | null = null;
   @property({ type: Boolean }) rail = false;
   @property({ attribute: false }) badges: Partial<Record<TabId, number>> = {};
   /** The current tab's primary action — the scan, on Liste, Stock and
@@ -102,7 +105,7 @@ export class HsNavBar extends LitElement {
   }
 
   render() {
-    const currentTab = tabOf(this.current);
+    const currentTab = this.tab ?? tabOf(this.current);
     return html`
       <nav class="barre ${this.rail ? 'rail' : ''}">
         ${this.action ? html`

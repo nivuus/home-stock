@@ -1,4 +1,4 @@
-// policy: allow-long-file -- 701 lines (893 before the shell and the screen switch moved
+// policy: allow-long-file -- 706 lines (893 before the shell and the screen switch moved
 // to shell/layout.ts and screens.ts). What is left is one controller: route ⇄ state, the
 // offline queue, the session and the put-away guard; splitting it further is Task 10's job.
 import { LitElement, nothing, type PropertyValues } from 'lit';
@@ -14,7 +14,7 @@ import { renderScreen } from './screens';
 import { renderLeaveConfirmation, renderShell, shellStyles } from './shell/layout';
 import { appliquerCouleursDeTexte } from './shell/ui/on-color';
 import { tokens } from './shell/ui/tokens';
-import { TABS, parentOf, tabOf, type Ecran, type TabId } from './shell/destinations';
+import { TABS, type Ecran, type TabId } from './shell/destinations';
 import { Navigator } from './shell/navigation';
 import { DEFAULT_SCREEN, parsePath } from './shell/router';
 import type { IconName } from './shell/ui/icons';
@@ -83,10 +83,9 @@ export class PanneauGardeManger extends LitElement {
    *  rangement avec des articles autonomes encore en attente — `null` tant
    *  qu'aucun départ n'est armé (voir `demanderNavigation`). */
   @state() private navigationArmee: Ecran | null = null;
-  /** Le produit visé par l'écran « manger », posé par la fiche ou le
-   *  catalogue via `manger-produit` — `null` tant qu'aucun n'a été désigné,
-   *  ce qui est aussi pourquoi ce n'est jamais un bouton de navigation nu :
-   *  il n'aurait aucun produit à passer. */
+  /** The product of the « manger » screen, set by the item sheet or the
+   *  catalogue through `manger-produit`; `null` until one is named, which
+   *  the screen then says. */
   @state() private produitAManger: number | null = null;
 
   private connexion?: Connexion;
@@ -269,10 +268,9 @@ export class PanneauGardeManger extends LitElement {
     // `manger-produit` peut venir de la fiche comme du catalogue — deux
     // écrans différents, jamais montés ensemble — donc écouté ici, sur
     // l'hôte, plutôt que câblé à chaque enfant qui pourrait l'émettre.
-    // Écouté sur le panneau lui-même, comme `manger-produit` et
-    // `recette-ouverte` : « Ticket » n'est pas une destination de la barre,
-    // on y entre depuis la session ou depuis un bandeau, et l'émetteur n'est
-    // donc pas toujours un enfant rendu à ce moment-là.
+    // Listened to on the panel itself, like `manger-produit`: the receipt
+    // is opened from the shopping session, whose emitter is not always a
+    // child rendered at that moment.
     this.addEventListener('ticket-ouvert', this.surTicketOuvert as EventListener);
     this.addEventListener('aller-liste', this.surAllerListe);
     this.addEventListener('manger-produit', this.surMangerProduit as EventListener);
@@ -470,10 +468,9 @@ export class PanneauGardeManger extends LitElement {
     this.largeMesuree = window.innerWidth >= 1000;
   };
 
-  /** Le ticket ouvert, et si une entité de lecture est réglée. « Ticket » ne
-   *  s'atteint pas par un bouton nu : on y entre depuis la session ou depuis
-   *  le bandeau d'un ticket en attente, comme `recette` et `validation` au
-   *  lot 3. */
+  /** The open receipt, and whether a reading entity is set. Opened from
+   *  Courses (a new photo, `ticket-ouvert`) or from a row of Plus → Tickets
+   *  (`ticket-choisi`, loaded by id). */
   @state() ticketOuvert: DonneesTicket | null = null;
   @state() agentTicketConfigure = true;
 
@@ -552,9 +549,16 @@ export class PanneauGardeManger extends LitElement {
     this.nav.go(cible, param);
   }
 
-  /** The header ←: one level up, through the same guard. */
+  /** A row of Plus → Tickets: load that receipt, and open it. */
+  private surTicketChoisi = (e: CustomEvent<{ receipt_id: number }>): void => {
+    void this.chargerTicket(e.detail.receipt_id);
+    this.demanderNavigation('ticket', e.detail.receipt_id);
+  };
+
+  /** The header ←: one level up (to the opener, for a contextual screen),
+   *  through the same guard. */
   private goUp = (): void => {
-    const parent = parentOf(this.ecran);
+    const parent = this.nav.parentFor(this.ecran);
     if (parent === null) return;
     if (this.departARisque(parent)) this.armer(parent, null);
     else this.nav.back(this.ecran);
@@ -605,7 +609,7 @@ export class PanneauGardeManger extends LitElement {
    *  « Structure »): Liste, Stock and Courses. Plus has nothing to do with
    *  what it would read. */
   private get actionPrimaire(): { icon: IconName; label: string; text: string } | null {
-    const offered = tabOf(this.ecran) !== 'more' && this.ecran !== 'scanner';
+    const offered = this.nav.tabFor(this.ecran) !== 'more' && this.ecran !== 'scanner';
     return offered ? { icon: 'scan', label: 'Scanner un article', text: 'Scanner' } : null;
   }
 
@@ -624,7 +628,7 @@ export class PanneauGardeManger extends LitElement {
 
   render() {
     return renderShell({
-      current: this.ecran, hass: this.hass, narrow: this.narrow, large: this.large,
+      current: this.ecran, tab: this.nav.tabFor(this.ecran), hass: this.hass, narrow: this.narrow, large: this.large,
       pending: this.enAttente, error: this.erreurFile,
       badges: this.pastilles, action: this.actionPrimaire,
       // The item sheet leaves the screen to the camera: no tab bar. The
@@ -644,6 +648,7 @@ export class PanneauGardeManger extends LitElement {
           itemReady: this.surArticlePret, sessionChanged: this.surSessionChangee,
           standaloneStored: this.surLigneAutonomeRangee, putAwayDone: this.surRangementTermine,
           recipeClosed: this.goUp, navigate: (screen) => this.demanderNavigation(screen),
+          receiptChosen: this.surTicketChoisi,
         },
       }),
       overlay: this.navigationArmee

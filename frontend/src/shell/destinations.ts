@@ -11,7 +11,7 @@ export type Ecran =
   | 'scanner' | 'fiche' | 'rangement'
   | 'catalogue' | 'reglages' | 'consommation' | 'journal'
   | 'recettes' | 'recette' | 'planning' | 'validation'
-  | 'piles' | 'equipements' | 'ticket';
+  | 'piles' | 'equipements' | 'ticket' | 'tickets';
 
 export type TabId = 'list' | 'stock' | 'shopping' | 'more';
 
@@ -29,8 +29,14 @@ export type Destination = {
   paramOptional?: true;
   /** A tab root: the screen the bottom bar reaches. */
   root: boolean;
-  /** The screen the back gesture returns to; null for a tab root. */
+  /** The screen the back gesture returns to; null for a tab root. For a
+   *  contextual screen, only the default used on a direct open. */
   parent: Ecran | null;
+  /** Opened from several places (the scanner, an item sheet, a receipt…):
+   *  its parent is whatever screen opened it, recorded in the history entry
+   *  by the Navigator. Entering it always pushes, ← returns to the opener,
+   *  and the highlighted tab stays the opener's. */
+  contextual?: true;
 };
 
 /** The four fixed bottom tabs, in display order. Always the four: a bar that
@@ -48,21 +54,25 @@ export const DESTINATIONS: ReadonlyArray<Destination> = [
   { screen: 'courses', label: 'Courses', segment: 'shopping', root: true, parent: null },
   { screen: 'plus', label: 'Plus', segment: 'more', root: true, parent: null },
 
+  // Contextual details: the parent below is the direct-open default only.
+  { screen: 'scanner', label: 'Scanner', segment: 'scan', root: false, parent: 'stock', contextual: true },
+  { screen: 'fiche', label: 'Article', segment: 'item', param: 'code', root: false, parent: 'stock',
+    contextual: true },
+  { screen: 'consommation', label: 'Manger', segment: 'eat', param: 'id', root: false,
+    parent: 'stock', contextual: true },
+  { screen: 'ticket', label: 'Ticket', segment: 'more/receipt', param: 'id', paramOptional: true,
+    root: false, parent: 'tickets', contextual: true },
+
   // Details of a tab.
-  { screen: 'scanner', label: 'Scanner', segment: 'scan', root: false, parent: 'stock' },
-  { screen: 'fiche', label: 'Article', segment: 'item', param: 'code', root: false, parent: 'stock' },
   { screen: 'rangement', label: 'Rangement', segment: 'put-away', root: false, parent: 'courses' },
 
   // The Plus sub-pages.
   { screen: 'planning', label: 'Planning', segment: 'more/planner', root: false, parent: 'plus' },
   { screen: 'recettes', label: 'Recettes', segment: 'more/recipes', root: false, parent: 'plus' },
-  { screen: 'consommation', label: 'Ce que j’ai mangé', segment: 'more/eat', param: 'id',
-    paramOptional: true, root: false, parent: 'plus' },
   { screen: 'piles', label: 'Piles', segment: 'more/batteries', root: false, parent: 'plus' },
   { screen: 'equipements', label: 'Équipements', segment: 'more/equipment', root: false, parent: 'plus' },
-  { screen: 'journal', label: 'Journal', segment: 'more/log', root: false, parent: 'plus' },
-  { screen: 'ticket', label: 'Ticket', segment: 'more/receipt', param: 'id', paramOptional: true,
-    root: false, parent: 'plus' },
+  { screen: 'journal', label: 'Ce que j’ai mangé', segment: 'more/log', root: false, parent: 'plus' },
+  { screen: 'tickets', label: 'Tickets', segment: 'more/receipts', root: false, parent: 'plus' },
   { screen: 'catalogue', label: 'Catalogue', segment: 'more/catalog', root: false, parent: 'plus' },
   { screen: 'reglages', label: 'Réglages', segment: 'more/settings', root: false, parent: 'plus' },
 
@@ -93,11 +103,18 @@ export function parentOf(screen: Ecran): Ecran | null {
   return destinationOf(screen).parent;
 }
 
+/** True for a screen whose parent is its opener (see `Destination.contextual`). */
+export function isContextual(screen: Ecran): boolean {
+  return destinationOf(screen).contextual === true;
+}
+
 export function isTabRoot(screen: Ecran): boolean {
   return destinationOf(screen).parent === null;
 }
 
-/** The tab a screen belongs to: the one whose root its parents lead to. */
+/** The tab a screen belongs to by the table: the one whose root its
+ *  (default) parents lead to. The Navigator refines it for contextual
+ *  screens, which belong to their opener's tab. */
 export function tabOf(screen: Ecran): TabId {
   let root = screen;
   for (let up = parentOf(root); up !== null; up = parentOf(up)) root = up;

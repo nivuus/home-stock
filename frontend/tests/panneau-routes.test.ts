@@ -125,7 +125,7 @@ describe('panneau : routes d’URL', () => {
     expect(el.ecran).toBe('plus');
     expect(pushState).not.toHaveBeenCalled();
     expect(replaceState).toHaveBeenCalledWith(
-      { hs: 1, screen: 'plus', parentPath: null, depth: 0 }, '', '/home-stock/more');
+      { hs: 1, screen: 'plus', parentPath: null, depth: 0, parents: [] }, '', '/home-stock/more');
     expect(evenements).toHaveLength(1);
   });
 
@@ -153,7 +153,7 @@ describe('panneau : routes d’URL', () => {
     await el.updateComplete;
     expect(el.ecran).toBe('reglages');
     expect(pushState).toHaveBeenCalledWith(
-      { hs: 1, screen: 'reglages', parentPath: '/more', depth: 1 }, '', '/home-stock/more/settings');
+      { hs: 1, screen: 'reglages', parentPath: '/more', depth: 1, parents: ['plus'] }, '', '/home-stock/more/settings');
 
     const landed = new Promise((resolve) => window.addEventListener('popstate',
       () => setTimeout(resolve, 0), { once: true }));
@@ -172,7 +172,7 @@ describe('panneau : routes d’URL', () => {
     expect(el.ecran).toBe('catalogue');
     expect(window.location.pathname).toBe('/home-stock/more/catalog');
     expect(replaceState).toHaveBeenLastCalledWith(
-      { hs: 1, screen: 'catalogue', parentPath: null, depth: 0 }, '', '/home-stock/more/catalog');
+      { hs: 1, screen: 'catalogue', parentPath: null, depth: 0, parents: [] }, '', '/home-stock/more/catalog');
     expect(pushState).not.toHaveBeenCalled();
     // HA's echo of the rewritten path changes nothing.
     el.route = { prefix: '/home-stock', path: '/more/catalog' };
@@ -199,7 +199,7 @@ describe('panneau : routes d’URL', () => {
     await el.updateComplete;
     expect(el.ecran).toBe('recette');
     expect(pushState).toHaveBeenCalledWith(
-      { hs: 1, screen: 'recette', parentPath: '/more/recipes', depth: 1 }, '', '/home-stock/recipe/12');
+      { hs: 1, screen: 'recette', parentPath: '/more/recipes', depth: 1, parents: ['recettes'] }, '', '/home-stock/recipe/12');
 
     const historyGo = vi.spyOn(window.history, 'go');
     const landed = new Promise((resolve) => window.addEventListener('popstate',
@@ -238,7 +238,7 @@ describe('panneau : routes d’URL', () => {
       expect(el.ecran).toBe('liste');
       expect(window.location.pathname).toBe('/home-stock/list');
       expect(el.shadowRoot!.querySelector('home-stock-recettes')).toBeNull();
-      expect(window.history.state).toEqual({ hs: 1, screen: 'liste', parentPath: null, depth: 0 });
+      expect(window.history.state).toEqual({ hs: 1, screen: 'liste', parentPath: null, depth: 0, parents: [] });
     } finally {
       window.removeEventListener('popstate', haRoute);
     }
@@ -314,8 +314,12 @@ describe('panneau : routes d’URL', () => {
                   mode: 'rangement', offDroppedFields: [] },
         bubbles: true, composed: true,
       }));
-    await laisserPasserLesMicrotaches();
-    await el.updateComplete;
+    // The sheet was pushed over the scanner: going to the put-away screen
+    // first pops it (an asynchronous popstate), then shows the target.
+    for (let i = 0; i < 50 && el.ecran !== 'rangement'; i++) {
+      await new Promise((r) => setTimeout(r, 0));
+      await el.updateComplete;
+    }
     expect(el.ecran).toBe('rangement');
     return el;
   }

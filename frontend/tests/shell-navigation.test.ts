@@ -34,8 +34,8 @@ describe('historyModeFor', () => {
   });
 
   it('empile en entrant dans une sous-page de Plus', () => {
-    for (const to of ['planning', 'recettes', 'consommation', 'piles', 'equipements',
-                      'journal', 'ticket', 'catalogue', 'reglages'] as Ecran[]) {
+    for (const to of ['planning', 'recettes', 'piles', 'equipements',
+                      'journal', 'tickets', 'catalogue', 'reglages'] as Ecran[]) {
       expect(historyModeFor('plus', to), to).toBe('push');
     }
   });
@@ -46,20 +46,32 @@ describe('historyModeFor', () => {
     expect(historyModeFor('stock', 'fiche')).toBe('push');
     expect(historyModeFor('stock', 'scanner')).toBe('push');
     expect(historyModeFor('courses', 'rangement')).toBe('push');
+    expect(historyModeFor('tickets', 'ticket')).toBe('push');
     // Two levels down at once still pushes: Plus → recipe.
     expect(historyModeFor('plus', 'recette')).toBe('push');
+  });
+
+  it('empile un détail contextuel depuis n’importe quel écran qui l’ouvre', () => {
+    // The scanner, the item sheet, « manger » and the receipt have no fixed
+    // parent: whoever opens them is their parent.
+    expect(historyModeFor('liste', 'scanner')).toBe('push');
+    expect(historyModeFor('courses', 'scanner')).toBe('push');
+    expect(historyModeFor('scanner', 'fiche')).toBe('push');
+    expect(historyModeFor('courses', 'ticket')).toBe('push');
+    expect(historyModeFor('stock', 'consommation')).toBe('push');
+    expect(historyModeFor('fiche', 'consommation')).toBe('push');
   });
 
   it('remplace entre deux sous-pages de Plus, et d’un onglet vers la sous-page d’un autre', () => {
     expect(historyModeFor('planning', 'recettes')).toBe('replace');
     expect(historyModeFor('planning', 'recette')).toBe('replace');
     expect(historyModeFor('liste', 'reglages')).toBe('replace');
-    expect(historyModeFor('liste', 'scanner')).toBe('replace');
   });
 
   it('remplace en remontant, et vers soi-même', () => {
     expect(historyModeFor('recette', 'recettes')).toBe('replace');
-    expect(historyModeFor('ticket', 'plus')).toBe('replace');
+    expect(historyModeFor('ticket', 'tickets')).toBe('replace');
+    expect(historyModeFor('fiche', 'fiche')).toBe('replace');
     expect(historyModeFor('recette', 'recette')).toBe('replace');
   });
 });
@@ -101,7 +113,7 @@ describe('Navigator', () => {
     const pushState = vi.spyOn(window.history, 'pushState');
     nav.go('reglages');
     expect(pushState).toHaveBeenCalledWith(
-      { hs: 1, screen: 'reglages', parentPath: '/more', depth: 1 }, '', '/home-stock/more/settings');
+      { hs: 1, screen: 'reglages', parentPath: '/more', depth: 1, parents: ['plus'] }, '', '/home-stock/more/settings');
     const landed = popped();
     nav.back('reglages');
     await landed;
@@ -117,7 +129,7 @@ describe('Navigator', () => {
     nav.go('recette', 12);
     expect(pushState).toHaveBeenCalledTimes(1);
     expect(window.location.pathname).toBe('/home-stock/recipe/12');
-    expect(window.history.state).toEqual({ hs: 1, screen: 'recette', parentPath: '/more/recipes', depth: 1 });
+    expect(window.history.state).toEqual({ hs: 1, screen: 'recette', parentPath: '/more/recipes', depth: 1, parents: ['recettes'] });
     expect(announced).toEqual([{ replace: false }]);
 
     pushState.mockClear();
@@ -162,14 +174,14 @@ describe('Navigator', () => {
     const unwound = popped();
     nav.go('recette', 7);
     await unwound;
-    expect(window.history.state).toEqual({ hs: 1, screen: 'recette', parentPath: '/more', depth: 1 });
+    expect(window.history.state).toEqual({ hs: 1, screen: 'recette', parentPath: '/more', depth: 1, parents: ['plus'] });
     const historyGo = vi.spyOn(window.history, 'go');
 
     nav.back('recette');
     expect(historyGo).not.toHaveBeenCalled();
     expect(window.location.pathname).toBe('/home-stock/more/recipes');
     // The entry beneath is still Plus: one more ← goes back to it.
-    expect(window.history.state).toEqual({ hs: 1, screen: 'recettes', parentPath: '/more', depth: 1 });
+    expect(window.history.state).toEqual({ hs: 1, screen: 'recettes', parentPath: '/more', depth: 1, parents: ['plus'] });
     const landed = popped();
     nav.back('recettes');
     await landed;
@@ -178,7 +190,7 @@ describe('Navigator', () => {
   });
 
   it('ne se fie pas à un état laissé par un autre écran', () => {
-    arriveAt('/item/123', { hs: 1, screen: 'recette', parentPath: '/list', depth: 0 });
+    arriveAt('/item/123', { hs: 1, screen: 'recette', parentPath: '/list', depth: 0, parents: [] });
     const { nav } = newNavigator('fiche');
     const historyGo = vi.spyOn(window.history, 'go');
 
@@ -187,23 +199,92 @@ describe('Navigator', () => {
     expect(window.location.pathname).toBe('/home-stock/stock');
   });
 
-  it('Stock → Scanner → Fiche : la fiche finit empilée sur le Stock', async () => {
-    // Scanner → item sheet is sideways from a pushed entry: unwind to the
-    // stock, then the sheet is a detail of the stock and is pushed over it.
+  it('Stock → Scanner → Fiche : la fiche s’empile sur le scanner, ← y revient', async () => {
     arriveAt('/stock');
     const { nav } = newNavigator('stock');
     nav.go('scanner');
-    const landed = popped();
     nav.go('fiche', '3229820129488');
-    await landed;
     expect(window.location.pathname).toBe('/home-stock/item/3229820129488');
-    expect(window.history.state)
-      .toEqual({ hs: 1, screen: 'fiche', parentPath: '/stock', depth: 1 });
+    expect(window.history.state).toEqual({ hs: 1, screen: 'fiche', parentPath: '/scan', depth: 2,
+                                           parents: ['stock', 'scanner'] });
 
     const back = popped();
     nav.back('fiche');
     await back;
+    expect(window.location.pathname).toBe('/home-stock/scan');
+    // Scanning again from the scanner, then going « back to the scanner »
+    // from the sheet, pops instead of stacking scanner over sheet over scanner.
+    nav.go('fiche', '42');
+    const again = popped();
+    nav.go('scanner');
+    await again;
+    expect(window.location.pathname).toBe('/home-stock/scan');
+    expect(window.history.state).toEqual({ hs: 1, screen: 'scanner', parentPath: '/stock', depth: 1,
+                                           parents: ['stock'] });
+  });
+
+  it('Liste → Scanner empile, et la ← revient à la Liste', async () => {
+    arriveAt('/list');
+    const { nav } = newNavigator('liste');
+    const pushState = vi.spyOn(window.history, 'pushState');
+    nav.go('scanner');
+    expect(pushState).toHaveBeenCalledWith(
+      { hs: 1, screen: 'scanner', parentPath: '/list', depth: 1, parents: ['liste'] }, '', '/home-stock/scan');
+    expect(nav.tabFor('scanner')).toBe('list');
+    expect(nav.parentFor('scanner')).toBe('liste');
+    const back = popped();
+    nav.back('scanner');
+    await back;
+    expect(window.location.pathname).toBe('/home-stock/list');
+  });
+
+  it('Courses → Scanner garde Courses en surbrillance, même sur la fiche', () => {
+    arriveAt('/shopping');
+    const { nav } = newNavigator('courses');
+    nav.go('scanner');
+    expect(nav.tabFor('scanner')).toBe('shopping');
+    nav.go('fiche', '3229820129488');
+    expect(nav.tabFor('fiche')).toBe('shopping');
+  });
+
+  it('Courses → Ticket empile, sous Courses', async () => {
+    arriveAt('/shopping');
+    const { nav } = newNavigator('courses');
+    const pushState = vi.spyOn(window.history, 'pushState');
+    nav.go('ticket', null);
+    expect(pushState).toHaveBeenCalledWith(
+      { hs: 1, screen: 'ticket', parentPath: '/shopping', depth: 1, parents: ['courses'] },
+      '', '/home-stock/more/receipt');
+    expect(nav.tabFor('ticket')).toBe('shopping');
+    const back = popped();
+    nav.back('ticket');
+    await back;
+    expect(window.location.pathname).toBe('/home-stock/shopping');
+  });
+
+  it('Stock → Manger empile, et la ← revient au Stock', async () => {
+    arriveAt('/stock');
+    const { nav, shown } = newNavigator('stock');
+    nav.go('consommation', 42);
+    expect(window.location.pathname).toBe('/home-stock/eat/42');
+    expect(nav.tabFor('consommation')).toBe('stock');
+    const back = popped();
+    nav.back('consommation');
+    await back;
     expect(window.location.pathname).toBe('/home-stock/stock');
+    expect(shown[shown.length - 1]).toEqual(['stock', '/stock']);
+  });
+
+  it('un détail contextuel ouvert directement remonte à son parent par défaut', () => {
+    arriveAt('/scan');
+    const { nav } = newNavigator('scanner');
+    expect(nav.parentFor('scanner')).toBe('stock');
+    expect(nav.tabFor('scanner')).toBe('stock');
+    arriveAt('/more/receipt/3');
+    const ticket = newNavigator('ticket');
+    expect(ticket.nav.parentFor('ticket')).toBe('tickets');
+    ticket.nav.back('ticket');
+    expect(window.location.pathname).toBe('/home-stock/more/receipts');
   });
 
   it('aller au parent, c’est revenir : jamais un doublon du parent', async () => {
@@ -272,7 +353,7 @@ describe('Navigator', () => {
     await landed;
 
     expect(window.location.pathname).toBe('/home-stock/list');
-    expect(window.history.state).toEqual({ hs: 1, screen: 'liste', parentPath: null, depth: 0 });
+    expect(window.history.state).toEqual({ hs: 1, screen: 'liste', parentPath: null, depth: 0, parents: [] });
     expect(shown[shown.length - 1]).toEqual(['liste', '/list']);
     expect(announced[announced.length - 1]).toEqual({ replace: true });
 
@@ -292,7 +373,7 @@ describe('Navigator', () => {
     await landed;
     expect(window.location.pathname).toBe('/home-stock/recipe/13');
     expect(window.history.state)
-      .toEqual({ hs: 1, screen: 'recette', parentPath: '/more/recipes', depth: 1 });
+      .toEqual({ hs: 1, screen: 'recette', parentPath: '/more/recipes', depth: 1, parents: ['recettes'] });
     expect(window.history.length).toBe(lengthAfterFirst);
   });
 
@@ -315,7 +396,7 @@ describe('Navigator', () => {
     nav.go('stock');
     await landed;
     expect(window.location.pathname).toBe('/home-stock/stock');
-    expect(window.history.state).toEqual({ hs: 1, screen: 'stock', parentPath: null, depth: 0 });
+    expect(window.history.state).toEqual({ hs: 1, screen: 'stock', parentPath: null, depth: 0, parents: [] });
   });
 
   it('pendant le dépilement, la dernière demande gagne et ← attend', async () => {
@@ -356,7 +437,7 @@ describe('Navigator', () => {
       - historyBack.mock.calls.length;
     expect(requested).toBe(-1);
     expect(window.location.pathname).toBe('/home-stock/list');
-    expect(window.history.state).toEqual({ hs: 1, screen: 'liste', parentPath: null, depth: 0 });
+    expect(window.history.state).toEqual({ hs: 1, screen: 'liste', parentPath: null, depth: 0, parents: [] });
 
     const left = popped();
     window.history.back();
@@ -365,13 +446,13 @@ describe('Navigator', () => {
   });
 
   it('une profondeur que l’historique ne peut contenir n’est pas dépilée', () => {
-    arriveAt('/recipe/12', { hs: 1, screen: 'recette', parentPath: '/more/recipes', depth: 999 });
+    arriveAt('/recipe/12', { hs: 1, screen: 'recette', parentPath: '/more/recipes', depth: 999, parents: ['recettes'] });
     const { nav, shown } = newNavigator('recette');
     const historyGo = vi.spyOn(window.history, 'go');
     nav.go('liste');
     expect(historyGo).not.toHaveBeenCalled();
     expect(window.location.pathname).toBe('/home-stock/list');
-    expect(window.history.state).toEqual({ hs: 1, screen: 'liste', parentPath: '/more/recipes', depth: 0 });
+    expect(window.history.state).toEqual({ hs: 1, screen: 'liste', parentPath: '/more/recipes', depth: 0, parents: [] });
     expect(shown).toEqual([['liste', '/list']]);
   });
 

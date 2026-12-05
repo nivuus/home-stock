@@ -31,6 +31,7 @@ import './ecrans/piles';
 import './ecrans/equipements';
 import './ecrans/liste';
 import './ecrans/ticket';
+import './ecrans/tickets';
 import './ecrans/plus';
 import './shell/ui/hs-button';
 
@@ -61,6 +62,7 @@ export type ScreenContext = {
     putAwayDone: () => void;
     recipeClosed: () => void;
     navigate: (screen: Ecran) => void;
+    receiptChosen: (e: CustomEvent<{ receipt_id: number }>) => void;
   };
 };
 
@@ -152,6 +154,10 @@ export function renderScreen(c: ScreenContext): TemplateResult | typeof nothing 
           .agentConfigure=${c.receiptAgentConfigured} .large=${c.large}
           @file-changee=${c.on.queueChanged}>
         </home-stock-ticket>`;
+    case 'tickets':
+      return html`
+        <home-stock-tickets .connexion=${c.connexion} .money=${money}
+          @ticket-choisi=${c.on.receiptChosen}></home-stock-tickets>`;
     case 'scanner':
       break;
   }

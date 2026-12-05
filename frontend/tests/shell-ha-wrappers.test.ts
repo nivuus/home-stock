@@ -93,6 +93,9 @@ describe('replis, sans Home Assistant (la tablette de la cuisine)', () => {
     (boutons[1] as HTMLButtonElement).click();
     expect(recu).toHaveBeenCalledWith({ id: 'recettes' });
     expect(styleDe(el)).toContain('min-height: var(--hs-touch)');
+    // Keyboard focus stays visible, with the panel's icon-button ring.
+    expect(styleDe(el)).toContain('outline: 2px solid var(--hs-accent); outline-offset: -2px;');
+    expect(styleDe(el)).not.toContain('outline: none');
   });
 });
 

@@ -36,6 +36,13 @@ describe('barre de navigation', () => {
       .getAttribute('data-tab')).toBe('more');
   });
 
+  it('marque l’onglet de l’ouvreur quand on le lui donne : un scan lancé depuis Courses', async () => {
+    const el = await monter({ current: 'scanner', tab: 'shopping' });
+    const actives = el.shadowRoot!.querySelectorAll('.destination.active');
+    expect(actives).toHaveLength(1);
+    expect(actives[0].getAttribute('data-tab')).toBe('shopping');
+  });
+
   it('émet l’onglet choisi', async () => {
     const el = await monter({ current: 'liste' });
     const recu = vi.fn();

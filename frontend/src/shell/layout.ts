@@ -11,6 +11,8 @@ import './header';
 
 export type ShellView = {
   current: Ecran;
+  /** The highlighted tab: the opener's, for a contextual screen. */
+  tab: TabId;
   hass: Hass;
   narrow: boolean;
   large: boolean;
@@ -36,7 +38,7 @@ export function renderShell(v: ShellView): TemplateResult {
   return html`
     <div class="coquille ${v.large ? 'large' : ''}">
       ${v.fullScreen ? nothing : html`
-      <hs-nav-bar class="navigation" .current=${v.current} .rail=${v.large}
+      <hs-nav-bar class="navigation" .current=${v.current} .tab=${v.tab} .rail=${v.large}
         .badges=${v.badges} .action=${v.action}
         @onglet-choisi=${v.on.tab} @action-primaire=${v.on.action}></hs-nav-bar>`}
       <div class="colonne">

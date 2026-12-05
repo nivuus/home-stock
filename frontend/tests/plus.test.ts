@@ -32,16 +32,16 @@ describe('page Plus', () => {
     expect(PLUS_GROUPS.map((g) => g.rows.map((r) => r.label))).toEqual([
       ['Planning', 'Recettes', 'Ce que j’ai mangé'],
       ['Piles', 'Équipements'],
-      ['Journal', 'Tickets', 'Catalogue'],
+      ['Tickets', 'Catalogue'],
       ['Réglages'],
     ]);
   });
 
-  it('liste exactement neuf entrées, sans doublon avec la barre', async () => {
+  it('liste exactement huit entrées, sans doublon avec la barre', async () => {
     const el = await monter();
     const rendues = await libelles(el);
-    expect(rendues).toHaveLength(9);
-    expect(new Set(rendues).size).toBe(9);
+    expect(rendues).toHaveLength(8);
+    expect(new Set(rendues).size).toBe(8);
     const ecrans = PLUS_GROUPS.flatMap((g) => g.rows.map((r) => r.screen));
     for (const tab of TABS) expect(ecrans).not.toContain(tab.root);
   });

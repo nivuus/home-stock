@@ -18,7 +18,11 @@ import './hs-icon';
 const HA_LIST_NAV = 'ha-list-nav';
 const HA_LIST_ITEM_BUTTON = 'ha-list-item-button';
 
-export type NavListItem = { id: string; label: string; icon?: IconName };
+/** `supporting`: a second, quieter line. `trailing`: a short value at the
+ *  end of the row (an amount), before the chevron. */
+export type NavListItem = {
+  id: string; label: string; icon?: IconName; supporting?: string; trailing?: string;
+};
 
 @customElement('hs-nav-list')
 export class HsNavList extends LitElement {
@@ -51,8 +55,13 @@ export class HsNavList extends LitElement {
       font-family: var(--hs-font); font-size: 1rem; text-align: start;
       cursor: pointer;
     }
-    .row:hover, .row:focus-visible { background: var(--hs-surface-2); outline: none; }
-    .row .label { flex: 1; }
+    .row:hover { background: var(--hs-surface-2); }
+    .row:focus-visible {
+      background: var(--hs-surface-2);
+      outline: 2px solid var(--hs-accent); outline-offset: -2px;
+    }
+    .row .text { flex: 1; display: flex; flex-direction: column; padding: var(--hs-space-2) 0; }
+    .row .supporting, .row .trailing { color: var(--hs-text-2); font-size: 0.875rem; }
     .row hs-icon, ha-list-item-button hs-icon { color: var(--hs-text-2); }
     ha-list-item-button { --ha-row-item-min-height: var(--hs-touch); }
   `];
@@ -69,8 +78,10 @@ export class HsNavList extends LitElement {
         <ha-list-nav aria-label=${this.label ?? nothing}>
           ${this.items.map((item) => html`
             <ha-list-item-button data-id=${item.id} headline=${item.label}
+              supporting-text=${item.supporting ?? nothing}
               @click=${() => this.select(item.id)}>
               ${item.icon ? html`<hs-icon slot="start" name=${item.icon}></hs-icon>` : nothing}
+              ${item.trailing ? html`<span slot="end">${item.trailing}</span>` : nothing}
               <hs-icon slot="end" name="chevron"></hs-icon>
             </ha-list-item-button>`)}
         </ha-list-nav>`;
@@ -82,7 +93,11 @@ export class HsNavList extends LitElement {
             <li>
               <button class="row" data-id=${item.id} @click=${() => this.select(item.id)}>
                 ${item.icon ? html`<hs-icon name=${item.icon}></hs-icon>` : nothing}
-                <span class="label">${item.label}</span>
+                <span class="text">
+                  <span class="label">${item.label}</span>
+                  ${item.supporting ? html`<span class="supporting">${item.supporting}</span>` : nothing}
+                </span>
+                ${item.trailing ? html`<span class="trailing">${item.trailing}</span>` : nothing}
                 <hs-icon name="chevron"></hs-icon>
               </button>
             </li>`)}
