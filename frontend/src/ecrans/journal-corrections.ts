@@ -16,6 +16,7 @@ import type { Connexion } from '../connexion';
 import type { FileAttente } from '../file-attente';
 import { formatNumber } from '../nombres';
 import { formatMoney, type MoneyFormat } from '../money';
+import { formatInstantDay } from '../dates';
 import type { ApercuCorrection, EntreeJournal } from './journal-model';
 import '../shell/ui/hs-spinner';
 
@@ -26,6 +27,8 @@ export type CorrectionsHost = ReactiveControllerHost & HTMLElement & {
    *  done from the kitchen, where the network is no better than in a shop. */
   file?: FileAttente;
   money?: MoneyFormat;
+  /** Home Assistant's time zone: the day a batch entered the stock. */
+  timeZone?: string;
 };
 
 export class MovementCorrections implements ReactiveController {
@@ -108,8 +111,8 @@ export class MovementCorrections implements ReactiveController {
     }
     const money = this.host.money!;
     const batch = preview.batch_entered_at
-      ? ` et remet ${formatNumber(preview.quantity)} ${preview.base_unit ?? ''} `
-        + `dans le lot du ${preview.batch_entered_at.slice(0, 10)}`
+      ? ` et remet ${formatNumber(preview.quantity, money.locale)} ${preview.base_unit ?? ''} `
+        + `dans le lot du ${formatInstantDay(preview.batch_entered_at, money.locale, this.host.timeZone)}`
       : '';
     const figures = [
       preview.kcal === null ? null : `${Math.round(preview.kcal)} kcal`,
@@ -118,7 +121,7 @@ export class MovementCorrections implements ReactiveController {
     return html`
       <div class="detail">
         <p class="annonce">${
-          `Annule ${formatNumber(preview.quantity)} ${preview.base_unit ?? ''} `
+          `Annule ${formatNumber(preview.quantity, money.locale)} ${preview.base_unit ?? ''} `
           + `de ${preview.product_name ?? ''}`
           + (figures ? ` — ${figures}` : '') + batch + '.'
         }</p>

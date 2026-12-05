@@ -14,8 +14,9 @@ export type Hass = {
   language: string;
   /** The profile's locale (Home Assistant frontend `hass.locale`). */
   locale?: { language: string };
-  /** `currency` is the ISO 4217 code from General settings. */
-  config: { currency: string };
+  /** `currency` is the ISO 4217 code from General settings; `time_zone`
+   *  the household's IANA zone, in which instants are shown. */
+  config: { currency: string; time_zone?: string };
   /** The sidebar mode the user chose (Home Assistant frontend
    *  `hass.dockedSidebar`): read by the header's menu-button fallback. */
   dockedSidebar?: 'docked' | 'always_hidden' | 'auto';

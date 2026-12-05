@@ -13,6 +13,8 @@
 import { LitElement, html, css, nothing } from 'lit';
 import { customElement, property, state } from 'lit/decorators.js';
 import type { Connexion } from '../connexion';
+import { formatCivilDate } from '../dates';
+import { formatNumber } from '../nombres';
 import type { FileAttente } from '../file-attente';
 import { tokens } from '../shell/ui/tokens';
 import { controlStyles } from '../shell/ui/control-styles';
@@ -65,31 +67,33 @@ export type FicheEquipement = Equipement & {
 
 const SANS_EMPLACEMENT = 'Sans emplacement';
 
-function jour(iso: string): string {
-  const [annee, mois, jourDuMois] = iso.split('-');
-  return `${jourDuMois}/${mois}/${annee}`;
+/** A civil date (`YYYY-MM-DD`) as the person's locale writes it. */
+function jour(iso: string, locale: string | undefined): string {
+  return formatCivilDate(iso, locale, 'short');
 }
 
 /** Les trois phrases. Jamais de quatrième, jamais de case vide. */
-function garantieLisible(equipement: Equipement): string {
+function garantieLisible(equipement: Equipement, locale: string | undefined): string {
   if (!equipement.warranty_ends_on || equipement.days_left === null) {
     return 'garantie non renseignée';
   }
   if (equipement.days_left < 0) {
-    return `garantie terminée depuis le ${jour(equipement.warranty_ends_on)}`;
+    return `garantie terminée depuis le ${jour(equipement.warranty_ends_on, locale)}`;
   }
-  return `garantie jusqu’au ${jour(equipement.warranty_ends_on)} — ${equipement.days_left} jours`;
+  return `garantie jusqu’au ${jour(equipement.warranty_ends_on, locale)} — ${equipement.days_left} jours`;
 }
 
-function stockLisible(consommable: Consommable): string {
+function stockLisible(consommable: Consommable, locale: string | undefined): string {
   const stock = consommable.in_stock ?? 0;
   if (stock <= 0) return 'aucun en stock';
-  return `${Number.isInteger(stock) ? stock : stock.toFixed(1)} en stock`;
+  return `${formatNumber(stock, locale, { maximumFractionDigits: 1 })} en stock`;
 }
 
 @customElement('home-stock-equipements')
 export class EcranEquipements extends LitElement {
   @property({ attribute: false }) connexion?: Connexion;
+  /** The person's locale (`hass.locale.language`): dates and numbers. */
+  @property({ attribute: false }) locale?: string;
   /** Au-delà de 1000 px, la place existe pour une mise en page dense. Posé par
    *  le panneau, qui la MESURE (`window.innerWidth`) et laisse un hôte étroit
    *  la refuser. Faux par défaut : l'écran étroit reste la mise en page de
@@ -214,9 +218,9 @@ export class EcranEquipements extends LitElement {
           <span class="detail">${[fiche.brand, fiche.model].filter(Boolean).join(' ')}</span>` : nothing}
         ${fiche.serial ? html`<span class="detail">N° de série : ${fiche.serial}</span>` : nothing}
         ${fiche.purchased_on
-          ? html`<span class="detail">Acheté le ${jour(fiche.purchased_on)}</span>`
+          ? html`<span class="detail">Acheté le ${jour(fiche.purchased_on, this.locale)}</span>`
           : html`<span class="detail">Date d’achat non renseignée</span>`}
-        <span class="detail">${garantieLisible(fiche)}</span>
+        <span class="detail">${garantieLisible(fiche, this.locale)}</span>
         ${fiche.manual_media_id || fiche.manual_url ? html`
           <span class="detail lien">
             Notice : ${fiche.manual_url ?? fiche.manual_media_id}
@@ -232,7 +236,7 @@ export class EcranEquipements extends LitElement {
               <div class="equipement">
                 <span class="libelle">${consommable.product_name}</span>
                 <span class="detail">
-                  ${consommable.label ?? consommable.role} — ${stockLisible(consommable)}
+                  ${consommable.label ?? consommable.role} — ${stockLisible(consommable, this.locale)}
                 </span>
                 ${consommable.low_value !== null ? html`
                   <span class="detail">
@@ -288,7 +292,7 @@ export class EcranEquipements extends LitElement {
                 </button>
               </td>
               <td class="detail">${equipement.location_name ?? 'Sans emplacement'}</td>
-              <td class="detail">${garantieLisible(equipement)}</td>
+              <td class="detail">${garantieLisible(equipement, this.locale)}</td>
               <td class="detail">${equipement.consumable_count || '—'}</td>
             </tr>
           `)}
@@ -309,7 +313,7 @@ export class EcranEquipements extends LitElement {
           ${equipements.map((equipement) => html`
             <button class="equipement hs-row" @click=${() => this.ouvrir(equipement)}>
               <span class="libelle">${equipement.name}</span>
-              <span class="detail">${garantieLisible(equipement)}</span>
+              <span class="detail">${garantieLisible(equipement, this.locale)}</span>
               ${equipement.consumable_count
                 ? html`<span class="detail">${equipement.consumable_count} consommable(s)</span>`
                 : nothing}

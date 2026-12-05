@@ -71,6 +71,8 @@ export type ScreenContext = {
 
 export function renderScreen(c: ScreenContext): TemplateResult | typeof nothing {
   const money = c.connexion?.money();
+  /** The person's locale (`hass.locale.language`): numbers and dates. */
+  const locale = money?.locale ?? c.hass.language;
   switch (c.screen) {
     case 'fiche':
       if (!c.lookup) break;
@@ -83,7 +85,7 @@ export function renderScreen(c: ScreenContext): TemplateResult | typeof nothing 
     case 'courses':
       return html`
         <home-stock-courses .connexion=${c.connexion} .file=${c.file} .money=${money}
-          .locale=${money?.locale ?? c.hass.language}
+          .locale=${locale} .timeZone=${c.hass.config.time_zone}
           .session=${c.session} .finished=${c.finishedTrip}
           @session-changee=${c.on.sessionChanged} @terminer-courses=${c.on.finish}
           @courses-fermees=${c.on.finishedClosed} @file-changee=${c.on.queueChanged}>
@@ -92,11 +94,12 @@ export function renderScreen(c: ScreenContext): TemplateResult | typeof nothing 
       // The batch sheet is the screen's own; `manger-produit` bubbles out of it.
       return html`
         <home-stock-stock .connexion=${c.connexion} .file=${c.file}
-          .locale=${money?.locale ?? c.hass.language} @file-changee=${c.on.queueChanged}>
+          .locale=${locale} @file-changee=${c.on.queueChanged}>
         </home-stock-stock>`;
     case 'catalogue':
       return html`
         <home-stock-catalogue .connexion=${c.connexion} .file=${c.file} .enAttente=${c.pending}
+          .locale=${locale}
           .large=${c.large} @file-changee=${c.on.queueChanged}>
         </home-stock-catalogue>`;
     case 'plus':
@@ -110,12 +113,13 @@ export function renderScreen(c: ScreenContext): TemplateResult | typeof nothing 
         </home-stock-reglages>`;
     case 'consommation':
       return html`
-        <home-stock-consommation .connexion=${c.connexion} .file=${c.file}
+        <home-stock-consommation .connexion=${c.connexion} .file=${c.file} .locale=${locale}
           .productId=${c.productToEat} .batchId=${c.batchToEat}>
         </home-stock-consommation>`;
     case 'journal':
       return html`
         <home-stock-journal .connexion=${c.connexion} .file=${c.file} .money=${money}
+          .timeZone=${c.hass.config.time_zone}
           .large=${c.large} @file-changee=${c.on.queueChanged}>
         </home-stock-journal>`;
     case 'recettes':
@@ -126,13 +130,13 @@ export function renderScreen(c: ScreenContext): TemplateResult | typeof nothing 
     case 'recette':
       if (c.recipe === null) break;
       return html`
-        <home-stock-recette .connexion=${c.connexion} .file=${c.file}
+        <home-stock-recette .connexion=${c.connexion} .file=${c.file} .locale=${locale}
           .recipeId=${c.recipe} .mealId=${c.recipeMeal} @recette-fermee=${c.on.recipeClosed}>
         </home-stock-recette>`;
     case 'validation':
       if (c.mealToValidate === null) break;
       return html`
-        <home-stock-validation .connexion=${c.connexion} .file=${c.file}
+        <home-stock-validation .connexion=${c.connexion} .file=${c.file} .money=${money}
           .mealId=${c.mealToValidate} @file-changee=${c.on.queueChanged}>
         </home-stock-validation>`;
     case 'planning':
@@ -142,12 +146,13 @@ export function renderScreen(c: ScreenContext): TemplateResult | typeof nothing 
         </home-stock-planning>`;
     case 'piles':
       return html`
-        <home-stock-piles .connexion=${c.connexion} .file=${c.file}
+        <home-stock-piles .connexion=${c.connexion} .file=${c.file} .locale=${locale}
+          .timeZone=${c.hass.config.time_zone}
           .large=${c.large} @file-changee=${c.on.queueChanged}>
         </home-stock-piles>`;
     case 'equipements':
       return html`
-        <home-stock-equipements .connexion=${c.connexion} .file=${c.file}
+        <home-stock-equipements .connexion=${c.connexion} .file=${c.file} .locale=${locale}
           .large=${c.large} @file-changee=${c.on.queueChanged}>
         </home-stock-equipements>`;
     case 'liste':
@@ -166,6 +171,7 @@ export function renderScreen(c: ScreenContext): TemplateResult | typeof nothing 
     case 'tickets':
       return html`
         <home-stock-tickets .connexion=${c.connexion} .money=${money}
+          .timeZone=${c.hass.config.time_zone}
           @ticket-choisi=${c.on.receiptChosen}></home-stock-tickets>`;
     case 'scanner':
       break;

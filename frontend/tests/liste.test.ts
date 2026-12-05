@@ -1,6 +1,8 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import '../src/ecrans/liste';
-import { grouperListeParRayon, type ListData, type ListLine } from '../src/ecrans/liste';
+import {
+  displayedQuantity, fractionScannee, grouperListeParRayon, type ListData, type ListLine,
+} from '../src/ecrans/liste';
 
 function ligne(partiel: Partial<ListLine> & { id: number }): ListLine {
   return {
@@ -348,5 +350,25 @@ describe('<home-stock-list> scanned over needed', () => {
     (element.shadowRoot!.querySelector('.cocher') as HTMLButtonElement).click();
     expect(file.add).toHaveBeenCalledTimes(1);
     expect(file.add).toHaveBeenCalledWith('home_stock/list/check', { item_id: 7 });
+  });
+});
+
+describe('list quantities: locale and completeness', () => {
+  const ligne = (quantity: number | null, scanned: number | null) => ({
+    quantity, scanned_quantity: scanned, base_unit: 'g',
+  }) as unknown as ListLine;
+
+  it('writes the quantities the person’s locale’s way, never a fixed one', () => {
+    expect(displayedQuantity(ligne(1500.5, null), 'en')).toBe('1,500.5 g');
+    expect(displayedQuantity(ligne(1500.5, null), 'de')).toBe('1.500,5 g');
+    expect(fractionScannee(ligne(1000, 250.5), 'en')!.text).toBe('250.5/1,000 g');
+  });
+
+  it('is complete as the server ticks it: equal within math.isclose’s tolerance', () => {
+    // 0.7 + 0.1 scanned (0.7999999999999999) against 0.8 needed: the
+    // server's math.isclose (rel_tol 1e-9) ticks the item; the row must not
+    // say it is short.
+    expect(fractionScannee(ligne(0.8, 0.7 + 0.1), 'fr')!.complete).toBe(true);
+    expect(fractionScannee(ligne(1000, 999.99), 'fr')!.complete).toBe(false);
   });
 });

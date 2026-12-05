@@ -17,7 +17,9 @@ import { LitElement, html, css, nothing } from 'lit';
 import { customElement, property, state } from 'lit/decorators.js';
 import type { Connexion } from '../connexion';
 import type { FileAttente } from '../file-attente';
-import { parseNumber, formatNumber } from '../nombres';
+import { parseNumber, formatNumber, formatNumberForInput } from '../nombres';
+import { formatMoney, type MoneyFormat } from '../money';
+import { formatCivilDate } from '../dates';
 import { tokens } from '../shell/ui/tokens';
 import { controlStyles } from '../shell/ui/control-styles';
 import '../shell/ui/hs-card';
@@ -76,6 +78,8 @@ export class EcranValidation extends LitElement {
   @property({ attribute: false }) connexion?: Connexion;
   @property({ attribute: false }) file?: FileAttente;
   @property({ type: Number }) mealId?: number;
+  /** The person's locale and the household's currency (`Connexion.money()`). */
+  @property({ attribute: false }) money?: MoneyFormat;
 
   @state() preview: Preview | null = null;
   /** Pré-rempli avec les parts que le repas fait RÉELLEMENT, dès que la
@@ -206,11 +210,17 @@ export class EcranValidation extends LitElement {
     `;
   }
 
+  /** A dash, never « 0 »: `null` means unknown, and zero would claim a
+   *  measure nobody made. */
   private rendreValeur(valeur: unknown, suffixe = ''): string {
-    // Un tiret, jamais « 0 » : `null` veut dire inconnu, et zéro affirmerait
-    // une mesure que personne n'a faite.
     if (typeof valeur !== 'number') return '—';
-    return `${formatNumber(valeur)}${suffixe}`;
+    return `${formatNumber(valeur, this.money?.locale)}${suffixe}`;
+  }
+
+  /** The dish's cost in the household's currency, as the locale writes it. */
+  private rendreCout(valeur: unknown): string {
+    if (typeof valeur !== 'number' || !this.money) return '—';
+    return formatMoney(valeur, this.money);
   }
 
   private rendrePlat() {
@@ -221,11 +231,12 @@ export class EcranValidation extends LitElement {
         <h2>${plat.product_name}</h2>
         <hs-card><div class="hs-card-content">
         <dl>
-          <div><dt>Parts</dt><dd class="plat-parts">${formatNumber(plat.parts)}</dd></div>
+          <div><dt>Parts</dt><dd class="plat-parts">${formatNumber(plat.parts, this.money?.locale)}</dd></div>
           <div><dt>À consommer avant</dt>
-               <dd class="plat-dlc">${plat.best_before}</dd></div>
+               <dd class="plat-dlc">${plat.best_before
+                 ? formatCivilDate(plat.best_before, this.money?.locale) : '—'}</dd></div>
           <div><dt>Coût</dt>
-               <dd class="plat-cout">${this.rendreValeur(plat.cost, ' €')}</dd></div>
+               <dd class="plat-cout">${this.rendreCout(plat.cost)}</dd></div>
           <div><dt>Par part</dt>
                <dd class="plat-kcal">${this.rendreValeur(plat.kcal, ' kcal')}</dd></div>
         </dl>
@@ -295,11 +306,12 @@ export class EcranValidation extends LitElement {
       <label class="mangees hs-field">
         Parts mangées
         <input class="parts-mangees" type="text" inputmode="decimal"
-          .value=${this.partsMangees === null ? '' : formatNumber(this.partsMangees)}
+          .value=${this.partsMangees === null ? ''
+            : formatNumberForInput(this.partsMangees, this.money?.locale)}
           @input=${(e: Event) => {
-            const lu = parseNumber((e.target as HTMLInputElement).value);
+            const lu = parseNumber((e.target as HTMLInputElement).value, this.money?.locale);
             this.partsTouchees = true;
-            // `parseNumber` already handles the comma AND the point: writing
+            // `parseNumber` reads the locale's way of typing a number: writing
             // another parser here would repeat the phase-1 incident, where a
             // comma silently erased a threshold.
             if (lu.ok) this.partsMangees = lu.value;

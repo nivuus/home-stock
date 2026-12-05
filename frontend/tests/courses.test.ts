@@ -103,12 +103,11 @@ describe('shopping tab: which state shows', () => {
     expect(stillOnList(items).map((i) => i.id)).toEqual([1]);
   });
 
-  it('dates a finished trip by its day, in the person locale (stored naive UTC)', () => {
-    const at = '2026-12-04T10:00:00';
-    expect(finishedDay(at, 'fr')).toBe(new Intl.DateTimeFormat('fr', { dateStyle: 'medium' })
-      .format(new Date('2026-12-04T10:00:00Z')));
-    expect(finishedDay(at, 'en')).toContain('Dec');
-    expect(finishedDay(at, 'ja')).toContain('2026');
+  it('dates a finished trip by its day in HA’s time zone (stored naive UTC)', () => {
+    const at = '2026-12-04T23:30:00';
+    expect(finishedDay(at, 'fr', 'Europe/Paris')).toBe('5 déc. 2026');
+    expect(finishedDay(at, 'en-US', 'America/Los_Angeles')).toBe('Dec 4, 2026');
+    expect(finishedDay(at, 'ja', 'Asia/Tokyo')).toBe('2026/12/05');
   });
 
   it('recaps a finish from the server result, or from the cart while pending', () => {
@@ -191,7 +190,7 @@ describe('shopping tab: avant', () => {
     await ready(el);
     const card = $(el, '.card-last');
     expect(card.querySelector('.card-title')!.textContent).toBe(
-      `Dernières courses · Leclerc · ${finishedDay('2026-12-04T10:00:00', 'fr')}`);
+      `Dernières courses · Leclerc · ${finishedDay('2026-12-04T10:00:00', 'fr', undefined)}`);
     expect(card.textContent).toContain('18,40');
     (card.querySelector('.last-photo') as HTMLButtonElement).click();
     expect(opened[0].detail).toEqual({ ticket: null, agent_configure: true, session_id: 12 });

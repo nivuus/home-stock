@@ -18,7 +18,7 @@ import type { Connexion } from '../connexion';
 import type { FileAttente } from '../file-attente';
 import { tokens } from '../shell/ui/tokens';
 import { formatMoney, type MoneyFormat } from '../money';
-import { formatLocalNumber } from '../nombres';
+import { formatNumber } from '../nombres';
 
 /** Une revendication : pourquoi cette ligne est là. */
 export type Revendication = {
@@ -79,7 +79,15 @@ export function grouperListeParRayon(
   return groupes;
 }
 
-const DEFAULT_LANGUAGE = 'fr';
+/** `math.isclose`'s default relative tolerance, the one the server ticks a
+ *  list item with (`ShoppingService._sync_list_tick`): the row says
+ *  complete exactly when the server says held. */
+const SERVER_REL_TOL = 1e-9;
+
+function heldAsTheServerSays(scanned: number, needed: number): boolean {
+  return scanned >= needed
+    || Math.abs(scanned - needed) <= SERVER_REL_TOL * Math.max(Math.abs(scanned), Math.abs(needed));
+}
 
 function displayedUnit(ligne: ListLine): string {
   return ligne.base_unit && ligne.base_unit !== 'piece' ? ` ${ligne.base_unit}` : '';
@@ -87,9 +95,9 @@ function displayedUnit(ligne: ListLine): string {
 
 /** Ce qu'on affiche à droite du nom. Sans quantité, « ce qu'il faut » : la
  *  liste dit qu'elle ne sait pas, plutôt que d'écrire « 0 ». */
-export function displayedQuantity(ligne: ListLine, language = DEFAULT_LANGUAGE): string {
+export function displayedQuantity(ligne: ListLine, locale: string | undefined): string {
   if (ligne.quantity === null) return 'ce qu’il faut';
-  return `${formatLocalNumber(ligne.quantity, language)}${displayedUnit(ligne)}`;
+  return `${formatNumber(ligne.quantity, locale)}${displayedUnit(ligne)}`;
 }
 
 /** The scanned-over-needed reading of a row, once something is scanned.
@@ -97,18 +105,18 @@ export function displayedQuantity(ligne: ListLine, language = DEFAULT_LANGUAGE):
  *  scanned yet): the row then shows the plain quantity. `text` is what is
  *  seen, `spoken` what a screen reader says (« 2 sur 8 »). */
 export function fractionScannee(
-  ligne: ListLine, language = DEFAULT_LANGUAGE,
+  ligne: ListLine, locale: string | undefined,
 ): { text: string; spoken: string; complete: boolean } | null {
   const needed = ligne.quantity;
   const scanned = ligne.scanned_quantity;
   if (needed === null || scanned == null || !(scanned > 0)) return null;
-  const a = formatLocalNumber(scanned, language);
-  const b = formatLocalNumber(needed, language);
+  const a = formatNumber(scanned, locale);
+  const b = formatNumber(needed, locale);
   const unite = displayedUnit(ligne);
   return {
     text: `${a}/${b}${unite}`,
     spoken: `${a} sur ${b}${unite}`,
-    complete: scanned >= needed,
+    complete: heldAsTheServerSays(scanned, needed),
   };
 }
 
@@ -207,9 +215,9 @@ export class EcranListe extends LitElement {
   }
 
   private renderQuantity(ligne: ListLine) {
-    const language = this.money?.locale;
-    const fraction = fractionScannee(ligne, language);
-    if (!fraction) return html`<p class="quantite">${displayedQuantity(ligne, language)}</p>`;
+    const locale = this.money?.locale;
+    const fraction = fractionScannee(ligne, locale);
+    if (!fraction) return html`<p class="quantite">${displayedQuantity(ligne, locale)}</p>`;
     return html`
       <p class="quantite fraction ${fraction.complete ? 'fraction-complete' : ''}">
         <span role="img" aria-label=${fraction.spoken}>${fraction.text}</span>

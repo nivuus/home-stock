@@ -26,7 +26,7 @@ const EMPLACEMENTS: Emplacement[] = [
 
 describe('draftFrom', () => {
   it('rend une chaîne vide pour chaque champ optionnel absent, jamais "null"', () => {
-    const b = draftFrom(produit({ id: 1 }));
+    const b = draftFrom(produit({ id: 1 }), 'fr');
     expect(b).toEqual({
       name: 'Produit 1', aisle_id: '', default_location_id: '',
       min_quantity: '', default_shelf_life_days: '', manual_portion: '',
@@ -37,7 +37,7 @@ describe('draftFrom', () => {
     const b = draftFrom(produit({
       id: 1, aisle_id: 2, default_location_id: 1,
       min_quantity: 200, default_shelf_life_days: 7,
-    }));
+    }), 'fr');
     expect(b).toEqual({
       name: 'Produit 1', aisle_id: '2', default_location_id: '1',
       min_quantity: '200', default_shelf_life_days: '7', manual_portion: '',
@@ -45,50 +45,50 @@ describe('draftFrom', () => {
   });
 
   it('ne porte aucune trace de category_id : ce champ n’est plus éditable (lecture seule, comme base_unit)', () => {
-    const b = draftFrom(produit({ id: 1, category_id: 5 }));
+    const b = draftFrom(produit({ id: 1, category_id: 5 }), 'fr');
     expect(b).not.toHaveProperty('category_id');
   });
 });
 
 describe('parseNumber', () => {
   it('accepte la virgule décimale d’un clavier français, comme le point', () => {
-    expect(parseNumber('1,5')).toEqual({ ok: true, value: 1.5 });
-    expect(parseNumber('1.5')).toEqual({ ok: true, value: 1.5 });
+    expect(parseNumber('1,5', 'fr')).toEqual({ ok: true, value: 1.5 });
+    expect(parseNumber('1.5', 'fr')).toEqual({ ok: true, value: 1.5 });
   });
 
   it('un champ vide est un effacement voulu : null, pas un refus', () => {
-    expect(parseNumber('')).toEqual({ ok: true, value: null });
-    expect(parseNumber('   ')).toEqual({ ok: true, value: null });
+    expect(parseNumber('', 'fr')).toEqual({ ok: true, value: null });
+    expect(parseNumber('   ', 'fr')).toEqual({ ok: true, value: null });
   });
 
   it('refuse explicitement du texte qui n’est pas un nombre, plutôt que de rendre NaN', () => {
-    expect(parseNumber('7 jours')).toEqual({ ok: false });
-    expect(parseNumber('abc')).toEqual({ ok: false });
+    expect(parseNumber('7 jours', 'fr')).toEqual({ ok: false });
+    expect(parseNumber('abc', 'fr')).toEqual({ ok: false });
   });
 });
 
 describe('changedFields', () => {
   it('ne rend rien quand rien n’a changé', () => {
     const p = produit({ id: 1, aisle_id: 2 });
-    expect(changedFields(draftFrom(p), p)).toEqual({ ok: true, champs: {} });
+    expect(changedFields(draftFrom(p, 'fr'), p, 'fr')).toEqual({ ok: true, champs: {} });
   });
 
   it('ne rend que les champs modifiés, jamais tous', () => {
     const p = produit({ id: 1, aisle_id: 2, min_quantity: 100 });
-    const brouillon: Brouillon = { ...draftFrom(p), min_quantity: '150' };
-    expect(changedFields(brouillon, p)).toEqual({ ok: true, champs: { min_quantity: 150 } });
+    const brouillon: Brouillon = { ...draftFrom(p, 'fr'), min_quantity: '150' };
+    expect(changedFields(brouillon, p, 'fr')).toEqual({ ok: true, champs: { min_quantity: 150 } });
   });
 
   it('efface un champ optionnel avec null plutôt qu’une chaîne vide', () => {
     const p = produit({ id: 1, aisle_id: 2 });
-    const brouillon: Brouillon = { ...draftFrom(p), aisle_id: '' };
-    expect(changedFields(brouillon, p)).toEqual({ ok: true, champs: { aisle_id: null } });
+    const brouillon: Brouillon = { ...draftFrom(p, 'fr'), aisle_id: '' };
+    expect(changedFields(brouillon, p, 'fr')).toEqual({ ok: true, champs: { aisle_id: null } });
   });
 
   it('ignore une saisie de nom vide (le nom est requis, jamais effacé)', () => {
     const p = produit({ id: 1, name: 'Muesli' });
-    const brouillon: Brouillon = { ...draftFrom(p), name: '   ' };
-    expect(changedFields(brouillon, p)).toEqual({ ok: true, champs: {} });
+    const brouillon: Brouillon = { ...draftFrom(p, 'fr'), name: '   ' };
+    expect(changedFields(brouillon, p, 'fr')).toEqual({ ok: true, champs: {} });
   });
 
   it('n’offre jamais de champ base_unit ni category_id : le type Brouillon ne les porte pas, '
@@ -99,7 +99,7 @@ describe('changedFields', () => {
       name: 'Nouveau nom', aisle_id: '1', default_location_id: '',
       min_quantity: '150', default_shelf_life_days: '10', manual_portion: '45',
     };
-    const resultat = changedFields(brouillon, p);
+    const resultat = changedFields(brouillon, p, 'fr');
     expect(resultat.ok).toBe(true);
     if (!resultat.ok) throw new Error('inattendu');
     expect(Object.keys(resultat.champs).length).toBeGreaterThan(0);
@@ -113,15 +113,15 @@ describe('changedFields', () => {
   describe('un champ numérique mal saisi refuse l’édition entière, sans rien envoyer', () => {
     it('« 1,5 » (virgule décimale) est accepté et envoyé comme 1.5 — pas effacé', () => {
       const p = produit({ id: 1, min_quantity: 100 });
-      const brouillon: Brouillon = { ...draftFrom(p), min_quantity: '1,5' };
-      expect(changedFields(brouillon, p)).toEqual({ ok: true, champs: { min_quantity: 1.5 } });
+      const brouillon: Brouillon = { ...draftFrom(p, 'fr'), min_quantity: '1,5' };
+      expect(changedFields(brouillon, p, 'fr')).toEqual({ ok: true, champs: { min_quantity: 1.5 } });
     });
 
     it('« 7 jours » (texte, pas un nombre pur) refuse l’édition avec un message en français, '
        + 'sans jamais renvoyer null pour ce champ', () => {
       const p = produit({ id: 1, default_shelf_life_days: 5 });
-      const brouillon: Brouillon = { ...draftFrom(p), default_shelf_life_days: '7 jours' };
-      const resultat = changedFields(brouillon, p);
+      const brouillon: Brouillon = { ...draftFrom(p, 'fr'), default_shelf_life_days: '7 jours' };
+      const resultat = changedFields(brouillon, p, 'fr');
       expect(resultat.ok).toBe(false);
       if (resultat.ok) throw new Error('inattendu');
       expect(resultat.error).toContain('Durée de conservation');
@@ -130,8 +130,8 @@ describe('changedFields', () => {
 
     it('un champ vidé exprès reste un null explicite, jamais confondu avec une saisie invalide', () => {
       const p = produit({ id: 1, min_quantity: 100 });
-      const brouillon: Brouillon = { ...draftFrom(p), min_quantity: '' };
-      expect(changedFields(brouillon, p)).toEqual({ ok: true, champs: { min_quantity: null } });
+      const brouillon: Brouillon = { ...draftFrom(p, 'fr'), min_quantity: '' };
+      expect(changedFields(brouillon, p, 'fr')).toEqual({ ok: true, champs: { min_quantity: null } });
     });
   });
 });
@@ -465,34 +465,34 @@ describe('« Ma portion » au catalogue', () => {
   });
 
   it('rend une chaîne vide quand aucune portion n’a été fixée', () => {
-    expect(draftFrom(produit({ id: 1 })).manual_portion).toBe('');
-    expect(draftFrom(produit({ id: 1, manual_portion: 45 })).manual_portion).toBe('45');
+    expect(draftFrom(produit({ id: 1 }), 'fr').manual_portion).toBe('');
+    expect(draftFrom(produit({ id: 1, manual_portion: 45 }), 'fr').manual_portion).toBe('45');
   });
 
   it('une saisie vide efface la portion (null), et rend la main à la médiane apprise', () => {
     const p = produit({ id: 1, manual_portion: 45 });
-    const brouillon: Brouillon = { ...draftFrom(p), manual_portion: '' };
-    expect(changedFields(brouillon, p)).toEqual({ ok: true, champs: { manual_portion: null } });
+    const brouillon: Brouillon = { ...draftFrom(p, 'fr'), manual_portion: '' };
+    expect(changedFields(brouillon, p, 'fr')).toEqual({ ok: true, champs: { manual_portion: null } });
   });
 
   it('accepte la virgule décimale, comme partout ailleurs', () => {
     const p = produit({ id: 1 });
-    const brouillon: Brouillon = { ...draftFrom(p), manual_portion: '45,5' };
-    expect(changedFields(brouillon, p)).toEqual({ ok: true, champs: { manual_portion: 45.5 } });
+    const brouillon: Brouillon = { ...draftFrom(p, 'fr'), manual_portion: '45,5' };
+    expect(changedFields(brouillon, p, 'fr')).toEqual({ ok: true, champs: { manual_portion: 45.5 } });
   });
 
   it('une saisie illisible refuse l’édition ENTIÈRE, sans envoyer les autres champs', () => {
     const p = produit({ id: 1 });
     const brouillon: Brouillon = {
-      ...draftFrom(p), name: 'Riz complet', manual_portion: 'une louche' };
-    const resultat = changedFields(brouillon, p);
+      ...draftFrom(p, 'fr'), name: 'Riz complet', manual_portion: 'une louche' };
+    const resultat = changedFields(brouillon, p, 'fr');
     expect(resultat.ok).toBe(false);
     expect((resultat as { error: string }).error).toContain('Ma portion');
   });
 
   it('ne renvoie pas une valeur inchangée', () => {
     const p = produit({ id: 1, manual_portion: 45 });
-    expect(changedFields(draftFrom(p), p)).toEqual({ ok: true, champs: {} });
+    expect(changedFields(draftFrom(p, 'fr'), p, 'fr')).toEqual({ ok: true, champs: {} });
   });
 
   it('masque le champ pour un produit suivi à la pièce', async () => {

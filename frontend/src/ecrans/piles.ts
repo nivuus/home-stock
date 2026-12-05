@@ -17,6 +17,8 @@
 import { LitElement, html, css, nothing } from 'lit';
 import { customElement, property, state } from 'lit/decorators.js';
 import type { Connexion } from '../connexion';
+import { formatInstantDay } from '../dates';
+import { formatNumber } from '../nombres';
 import type { FileAttente } from '../file-attente';
 import { tokens } from '../shell/ui/tokens';
 import { controlStyles } from '../shell/ui/control-styles';
@@ -72,11 +74,10 @@ const LIBELLE_EVENEMENT: Record<string, string> = {
   removal: 'retirée',
 };
 
-function jour(iso: string): string {
-  const date = new Date(iso);
-  if (Number.isNaN(date.getTime())) return iso;
-  const deux = (n: number) => String(n).padStart(2, '0');
-  return `${deux(date.getDate())}/${deux(date.getMonth() + 1)}/${date.getFullYear()}`;
+/** The day of an event (an instant, naive UTC from the server), in the
+ *  household's time zone and the person's locale. */
+function jour(iso: string, locale: string | undefined, timeZone: string | undefined): string {
+  return formatInstantDay(iso, locale, timeZone, 'short');
 }
 
 /** Ce que la ligne dit du niveau. Jamais « 0 % » pour « on ne sait pas » :
@@ -91,12 +92,12 @@ function niveauLisible(pile: Pile): string {
   return `${Math.trunc(pile.last_percent)} %`;
 }
 
-function rechangeLisible(pile: Pile): string | null {
+function rechangeLisible(pile: Pile, locale: string | undefined): string | null {
   if (!pile.spare_label) return null;
   const feminin = pile.kind !== 'built_in';
   const stock = pile.spare_in_stock ?? 0;
   const reste = stock > 0
-    ? `${Number.isInteger(stock) ? stock : stock.toFixed(1)} en stock`
+    ? `${formatNumber(stock, locale, { maximumFractionDigits: 1 })} en stock`
     : `${feminin ? 'aucune' : 'aucun'} en stock`;
   return `${pile.cell_count}× ${pile.spare_label}, ${reste}`;
 }
@@ -104,6 +105,10 @@ function rechangeLisible(pile: Pile): string | null {
 @customElement('home-stock-piles')
 export class EcranPiles extends LitElement {
   @property({ attribute: false }) connexion?: Connexion;
+  /** The person's locale (`hass.locale.language`) and the household's time
+   *  zone (`hass.config.time_zone`): the history's days and the counts. */
+  @property({ attribute: false }) locale?: string;
+  @property({ attribute: false }) timeZone?: string;
   /** Au-delà de 1000 px, la place existe pour une mise en page dense. Posé par
    *  le panneau, qui la MESURE (`window.innerWidth`) et laisse un hôte étroit
    *  la refuser. Faux par défaut : l'écran étroit reste la mise en page de
@@ -328,7 +333,7 @@ export class EcranPiles extends LitElement {
         <h2>${pile.label}</h2>
         <hs-card><div class="hs-card-content">
         <span class="detail">${pile.verb} — ${niveauLisible(pile)}</span>
-        ${rechangeLisible(pile) ? html`<span class="detail">${rechangeLisible(pile)}</span>` : nothing}
+        ${rechangeLisible(pile, this.locale) ? html`<span class="detail">${rechangeLisible(pile, this.locale)}</span>` : nothing}
         <span class="detail">Seuils : ${pile.low_percent} % / ${pile.keep_percent} %</span>
         ${pile.entity_id ? html`<span class="detail">${pile.entity_id}</span>` : nothing}
         <button class="action evenement hs-primary" @click=${() => this.surEvenement(pile)}>
@@ -342,7 +347,7 @@ export class EcranPiles extends LitElement {
           ? html`<span class="detail">Aucun événement enregistré.</span>`
           : this.evenements.map((evenement) => html`
               <span class="evenement-passe">
-                ${jour(evenement.occurred_at)} — ${LIBELLE_EVENEMENT[evenement.kind] ?? evenement.kind}
+                ${jour(evenement.occurred_at, this.locale, this.timeZone)} — ${LIBELLE_EVENEMENT[evenement.kind] ?? evenement.kind}
               </span>`)}
         </div></hs-card>
         <button class="action retour hs-neutral" @click=${() => { this.selection = null; this.refus = null; }}>
@@ -374,7 +379,7 @@ export class EcranPiles extends LitElement {
                 </td>
                 <td class="verbe">${pile.verb}</td>
                 <td class="detail">${niveauLisible(pile)}</td>
-                <td class="detail">${rechangeLisible(pile) ?? '—'}</td>
+                <td class="detail">${rechangeLisible(pile, this.locale) ?? '—'}</td>
               </tr>
             `)}
           </tbody>
@@ -398,7 +403,7 @@ export class EcranPiles extends LitElement {
             <span class="libelle">${pile.label}</span>
             <span class="verbe">${pile.verb}</span>
             <span class="detail">${niveauLisible(pile)}</span>
-            ${rechangeLisible(pile) ? html`<span class="detail">${rechangeLisible(pile)}</span>` : nothing}
+            ${rechangeLisible(pile, this.locale) ? html`<span class="detail">${rechangeLisible(pile, this.locale)}</span>` : nothing}
           </button>
         `)}
         </hs-card>

@@ -31,6 +31,8 @@ export class EcranJournal extends LitElement {
   /** How amounts are written (locale and currency, from Home Assistant). Set
    *  by the panel from `Connexion.money()`. */
   @property({ attribute: false }) money?: MoneyFormat;
+  /** Home Assistant's time zone (`hass.config.time_zone`). */
+  @property({ attribute: false }) timeZone?: string;
   /** Au-delà de 1000 px, la place existe pour une mise en page dense. Posé par
    *  le panneau, qui la MESURE (`window.innerWidth`) et laisse un hôte étroit
    *  la refuser. Faux par défaut : l'écran étroit reste la mise en page de
@@ -168,7 +170,7 @@ export class EcranJournal extends LitElement {
         <button class="entree-ouvrir" @click=${() => this.corrections.toggle(entree)}>
           <span class="entree-nom">${entree.product_name}</span>
           <span class="entree-quantite">
-            ${formatNumber(Math.abs(entree.quantity))} ${entree.base_unit}
+            ${formatNumber(Math.abs(entree.quantity), this.money?.locale)} ${entree.base_unit}
           </span>
           ${partagee ? html`
             <span class="entree-parts">${entree.parts_mine ?? 0}/${entree.parts_total}</span>
@@ -231,12 +233,12 @@ export class EcranJournal extends LitElement {
           const weekValue = (semaine as Record<string, number | undefined>)[nutriment];
           return html`
             <li class="objectif ${dayValue > plafond ? 'objectif-depasse' : ''}">
-              ${nom} ${formatNumber(dayValue)} / ${formatNumber(plafond)} ${unite}
+              ${nom} ${formatNumber(dayValue, this.money?.locale)} / ${formatNumber(plafond, this.money?.locale)} ${unite}
             </li>
             ${typeof weekValue === 'number' && weekValue > plafond ? html`
               <li class="objectif-semaine">
-                ${nom}, moyenne sur 7 jours ${formatNumber(weekValue)} /
-                ${formatNumber(plafond)} ${unite}
+                ${nom}, moyenne sur 7 jours ${formatNumber(weekValue, this.money?.locale)} /
+                ${formatNumber(plafond, this.money?.locale)} ${unite}
               </li>
             ` : nothing}
           `;

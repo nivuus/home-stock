@@ -18,8 +18,9 @@ const PRODUIT_PIECE = {
  *  brief, corrigée ici), `FileAttente` factice dont `ajouter` répond « envoyée »
  *  par défaut, chaque test qui veut inspecter la charge envoyée remplaçant
  *  `element.file` par la sienne. */
-function monter(reponse: unknown) {
+function monter(reponse: unknown, locale = 'fr') {
   const element = document.createElement('home-stock-consommation') as any;
+  element.locale = locale;
   element.connexion = { appeler: vi.fn(async () => reponse) };
   element.file = {
     add: () => ({ cle: 'k', sort: Promise.resolve('envoyee') }),
@@ -298,6 +299,24 @@ describe('<home-stock-consommation>', () => {
     await element.save();
     await element.updateComplete;
     expect(element.shadowRoot.textContent).toContain('repartira');
+  });
+
+  it('writes the best-before date and the quantity in the person’s locale', async () => {
+    const element = monter({ ...PRODUIT_G, next_batch: { id: 7, remaining: 1500.5, best_before: '2026-09-01' } },
+      'en-US');
+    await element.updateComplete;
+    await element.updateComplete;
+    expect(element.shadowRoot.textContent).toContain('9/1/26');
+    expect(element.shadowRoot.textContent).toContain('1,500.5 g');
+  });
+
+  it('reads a quantity typed the way the locale writes it', async () => {
+    const element = monter({ ...PRODUIT_G, next_batch: { id: 7, remaining: 500, best_before: null } }, 'de');
+    await element.updateComplete;
+    element.saisirQuantite('1,5');
+    expect(element.quantite).toBe(1.5);
+    element.saisirQuantite('1.5');
+    expect(element.quantite).toBeNull();
   });
 
   it('affiche la DLC à la française plutôt qu’au format brut du serveur', async () => {

@@ -66,6 +66,8 @@ export class ShoppingScreen extends LitElement {
   @property({ attribute: false }) file?: FileAttente;
   @property({ attribute: false }) money?: MoneyFormat;
   @property({ attribute: false }) locale?: string;
+  /** Home Assistant's time zone (`hass.config.time_zone`): the last trip's day. */
+  @property({ attribute: false }) timeZone?: string;
   /** `session/current`: the open trip, or `null`. */
   @property({ attribute: false }) session: SessionData | null = null;
   @property({ attribute: false }) finished: FinishedTrip | null = null;
@@ -134,8 +136,9 @@ export class ShoppingScreen extends LitElement {
   }
 
   private renderLastFinished(last: LastFinished): TemplateResult {
-    const locale = this.money?.locale ?? this.locale ?? navigator.language;
-    const title = [LABELS.last, last.store ?? LABELS.noStore, finishedDay(last.finished_at, locale)].join(' · ');
+    const locale = this.money?.locale ?? this.locale;
+    const day = finishedDay(last.finished_at, locale, this.timeZone);
+    const title = [LABELS.last, last.store ?? LABELS.noStore, day].join(' · ');
     return html`
       <hs-card class="card card-last">
         <h2 class="card-title">${title}</h2>

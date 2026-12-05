@@ -49,6 +49,17 @@ commande mis en file** (`file.add('home_stock/…'`, ou les enveloppes `ecrire`,
 restent au point d'appel, en premier argument : `tests/test_offline_queue_contract.py` les
 cherche par regex dans tous les `.ts`.
 
+## Langue, nombres, dates
+
+- Rien n'est écrit pour une seule langue : `nombres.ts` (`formatNumber`, `parseNumber`,
+  `formatNumberForInput`) suit la locale HA (`hass.locale.language`) dans les deux sens ;
+  `parseNumber` accepte la marque décimale de la locale, le « . » là où il n'est pas séparateur
+  de milliers, les chiffres de la locale, et refuse `1,5` en anglais, `1.5` en allemand, `0x10`,
+  `1e3`. L'argent passe par `money.ts` (devise HA).
+- `dates.ts` : une date civile (`YYYY-MM-DD`) se lit et s'écrit en UTC ; un instant du serveur
+  (UTC naïf, `_now()`) s'écrit dans le fuseau HA (`hass.config.time_zone`), jamais celui de
+  l'appareil. Les écrans reçoivent `locale`, `money` et `timeZone` de `screens.ts`.
+
 ## Composants HA : le repli EST le rendu de la tablette
 
 `docs/claude/ha-components.md` fait foi. À l'ouverture directe (tablette cuisine) seuls

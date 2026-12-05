@@ -124,7 +124,7 @@ export class FicheArticle extends LitElement {
   }
 
   private get poidsEffectif(): number | null {
-    return positiveFromInput(this.poidsPaquet); // policy: allow-fr (existing field)
+    return positiveFromInput(this.poidsPaquet, this.money?.locale); // policy: allow-fr (existing field)
   }
 
   /** Ce que le champ prix affiche : la saisie de l'utilisateur si elle
@@ -213,7 +213,7 @@ export class FicheArticle extends LitElement {
       const quantite = unite === 'piece' ? this.quantitePaquets : poids! * this.quantitePaquets;
       const detail: ReadyItem = {
         articleId, quantite,
-        prixUnitaire: basePriceFromInput(this.valeurPrix, unite, poids), // policy: allow-fr
+        prixUnitaire: basePriceFromInput(this.valeurPrix, unite, poids, this.money?.locale), // policy: allow-fr
         mode: this.mode, offDroppedFields: dropped,
       };
       this.dispatchEvent(new CustomEvent('article-pret', { detail, bubbles: true, composed: true }));
@@ -304,7 +304,7 @@ export class FicheArticle extends LitElement {
     // prix EST déjà la forme lisible, un « soit X €/kg » ne ferait
     // qu'inventer un troisième chiffre à côté d'un « €/unité » déjà clair.
     const detailPrix = (unite === 'g' || unite === 'ml')
-      ? basePriceFromInput(this.valeurPrix, unite, poidsEffectif) : null; // policy: allow-fr
+      ? basePriceFromInput(this.valeurPrix, unite, poidsEffectif, this.money?.locale) : null; // policy: allow-fr
     const detailParMille = detailPrix != null ? detailPrix * 1000 : null;
     const uniteDetail = unite === 'ml' ? 'L' : 'kg';
 

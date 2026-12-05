@@ -230,7 +230,7 @@ describe('<home-stock-journal> : corriger une ligne (lot 4)', () => {
     expect(texte).toContain('Annule 200 g de Pâtes');
     expect(texte).toContain('310 kcal');
     expect(texte).toContain('0,42\u00a0€');
-    expect(texte).toContain('2026-08-14');
+    expect(texte).toContain('14 août 2026');
   });
 
   it('demande deux appuis pour corriger', async () => {

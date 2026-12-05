@@ -25,8 +25,10 @@ function preview(surcharge: Record<string, unknown> = {}) {
   };
 }
 
-function monter(options: { preview?: unknown; sort?: string } = {}) {
+function monter(options: { preview?: unknown; sort?: string;
+                          money?: { locale: string; currency: string } } = {}) {
   const element = document.createElement('home-stock-validation') as any;
+  element.money = options.money ?? { locale: 'fr', currency: 'EUR' };
   element.connexion = { appeler: vi.fn(async () => options.preview ?? preview()) };
   element.file = {
     add: vi.fn(() => ({
@@ -130,11 +132,27 @@ describe('<home-stock-validation>', () => {
     expect(textes(element, '.plat h2')).toEqual(['Reste — Gratin de courgettes']);
     expect(element.shadowRoot.querySelector('.plat-parts').textContent.trim()).toBe('3');
     expect(element.shadowRoot.querySelector('.plat-dlc').textContent.trim())
-      .toBe('2026-08-24');
-    expect(element.shadowRoot.querySelector('.plat-cout').textContent.trim())
+      .toBe('24 août 2026');
+    expect(element.shadowRoot.querySelector('.plat-cout').textContent.trim().replace(/\s/g, ' '))
       .toBe('4,12 €');
     expect(element.shadowRoot.querySelector('.plat-kcal').textContent.trim())
       .toBe('540 kcal');
+  });
+
+  it('writes the cost in the household’s currency and the date in the locale', async () => {
+    const element = monter({ money: { locale: 'en-US', currency: 'USD' } });
+    await stabiliser(element);
+    expect(element.shadowRoot.querySelector('.plat-cout').textContent.trim()).toBe('$4.12');
+    expect(element.shadowRoot.querySelector('.plat-dlc').textContent.trim()).toBe('Aug 24, 2026');
+  });
+
+  it('reads the portions eaten the locale’s way', async () => {
+    const element = monter({ money: { locale: 'de', currency: 'EUR' } });
+    await stabiliser(element);
+    const input = element.shadowRoot.querySelector('.parts-mangees') as HTMLInputElement;
+    input.value = '1,5';
+    input.dispatchEvent(new Event('input'));
+    expect(element.partsMangees).toBe(1.5);
   });
 
   it('affiche un tiret plutôt que « 0 » pour un nutriment inconnu', async () => {

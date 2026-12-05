@@ -24,6 +24,8 @@ const TEXT = {
 /** What the catalogue lends its form. */
 export type EditionHost = ReactiveControllerHost & {
   connexion?: Connexion;
+  /** The person's locale: how the numeric fields are written and read. */
+  locale?: string;
   /** Queues a write and replays at once; resolves to `true` once sent. */
   write(type: string, payload: Record<string, unknown>): Promise<boolean>;
   /** Reloads the list after a saved edit. */
@@ -58,7 +60,7 @@ export class ProductEditor implements ReactiveController {
     // A row of the list may be stale (another window, a resync running):
     // the edit starts from a fresh read.
     this.editing = produit;
-    this.draft = draftFrom(produit);
+    this.draft = draftFrom(produit, this.host.locale);
     this.error = null;
     this.pendingSend = false;
     this.host.requestUpdate();
@@ -70,7 +72,7 @@ export class ProductEditor implements ReactiveController {
       });
       if (this.editedId === produit.id) {
         this.editing = reponse.product;
-        this.draft = draftFrom(reponse.product);
+        this.draft = draftFrom(reponse.product, this.host.locale);
         this.host.requestUpdate();
       }
     } catch {
@@ -98,7 +100,7 @@ export class ProductEditor implements ReactiveController {
     const produit = this.editing;
     const draft = this.draft;
     if (!produit || !draft || this.busy) return;
-    const result = changedFields(draft, produit);
+    const result = changedFields(draft, produit, this.host.locale);
     if (!result.ok) {
       // A comma, a unit typed with the number ("7 jours"): refuse the whole
       // send rather than let part of it through with a field erased by

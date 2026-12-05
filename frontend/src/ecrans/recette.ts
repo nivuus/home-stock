@@ -98,6 +98,8 @@ export class EcranRecette extends LitElement {
   @property({ attribute: false }) file?: FileAttente;
   @property({ type: Number }) recipeId?: number;
   @property({ type: Number }) mealId?: number;
+  /** The person's locale (`hass.locale.language`), for the quantities. */
+  @property({ attribute: false }) locale?: string;
 
   @state() vue: VueRecette | null = null;
   @state() page = COUVERTURE;
@@ -265,7 +267,7 @@ export class EcranRecette extends LitElement {
     if (ligne.amount === null) return '';
     return formaterQuantiteRecette(
       ligne.amount, ligne.product_base_unit ?? 'g',
-      ligne.measure_name, ligne.packaging_name);
+      ligne.measure_name, ligne.packaging_name, this.locale);
   }
 
   /** Apparier une ligne sur un produit, depuis la cuisine.

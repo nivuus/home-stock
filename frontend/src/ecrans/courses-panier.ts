@@ -104,7 +104,7 @@ export class CartCard extends LitElement {
     this.armed = null;
     const typed = this.typedPrice[line.id];
     if (typed === undefined) return;
-    const perBase = basePriceFromInput(typed, line.base_unit, line.net_quantity);
+    const perBase = basePriceFromInput(typed, line.base_unit, line.net_quantity, this.money?.locale ?? this.locale);
     if (perBase === null) {
       this.priceError = { ...this.priceError, [line.id]: LABELS.priceError };
       return;

@@ -55,6 +55,8 @@ export {
 @customElement('home-stock-catalogue')
 export class EcranCatalogue extends LitElement {
   @property({ attribute: false }) connexion?: Connexion;
+  /** The person's locale (`hass.locale.language`): the form's numbers. */
+  @property({ attribute: false }) locale?: string;
   /** Au-delà de 1000 px, la place existe pour une mise en page dense. Posé par
    *  le panneau, qui la MESURE (`window.innerWidth`) et laisse un hôte étroit
    *  la refuser. Faux par défaut : l'écran étroit reste la mise en page de

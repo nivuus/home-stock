@@ -60,6 +60,8 @@ function monter(options: { piles?: unknown[]; decouvertes?: unknown[]; reponseFi
   }));
   const element = document.createElement('home-stock-piles') as any;
   element.connexion = { appeler };
+  element.locale = 'fr';
+  element.timeZone = 'Europe/Paris';
   element.file = { add: ajouter, rejouer: vi.fn(async () => {}) };
   document.body.append(element);
   return { element, appeler, ajouter };

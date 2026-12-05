@@ -20,6 +20,7 @@ import type { FileAttente } from '../file-attente';
 import type { UniteBase } from './fiche';
 import { parseNumber, formatNumber } from '../nombres';
 import { raccourcisQuantite } from '../portion';
+import { formatCivilDate } from '../dates';
 import type { SourcePortion } from '../portion';
 import { consigneDeTri } from '../tri';
 import type { Bac } from '../tri';
@@ -50,26 +51,19 @@ const PARTS_MAX = 24;
  *  « 4 pièces », « 500 g ». Ne convertit jamais en kg/l ici — contrairement
  *  aux libellés de `raccourcisQuantite`, c'est une quantité brute de lot,
  *  pas un choix parmi plusieurs. */
-function afficherReste(quantite: number, unite: UniteBase): string {
-  if (unite === 'piece') return `${formatNumber(quantite)} pièce${quantite >= 2 ? 's' : ''}`;
-  return `${formatNumber(quantite)} ${unite}`;
+function afficherReste(quantite: number, unite: UniteBase, locale: string | undefined): string {
+  if (unite === 'piece') return `${formatNumber(quantite, locale)} pièce${quantite >= 2 ? 's' : ''}`;
+  return `${formatNumber(quantite, locale)} ${unite}`;
 }
 
-/** Une DLC au format brut du serveur (`AAAA-MM-JJ`) dans un panneau français
- *  — corrigé à la française (`JJ/MM/AAAA`) plutôt que montré tel quel. Une
- *  regex plutôt que `Date`/`toLocaleDateString` : pas de fuseau à trancher
- *  pour une date sans heure, et un format qui ne matche pas ressort intact
- *  plutôt que de planter sur une valeur inattendue. */
-function afficherDlc(iso: string): string {
-  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(iso);
-  return m ? `${m[3]}/${m[2]}/${m[1]}` : iso;
-}
 
 @customElement('home-stock-consommation')
 export class EcranConsommation extends LitElement {
   @property({ attribute: false }) connexion?: Connexion;
   @property({ attribute: false }) file?: FileAttente;
   @property({ type: Number }) productId: number | null = null;
+  /** The person's locale (`hass.locale.language`): numbers and dates. */
+  @property({ attribute: false }) locale?: string;
   /** The batch to eat from, named by the batch sheet; `null` aims at FIFO's. */
   @property({ attribute: false }) batchId: number | null = null;
 
@@ -122,7 +116,7 @@ export class EcranConsommation extends LitElement {
    *  silence, ici elle effacerait un repas. */
   saisirQuantite(saisie: string): void {
     this.texteQuantite = saisie;
-    const parsed = parseNumber(saisie);
+    const parsed = parseNumber(saisie, this.locale);
     if (!parsed.ok) {
       this.error = 'Quantité : ce n’est pas un nombre.';
       this.quantite = null;
@@ -275,15 +269,15 @@ export class EcranConsommation extends LitElement {
     }
 
     const raccourcis = raccourcisQuantite(this.lot.remaining, this.produit.base_unit,
-                                          this.portion, this.portionSource);
+                                          this.portion, this.portionSource, this.locale);
     const consigne = this.consigneAffichee();
 
     return html`
       <section class="entete">
         <h2 class="nom">${this.produit.name}</h2>
         <p class="reste">
-          Reste ${afficherReste(this.lot.remaining, this.produit.base_unit)} sur le lot visé
-          ${this.lot.best_before ? html` — DLC ${afficherDlc(this.lot.best_before)}` : nothing}
+          Reste ${afficherReste(this.lot.remaining, this.produit.base_unit, this.locale)} sur le lot visé
+          ${this.lot.best_before ? html` — DLC ${formatCivilDate(this.lot.best_before, this.locale, 'short')}` : nothing}
         </p>
       </section>
 

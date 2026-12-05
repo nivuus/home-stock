@@ -1,7 +1,7 @@
 /** The catalogue's data: a product row, the edit draft and the pure rules
  *  that turn a draft into the `fields` of `home_stock/product/update`.
  *  Nothing here renders or touches the network. */
-import { parseNumber } from '../nombres';
+import { formatNumberForInput, parseNumber } from '../nombres';
 import { matchesSearch } from '../fold';
 import type { UniteBase } from './fiche-model';
 
@@ -47,14 +47,18 @@ export type Brouillon = {
   manual_portion: string;
 };
 
-export function draftFrom(produit: Produit): Brouillon {
+/** The numbers are written the locale's way, so the form reads them back
+ *  unchanged when they are left alone. */
+export function draftFrom(produit: Produit, locale: string | undefined): Brouillon {
+  const number = (value: number | null): string =>
+    value !== null ? formatNumberForInput(value, locale) : '';
   return {
     name: produit.name,
     aisle_id: produit.aisle_id !== null ? String(produit.aisle_id) : '',
     default_location_id: produit.default_location_id !== null ? String(produit.default_location_id) : '',
-    min_quantity: produit.min_quantity !== null ? String(produit.min_quantity) : '',
-    default_shelf_life_days: produit.default_shelf_life_days !== null ? String(produit.default_shelf_life_days) : '',
-    manual_portion: produit.manual_portion !== null ? String(produit.manual_portion) : '',
+    min_quantity: number(produit.min_quantity),
+    default_shelf_life_days: number(produit.default_shelf_life_days),
+    manual_portion: number(produit.manual_portion),
   };
 }
 
@@ -71,9 +75,9 @@ const LIBELLE_CHAMP_NUMERIQUE = {
 
 function appliquerChampNumerique(
   cle: keyof typeof LIBELLE_CHAMP_NUMERIQUE, brouillon: Brouillon, produit: Produit,
-  champs: Record<string, unknown>,
+  champs: Record<string, unknown>, locale: string | undefined,
 ): string | null {
-  const parsed = parseNumber(brouillon[cle]);
+  const parsed = parseNumber(brouillon[cle], locale);
   if (!parsed.ok) {
     return `${LIBELLE_CHAMP_NUMERIQUE[cle]} : nombre invalide (« ${brouillon[cle]} »).`;
   }
@@ -90,7 +94,8 @@ export type ChangedFieldsResult =
  *  never rewritten. `{ok: false}` as soon as a numeric field does not read
  *  as a number: the caller must then refuse the whole edit rather than send
  *  part of it with a field erased by mistake. */
-export function changedFields(brouillon: Brouillon, produit: Produit): ChangedFieldsResult {
+export function changedFields(brouillon: Brouillon, produit: Produit,
+                              locale: string | undefined): ChangedFieldsResult {
   const champs: Record<string, unknown> = {};
   const nom = brouillon.name.trim();
   if (nom && nom !== produit.name) champs.name = nom;
@@ -100,14 +105,14 @@ export function changedFields(brouillon: Brouillon, produit: Produit): ChangedFi
     champs.default_location_id = idOuNull(brouillon.default_location_id);
   }
 
-  const thresholdError = appliquerChampNumerique('min_quantity', brouillon, produit, champs);
+  const thresholdError = appliquerChampNumerique('min_quantity', brouillon, produit, champs, locale);
   if (thresholdError) return { ok: false, error: thresholdError };
-  const shelfLifeError = appliquerChampNumerique('default_shelf_life_days', brouillon, produit, champs);
+  const shelfLifeError = appliquerChampNumerique('default_shelf_life_days', brouillon, produit, champs, locale);
   if (shelfLifeError) return { ok: false, error: shelfLifeError };
   // Emptying the field gives the product back to the learnt median:
   // `parseNumber` returns `null` for an empty entry, and `null !== 45`
   // therefore goes out as an erasure.
-  const portionError = appliquerChampNumerique('manual_portion', brouillon, produit, champs);
+  const portionError = appliquerChampNumerique('manual_portion', brouillon, produit, champs, locale);
   if (portionError) return { ok: false, error: portionError };
 
   return { ok: true, champs };
