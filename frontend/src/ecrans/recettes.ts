@@ -14,7 +14,11 @@ import { customElement, property, state } from 'lit/decorators.js';
 import type { Connexion } from '../connexion';
 import type { FileAttente } from '../file-attente';
 import { tokens } from '../shell/ui/tokens';
+import { controlStyles } from '../shell/ui/control-styles';
+import '../shell/ui/hs-card';
 import { matchesSearch } from '../fold';
+
+const FOUND_AT_SOURCE = 'Trouvées à la source';
 
 /** Une recette telle que `home_stock/recipes/list` la rend. */
 export type LigneRecette = {
@@ -47,7 +51,7 @@ export class EcranRecettes extends LitElement {
   @state() recettes: LigneRecette[] = [];
   @state() filtre = '';
   @state() fiches: FicheExterne[] | null = null;
-  @state() chercheEnLigne = false;
+  @state() searchingOnline = false;
   @state() message = '';
 
   connectedCallback(): void {
@@ -74,9 +78,9 @@ export class EcranRecettes extends LitElement {
     }));
   }
 
-  async chercherAilleurs(): Promise<void> {
+  async searchElsewhere(): Promise<void> {
     if (!this.connexion || this.enAttente) return;
-    this.chercheEnLigne = true;
+    this.searchingOnline = true;
     this.message = '';
     try {
       const reponse = await this.connexion.appeler<{
@@ -91,7 +95,7 @@ export class EcranRecettes extends LitElement {
           : 'Aucune recette trouvée à la source.';
       }
     } finally {
-      this.chercheEnLigne = false;
+      this.searchingOnline = false;
     }
   }
 
@@ -111,7 +115,7 @@ export class EcranRecettes extends LitElement {
    *  elle doit survivre à une coupure comme toutes les autres. */
   async marquerRelue(recette: LigneRecette): Promise<void> {
     if (!this.file) return;
-    this.file.ajouter('home_stock/recipe/update', {
+    this.file.add('home_stock/recipe/update', {
       recipe_id: recette.id, fields: { needs_review: 0 },
     });
     this.recettes = this.recettes.map((r) =>
@@ -120,7 +124,7 @@ export class EcranRecettes extends LitElement {
 
   private rendreRecette(recette: LigneRecette) {
     return html`
-      <button class="recette" @click=${() => this.ouvrir(recette)}>
+      <button class="recette hs-row" @click=${() => this.ouvrir(recette)}>
         <span class="recette-nom">${recette.name}</span>
         <span class="badges">
           ${recette.needs_review
@@ -137,9 +141,9 @@ export class EcranRecettes extends LitElement {
 
   private rendreFiche(fiche: FicheExterne) {
     return html`
-      <button class="fiche" @click=${() => this.importer(fiche)}>
+      <button class="fiche hs-row" @click=${() => this.importer(fiche)}>
         <span class="fiche-nom">${fiche.name}</span>
-        <span class="fiche-meta">${[fiche.category, fiche.area]
+        <span class="fiche-meta hs-secondary">${[fiche.category, fiche.area]
           .filter(Boolean).join(' · ')}</span>
       </button>
     `;
@@ -149,14 +153,14 @@ export class EcranRecettes extends LitElement {
     const recettes = this.recettesFiltrees;
     return html`
       <div class="entete">
-        <input class="recherche" type="search" placeholder="Chercher une recette"
+        <input class="search" type="search" placeholder="Chercher une recette"
                .value=${this.filtre}
                @input=${(e: Event) => {
                  this.filtre = (e.target as HTMLInputElement).value;
                }} />
-        <button class="ailleurs" ?disabled=${this.enAttente || this.chercheEnLigne}
-                @click=${() => this.chercherAilleurs()}>
-          ${this.chercheEnLigne ? 'Recherche…' : 'Chercher ailleurs'}
+        <button class="ailleurs hs-neutral" ?disabled=${this.enAttente || this.searchingOnline}
+                @click=${() => this.searchElsewhere()}>
+          ${this.searchingOnline ? 'Recherche…' : 'Chercher ailleurs'}
         </button>
       </div>
 
@@ -164,60 +168,53 @@ export class EcranRecettes extends LitElement {
 
       ${this.fiches
         ? html`<section class="fiches">
-            <h2>Trouvées à la source</h2>
-            ${this.fiches.map((f) => this.rendreFiche(f))}
+            <h2 class="hs-section-title">${FOUND_AT_SOURCE}</h2>
+            <hs-card>${this.fiches.map((f) => this.rendreFiche(f))}</hs-card>
           </section>`
         : nothing}
 
       ${recettes.length
-        ? html`<section class="liste">
+        ? html`<hs-card class="liste">
             ${recettes.map((r) => this.rendreRecette(r))}
-          </section>`
-        : html`<p class="vide">${this.filtre
+          </hs-card>`
+        : html`<p class="vide hs-empty">${this.filtre
             ? 'Aucune recette ne correspond.'
             : 'Aucune recette pour le moment.'}</p>`}
     `;
   }
 
-  static styles = [tokens, css`
-    :host { display: block; padding: 12px; color: var(--hs-text); }
-    .entete { display: flex; gap: 8px; margin-bottom: 12px; }
-    .recherche {
-      flex: 1; min-height: var(--hs-touch); padding: 0 12px; font-size: 1rem;
-      border: 1px solid var(--hs-divider); border-radius: 8px;
-      background: var(--hs-surface); color: var(--hs-text);
+  static styles = [tokens, controlStyles, css`
+    :host {
+      display: block; max-width: 900px; margin: 0 auto;
+      padding: var(--hs-space-3); color: var(--hs-text);
     }
-    .ailleurs {
-      min-height: var(--hs-touch); padding: 0 16px; border-radius: 8px; cursor: pointer;
-      border: 1px solid var(--hs-divider);
-      background: var(--hs-surface); color: var(--hs-text);
-    }
-    .ailleurs[disabled] { opacity: 0.5; cursor: default; }
-    .message { margin: 8px 0; }
-    .liste, .fiches { display: flex; flex-direction: column; gap: 8px; }
-    h2 { font-size: 1rem; margin: 12px 0 4px; }
+    .entete { display: flex; gap: var(--hs-space-2); margin-block-end: var(--hs-space-3); }
+    .search { flex: 1; min-height: var(--hs-touch); }
+    .ailleurs { min-height: var(--hs-touch); }
+    .message { margin-block: var(--hs-space-2); }
+    .fiches { margin-block-end: var(--hs-space-4); }
+    .fiches .hs-section-title { margin-block-start: 0; }
+    /* A list row of a card, as in HA's lists: full width, flat, a divider
+       between rows (controlStyles' .hs-row + .hs-row). */
     .recette, .fiche {
-      display: flex; justify-content: space-between; align-items: center;
-      gap: 8px; min-height: var(--hs-touch); padding: 8px 12px; text-align: left;
-      border: 1px solid var(--hs-divider); border-radius: 8px; cursor: pointer;
-      background: var(--hs-surface); color: var(--hs-text);
-      font-size: 1rem;
+      width: 100%; min-height: var(--hs-touch);
+      justify-content: space-between; text-align: start;
+      border: none; border-radius: 0; background: none; font-weight: 400;
     }
+    .recette:hover, .fiche:hover { background: var(--hs-surface-2); }
     .recette-nom, .fiche-nom { flex: 1; }
     .badges { display: flex; gap: 6px; }
     .badge {
-      padding: 2px 8px; border-radius: 999px; font-size: 0.8rem; white-space: nowrap;
+      padding: 2px var(--hs-space-2); border-radius: 999px; font-size: 0.8rem; white-space: nowrap;
     }
-    /* --hs-on-warning est recalculé au montage : l'aplat reste lisible sur
-       les trois palettes mesurées. */
+    /* --hs-on-warning is computed at mount: the fill stays readable under
+       the three measured palettes. */
     .relire { background: var(--hs-warning); color: var(--hs-on-warning); }
-    /* Pas d'aplat sous du texte (§ 6.1 ter) : --hs-danger se dit en bordure. */
+    /* No fill under text (spec 6.1 ter): --hs-danger is a border. */
     .manque {
       background: var(--hs-surface); color: var(--hs-text);
       border: 2px solid var(--hs-danger);
     }
-    .fiche-meta { opacity: 0.75; font-size: 0.85rem; }
-    .vide { opacity: 0.75; }
     @media (max-width: 700px) {
       .entete { flex-direction: column; }
     }

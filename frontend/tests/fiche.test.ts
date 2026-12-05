@@ -50,7 +50,7 @@ function resultatConnu(partiel: Partial<LookupResult> = {}): LookupResult {
 }
 
 function creer(result: LookupResult, options: {
-  mode?: 'panier' | 'rangement'; connexion?: Connexion; file?: { ajouter: ReturnType<typeof vi.fn> };
+  mode?: 'panier' | 'rangement'; connexion?: Connexion; file?: { add: ReturnType<typeof vi.fn> };
 } = {}) {
   const element = document.createElement('home-stock-fiche') as HTMLElement & {
     result: LookupResult; mode: 'panier' | 'rangement'; connexion?: Connexion; file?: unknown;
@@ -430,7 +430,7 @@ describe('cas n°3 — produit pesé, poids INCONNU : le cas le plus courant du 
     // doit tout simplement plus être sollicitée pour cet appel-là.
     const appeler = vi.fn().mockRejectedValue(new Error('ne doit jamais être appelé pour cette correction'));
     const el = creer(resultatPoidsInconnu(), { mode: 'rangement',
-      connexion: { appeler } as unknown as Connexion, file: { ajouter } });
+      connexion: { appeler } as unknown as Connexion, file: { add: ajouter } });
     await el.updateComplete;
 
     saisir(el.shadowRoot!.querySelector<HTMLInputElement>('.poids-champ')!, '500');
@@ -520,7 +520,7 @@ describe('création d’un article inconnu', () => {
     await laisserPasserLesMicrotaches();
     await el.updateComplete;
 
-    expect(el.shadowRoot!.querySelector('.erreur-action')!.textContent)
+    expect(el.shadowRoot!.querySelector('.action-error')!.textContent)
       .toContain('existe déjà');
     // Le bouton redevient utilisable pour corriger et réessayer.
     expect(el.shadowRoot!.querySelector<HTMLButtonElement>('.action-principale')!.disabled).toBe(false);
@@ -557,7 +557,7 @@ describe('création d’un article inconnu', () => {
     // Premier échec : un message visible, pas un « Chargement… » éternel,
     // et le bouton principal reste bloqué puisque l'unité est toujours
     // inconnue pour ce candidat.
-    expect(el.shadowRoot!.querySelector('.erreur-unite')).not.toBeNull();
+    expect(el.shadowRoot!.querySelector('.unit-error')).not.toBeNull();
     expect(el.shadowRoot!.querySelector<HTMLButtonElement>('.action-principale')!.disabled).toBe(true);
     const bouton = el.shadowRoot!.querySelector<HTMLButtonElement>('.reessayer-unite');
     expect(bouton).not.toBeNull();
@@ -567,7 +567,7 @@ describe('création d’un article inconnu', () => {
     await el.updateComplete;
 
     expect(appeler).toHaveBeenCalledTimes(2);
-    expect(el.shadowRoot!.querySelector('.erreur-unite')).toBeNull();
+    expect(el.shadowRoot!.querySelector('.unit-error')).toBeNull();
     expect(el.shadowRoot!.querySelector<HTMLButtonElement>('.action-principale')!.disabled).toBe(false);
   });
 

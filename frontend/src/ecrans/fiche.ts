@@ -1,5 +1,3 @@
-// policy: allow-long-file -- 589 lines, down from 616 (price helpers moved to pack-price.ts,
-// the out-of-trip put-away to fiche-rangement.ts); split in Task 12.
 /** La fiche article : ce que le scan rend, avant que l'article ne rejoigne le
  *  panier, ou le stock directement hors courses (`fiche-rangement.ts`).
  *
@@ -25,125 +23,20 @@ import { customElement, property, state } from 'lit/decorators.js';
 import type { Connexion } from '../connexion';
 import type { FileAttente } from '../file-attente';
 import { tokens } from '../shell/ui/tokens';
+import { controlStyles } from '../shell/ui/control-styles';
 import { basePriceFromInput, packPriceText, positiveFromInput } from '../pack-price';
 import { currencySymbol, formatMoney, type MoneyFormat } from '../money';
+import {
+  kcalPour100g, errorMessage, poidsDejaConnu, texteProvenancePrix,
+  type ArticleCree, type ReadyItem, type LookupResult, type UniteBase,
+} from './fiche-model';
+import { UnitConversionOffer } from './fiche-conversion';
 import './fiche-rangement';
 
-export type UniteBase = 'g' | 'ml' | 'piece';
-
-export type Off = {
-  off_source: string;
-  aisle: string;
-  label: string | null;
-  generic_name: string | null;
-  brand: string | null;
-  net_quantity: number | null;
-  net_unit: string | null;
-  image: string | null;
-  nutriscore: string | null;
-  nova: number | null;
-  ecoscore: string | null;
-  allergens: string | null;
-  traces: string | null;
-  additives: string | null;
-  off_labels: string | null;
-  nutrition_per_100: Record<string, number> | null;
-  rejections: string[];
-};
-
-export type Candidat = { product_id: number; name: string; score: number };
-
-export type Prix = {
-  price_per_base_unit: number | null;
-  source: 'store' | 'open_prices' | 'last_known' | null;
-  store: string | null;
-};
-
-export type OffreConversion = { product_id: number; to_unit: string; reference_quantity: number };
-
-export type RapportConversion = {
-  applied: boolean;
-  already_converted?: boolean;
-  articles: number;
-  batches: number;
-  movements: number;
-  articles_using_reference: unknown[];
-};
-
-export type LookupResult = {
-  code: string;
-  known: boolean;
-  article: Record<string, any> | null;
-  product: Record<string, any> | null;
-  off: Off | null;
-  off_raw: Record<string, any> | null;
-  off_source: string | null;
-  candidates: Candidat[];
-  preselected_product_id: number | null;
-  price: Prix | null;
-  conversion_offer: OffreConversion | null;
-  throttled: boolean;
-  timed_out: boolean;
-};
-
-type ArticleCree = { article_id: number; product_id: number; created: boolean; off_dropped_fields: string[] };
-
-export type ReadyItem = {
-  articleId: number;
-  quantite: number;
-  prixUnitaire: number | null;
-  mode: 'panier' | 'rangement';
-  offDroppedFields: string[];
-};
-
-/** Ce qu'Open Food Facts appelle chaque colonne, en français, pour dire ce
- *  qui a été jugé trop peu fiable pour être enregistré. Une clé absente d'ici
- *  s'affiche telle quelle plutôt que de disparaître — jamais un nom de
- *  colonne brut comme « net_quantity » dans un panneau en français. */
-export const LIBELLES_CHAMPS: Record<string, string> = {
-  label: 'nom', brand: 'marque', net_quantity: 'poids net', image: 'image',
-  kcal_per_base_unit: 'calories', proteins: 'protéines', carbohydrates: 'glucides',
-  sugars: 'sucres', added_sugars: 'sucres ajoutés', fat: 'matières grasses',
-  saturated_fat: 'graisses saturées', fiber: 'fibres', salt: 'sel',
-  nutriscore: 'Nutri-Score', nova: 'classification NOVA', ecoscore: 'Éco-score',
-  allergens: 'allergènes', traces: 'traces', additives: 'additifs',
-  off_labels: 'labels', off_raw: 'réponse Open Food Facts',
-};
-
-export function libellesChamps(colonnes: string[]): string {
-  return colonnes.map((c) => LIBELLES_CHAMPS[c] ?? c).join(', ');
-}
-
-/** Le poids déjà enregistré, sans jamais en deviner un : celui de l'article
- *  s'il existe déjà, celui qu'Open Food Facts donne pour le paquet scanné
- *  sinon (le même quel que soit le produit choisi — c'est le poids du
- *  paquet, pas du produit). */
-function poidsDejaConnu(result: LookupResult): number | null {
-  return result.known ? (result.article?.net_quantity ?? null) : (result.off?.net_quantity ?? null);
-}
-
-function texteProvenancePrix(prix: Prix | null): string {
-  if (!prix || prix.price_per_base_unit == null || !prix.source) return 'Aucun prix connu';
-  if (prix.source === 'store') return prix.store ? `dernier prix ${prix.store}` : 'dernier prix en magasin';
-  if (prix.source === 'open_prices') return 'Open Prices';
-  return 'dernier prix connu';
-}
-
-function kcalPour100g(result: LookupResult): number | null {
-  const direct = result.off?.nutrition_per_100?.kcal;
-  if (direct != null) return direct;
-  const parBase = result.article?.kcal_per_base_unit;
-  const unite = result.product?.base_unit;
-  if (parBase != null && (unite === 'g' || unite === 'ml')) return parBase * 100;
-  return null;
-}
-
-function messageErreur(err: unknown): string {
-  if (err && typeof err === 'object' && 'message' in err && typeof (err as any).message === 'string') {
-    return (err as any).message;
-  }
-  return 'Une erreur est survenue.';
-}
+export type {
+  UniteBase, Off, Candidat, Prix, OffreConversion, RapportConversion, LookupResult, ReadyItem,
+} from './fiche-model';
+export { LIBELLES_CHAMPS, libellesChamps } from './fiche-model';
 
 @customElement('home-stock-fiche')
 export class FicheArticle extends LitElement {
@@ -166,11 +59,10 @@ export class FicheArticle extends LitElement {
   @state() private poidsPaquet = '';
   @state() private quantitePaquets = 1;
   @state() private produitsBaseUnit: Record<number, UniteBase> = {};
-  @state() private rapportConversion: RapportConversion | null = null;
-  @state() private erreurConversion: string | null = null;
-  @state() private erreurAction: string | null = null;
-  @state() private erreurUnites: string | null = null;
+  @state() private actionError: string | null = null;
+  @state() private unitsError: string | null = null;
   @state() private enCours = false;
+  private readonly conversion = new UnitConversionOffer(this, () => this.connexion);
   /** Resolved out of a trip: the put-away step replaces the main button. */
   @state() private toPutAway: ReadyItem | null = null;
 
@@ -183,10 +75,9 @@ export class FicheArticle extends LitElement {
       this.poidsPaquet = poidsConnu !== null ? String(poidsConnu) : '';
       this.prixSaisi = null;
       this.quantitePaquets = 1;
-      this.rapportConversion = null;
-      this.erreurConversion = null;
-      this.erreurAction = null;
-      this.erreurUnites = null;
+      this.conversion.reset();
+      this.actionError = null;
+      this.unitsError = null;
       this.produitsBaseUnit = {};
       this.toPutAway = null;
     }
@@ -206,7 +97,7 @@ export class FicheArticle extends LitElement {
   }
 
   private async chargerUnitesProduits(): Promise<void> {
-    this.erreurUnites = null;
+    this.unitsError = null;
     try {
       const reponse = await this.connexion!.appeler<{ products: { id: number; base_unit: UniteBase }[] }>(
         'home_stock/products/list');
@@ -219,7 +110,7 @@ export class FicheArticle extends LitElement {
       // candidat déjà au catalogue) et le réseau y est justement le moins
       // fiable — un rayon de magasin. Le bouton « Réessayer » du template
       // relance le même appel.
-      this.erreurUnites = 'Impossible de récupérer les informations du produit. Vérifiez la connexion.';
+      this.unitsError = 'Impossible de récupérer les informations du produit. Vérifiez la connexion.';
     }
   }
 
@@ -233,7 +124,7 @@ export class FicheArticle extends LitElement {
   }
 
   private get poidsEffectif(): number | null {
-    return positiveFromInput(this.poidsPaquet); // policy: allow-fr (existing field)
+    return positiveFromInput(this.poidsPaquet, this.money?.locale); // policy: allow-fr (existing field)
   }
 
   /** Ce que le champ prix affiche : la saisie de l'utilisateur si elle
@@ -243,7 +134,7 @@ export class FicheArticle extends LitElement {
     if (this.prixSaisi !== null) return this.prixSaisi;
     const unite = this.uniteConnue();
     const poids = unite === 'piece' ? null : this.poidsEffectif;
-    return this.money ? packPriceText(this.result.price?.price_per_base_unit, unite, poids, this.money) : ''; // policy: allow-fr
+    return this.money ? packPriceText(this.result.price?.price_per_base_unit, unite, poids, this.money) : '';
   }
 
   private get raisonBlocage(): string | null {
@@ -256,14 +147,14 @@ export class FicheArticle extends LitElement {
       }
     }
     const unite = this.uniteConnue();
-    if (unite === null) return this.erreurUnites ?? 'Chargement des informations du produit…';
+    if (unite === null) return this.unitsError ?? 'Chargement des informations du produit…';
     if ((unite === 'g' || unite === 'ml') && this.poidsEffectif === null) {
       return 'Indiquez le poids du paquet pour calculer le prix.';
     }
     return null;
   }
 
-  private get peutValider(): boolean {
+  private get canConfirm(): boolean {
     return !this.enCours && this.raisonBlocage === null;
   }
 
@@ -276,16 +167,16 @@ export class FicheArticle extends LitElement {
   private enregistrerPoidsCorrige(articleId: number, poids: number): void {
     const charge = { article_id: articleId, fields: { net_quantity: poids } };
     if (this.file) {
-      this.file.ajouter('home_stock/article/update', charge);
+      this.file.add('home_stock/article/update', charge);
     } else if (this.connexion) {
       void this.connexion.appeler('home_stock/article/update', charge).catch(() => {});
     }
   }
 
   private async valider(): Promise<void> {
-    if (!this.peutValider) return;
+    if (!this.canConfirm) return;
     this.enCours = true;
-    this.erreurAction = null;
+    this.actionError = null;
     try {
       const unite = this.uniteConnue()!;
       const poids = unite === 'piece' ? null : this.poidsEffectif!;
@@ -322,13 +213,13 @@ export class FicheArticle extends LitElement {
       const quantite = unite === 'piece' ? this.quantitePaquets : poids! * this.quantitePaquets;
       const detail: ReadyItem = {
         articleId, quantite,
-        prixUnitaire: basePriceFromInput(this.valeurPrix, unite, poids), // policy: allow-fr
+        prixUnitaire: basePriceFromInput(this.valeurPrix, unite, poids, this.money?.locale), // policy: allow-fr
         mode: this.mode, offDroppedFields: dropped,
       };
       this.dispatchEvent(new CustomEvent('article-pret', { detail, bubbles: true, composed: true }));
       if (this.mode === 'rangement') this.toPutAway = detail;
     } catch (err) {
-      this.erreurAction = messageErreur(err);
+      this.actionError = errorMessage(err);
     } finally {
       this.enCours = false;
     }
@@ -340,36 +231,6 @@ export class FicheArticle extends LitElement {
   private mangerProduit(productId: number): void {
     this.dispatchEvent(new CustomEvent('manger-produit',
                                        { detail: { product_id: productId }, bubbles: true, composed: true }));
-  }
-
-  private async voirEffetConversion(): Promise<void> {
-    const offre = this.result.conversion_offer;
-    if (!offre || !this.connexion) return;
-    this.erreurConversion = null;
-    try {
-      this.rapportConversion = await this.connexion.appeler<RapportConversion>(
-        'home_stock/product/convert_unit', {
-          product_id: offre.product_id, to_unit: offre.to_unit,
-          reference_quantity: offre.reference_quantity, dry_run: true,
-        });
-    } catch (err) {
-      this.erreurConversion = messageErreur(err);
-    }
-  }
-
-  private async appliquerConversion(): Promise<void> {
-    const offre = this.result.conversion_offer;
-    if (!offre || !this.connexion || !this.rapportConversion) return;
-    this.erreurConversion = null;
-    try {
-      this.rapportConversion = await this.connexion.appeler<RapportConversion>(
-        'home_stock/product/convert_unit', {
-          product_id: offre.product_id, to_unit: offre.to_unit,
-          reference_quantity: offre.reference_quantity, dry_run: false,
-        });
-    } catch (err) {
-      this.erreurConversion = messageErreur(err);
-    }
   }
 
   private rendreRattachement() {
@@ -391,10 +252,10 @@ export class FicheArticle extends LitElement {
           <span>Nouveau produit</span>
         </label>
         ${this.productChoisi === 'new' ? html`
-          <div class="nouveau-produit">
-            <input class="nom-nouveau" placeholder="Nom du produit" .value=${this.newProductName}
+          <div class="new-product">
+            <input class="new-product-name" placeholder="Nom du produit" .value=${this.newProductName}
               @input=${(e: InputEvent) => { this.newProductName = (e.target as HTMLInputElement).value; }} />
-            <select class="unite-nouveau" .value=${this.newProductUnit}
+            <select class="new-product-unit" .value=${this.newProductUnit}
               @change=${(e: Event) => {
                 this.newProductUnit = (e.target as HTMLSelectElement).value as UniteBase;
               }}>
@@ -403,9 +264,9 @@ export class FicheArticle extends LitElement {
               <option value="piece">à la pièce</option>
             </select>
           </div>` : nothing}
-        ${this.erreurUnites ? html`
-          <p class="erreur-unite">${this.erreurUnites}</p>
-          <button class="reessayer-unite" @click=${() => { void this.chargerUnitesProduits(); }}>
+        ${this.unitsError ? html`
+          <p class="unit-error hs-error">${this.unitsError}</p>
+          <button class="reessayer-unite hs-primary hs-full" @click=${() => { void this.chargerUnitesProduits(); }}>
             Réessayer
           </button>` : nothing}
       </section>
@@ -426,33 +287,6 @@ export class FicheArticle extends LitElement {
     return nothing;
   }
 
-  private rendreConversion() {
-    const offre = this.result.conversion_offer;
-    if (!offre) return nothing;
-    return html`
-      <section class="conversion-offre">
-        <p>Passer de pièce à ${offre.to_unit} — 1 unité = ${offre.reference_quantity} ${offre.to_unit}</p>
-        ${this.rapportConversion ? html`
-          <p class="rapport-conversion">
-            ${this.rapportConversion.articles} article(s), ${this.rapportConversion.batches} lot(s),
-            ${this.rapportConversion.movements} mouvement(s) concernés
-            ${this.rapportConversion.articles_using_reference.length ? html`
-              — dont ${this.rapportConversion.articles_using_reference.length} article(s) qui seront
-              re-pesé(s) avec un poids de référence estimé, faute de poids propre.` : '.'}
-          </p>
-          ${this.rapportConversion.applied
-            ? html`<p class="conversion-appliquee">Conversion appliquée.</p>`
-            : html`<button class="appliquer-conversion" @click=${this.appliquerConversion}>
-                Appliquer la conversion
-              </button>`}
-        ` : html`<button class="voir-effet" @click=${this.voirEffetConversion}>
-            Voir l'effet du changement d'unité
-          </button>`}
-        ${this.erreurConversion ? html`<p class="erreur-conversion">${this.erreurConversion}</p>` : nothing}
-      </section>
-    `;
-  }
-
   render() {
     if (!this.result) return nothing;
     const r = this.result;
@@ -470,7 +304,7 @@ export class FicheArticle extends LitElement {
     // prix EST déjà la forme lisible, un « soit X €/kg » ne ferait
     // qu'inventer un troisième chiffre à côté d'un « €/unité » déjà clair.
     const detailPrix = (unite === 'g' || unite === 'ml')
-      ? basePriceFromInput(this.valeurPrix, unite, poidsEffectif) : null; // policy: allow-fr
+      ? basePriceFromInput(this.valeurPrix, unite, poidsEffectif, this.money?.locale) : null; // policy: allow-fr
     const detailParMille = detailPrix != null ? detailPrix * 1000 : null;
     const uniteDetail = unite === 'ml' ? 'L' : 'kg';
 
@@ -490,100 +324,86 @@ export class FicheArticle extends LitElement {
       <section class="prix">
         <p class="prix-provenance">${texteProvenancePrix(r.price)}</p>
         ${(unite === 'g' || unite === 'ml') && poidsDejaConnu(r) === null ? html`
-          <label class="poids-label">
+          <label class="poids-label hs-field">
             Poids du paquet
-            <input class="poids-champ" inputmode="decimal" placeholder="ex. 500" .value=${this.poidsPaquet}
-              @input=${(e: InputEvent) => { this.poidsPaquet = (e.target as HTMLInputElement).value; }} />
-            <span>${unite === 'ml' ? 'ml' : 'g'}</span>
+            <span class="champ-unite">
+              <input class="poids-champ" inputmode="decimal" placeholder="ex. 500" .value=${this.poidsPaquet}
+                @input=${(e: InputEvent) => { this.poidsPaquet = (e.target as HTMLInputElement).value; }} />
+              <span>${unite === 'ml' ? 'ml' : 'g'}</span>
+            </span>
           </label>` : nothing}
-        <label class="prix-label">
+        <label class="prix-label hs-field">
           ${unite === 'piece' ? `Prix payé (${this.money ? currencySymbol(this.money) : ''} / unité)` : 'Prix payé (paquet)'}
           <input class="prix-champ" inputmode="decimal" .value=${this.valeurPrix}
             @input=${(e: InputEvent) => { this.prixSaisi = (e.target as HTMLInputElement).value; }} />
         </label>
         ${detailParMille != null && this.money ? html`
-          <p class="prix-detail">soit ${formatMoney(detailParMille, this.money)}/${uniteDetail}</p>` : nothing}
+          <p class="prix-detail hs-secondary">soit ${formatMoney(detailParMille, this.money)}/${uniteDetail}</p>` : nothing}
       </section>
 
       <section class="quantite">
         <span>Quantité</span>
-        <button class="moins" aria-label="Retirer un" ?disabled=${this.quantitePaquets <= 1}
+        <button class="moins hs-primary" aria-label="Retirer un" ?disabled=${this.quantitePaquets <= 1}
           @click=${() => { this.quantitePaquets = Math.max(1, this.quantitePaquets - 1); }}>−</button>
         <span class="valeur-quantite">${this.quantitePaquets}</span>
-        <button class="plus" aria-label="Ajouter un"
+        <button class="plus hs-primary" aria-label="Ajouter un"
           @click=${() => { this.quantitePaquets += 1; }}>+</button>
       </section>
 
-      ${this.rendreConversion()}
+      ${this.conversion.render(r.conversion_offer)}
 
-      ${this.raisonBlocage ? html`<p class="motif-blocage">${this.raisonBlocage}</p>` : nothing}
-      ${this.erreurAction ? html`<p class="erreur-action">${this.erreurAction}</p>` : nothing}
+      ${this.raisonBlocage ? html`<p class="motif-blocage hs-error">${this.raisonBlocage}</p>` : nothing}
+      ${this.actionError ? html`<p class="action-error hs-error">${this.actionError}</p>` : nothing}
 
       ${this.toPutAway ? html`
         <home-stock-fiche-rangement .item=${this.toPutAway} .connexion=${this.connexion}
           .file=${this.file} .defaultLocationId=${r.known ? r.product?.default_location_id ?? null : null}>
         </home-stock-fiche-rangement>` : html`
-      <button class="action-principale" ?disabled=${!this.peutValider} @click=${this.valider}>
+      <button class="action-principale hs-primary hs-full" ?disabled=${!this.canConfirm} @click=${this.valider}>
         ${this.mode === 'panier' ? 'Au panier' : 'Ranger'}
       </button>`}
       ${r.product?.id != null ? html`
-        <button type="button" class="manger" @click=${() => this.mangerProduit(r.product!.id)}>
+        <button type="button" class="manger hs-neutral hs-full" @click=${() => this.mangerProduit(r.product!.id)}>
           Manger
         </button>
       ` : nothing}
     `;
   }
 
-  static styles = [tokens, css`
-    :host { display: block; padding: 12px; box-sizing: border-box; color: var(--hs-text); }
-    .image { max-width: 100%; max-height: 160px; display: block; margin: 0 auto 8px; border-radius: 8px; }
-    .nom { margin: 0; font-size: 1.2rem; }
+  static styles = [tokens, controlStyles, css`
+    :host { display: block; padding: var(--hs-space-3); box-sizing: border-box; color: var(--hs-text); }
+    section { margin-block: var(--hs-space-3); }
+    .image {
+      max-width: 100%; max-height: 160px; display: block;
+      margin: 0 auto var(--hs-space-2); border-radius: var(--hs-radius-s);
+    }
+    .nom { margin: 0; font-size: 1.375rem; font-weight: 400; }
     .marque, .poids, .nutriscore, .kcal { margin: 2px 0; color: var(--hs-text-2); }
-    /* --hs-on-warning est recalculé au montage : l'aplat reste lisible sur
-       les trois palettes mesurées. */
+    /* --hs-on-warning is computed at mount: the fill stays readable under
+       the three measured palettes. */
     .alerte-off {
       background: var(--hs-warning); color: var(--hs-on-warning);
-      padding: 8px; border-radius: 8px; margin: 8px 0;
+      padding: var(--hs-space-2) var(--hs-space-3); border-radius: var(--hs-radius-s);
+      margin-block: var(--hs-space-2);
     }
-    .candidat { display: flex; align-items: center; gap: 8px; min-height: var(--hs-touch); }
-    .candidat input { width: 22px; height: 22px; }
-    .nom-nouveau, .prix-champ, .poids-champ, .unite-nouveau {
-      min-height: var(--hs-touch); font-size: 1rem; padding: 4px 8px; box-sizing: border-box; width: 100%;
-    }
-    .prix { margin: 12px 0; }
-    .prix-provenance { color: var(--hs-text-2); margin: 0 0 4px; }
-    .prix-detail { color: var(--hs-text-2); font-size: 0.85rem; }
-    .poids-label, .prix-label { display: block; margin: 8px 0; }
-    .quantite { display: flex; align-items: center; gap: 12px; margin: 12px 0; }
-    .quantite button {
-      min-width: var(--hs-touch); min-height: var(--hs-touch); font-size: 1.5rem; border-radius: 8px; border: none;
-      background: var(--hs-accent); color: var(--hs-on-accent);
-    }
+    .candidat { display: flex; align-items: center; gap: var(--hs-space-3); min-height: var(--hs-touch); }
+    .new-product { display: flex; flex-direction: column; gap: var(--hs-space-2); }
+    .new-product-name, .prix-champ, .new-product-unit { width: 100%; }
+    .champ-unite { display: flex; align-items: center; gap: var(--hs-space-2); color: var(--hs-text); }
+    .poids-champ { flex: 1; min-width: 0; }
+    .prix-provenance { color: var(--hs-text-2); margin: 0 0 var(--hs-space-1); }
+    .poids-label, .prix-label { margin-block: var(--hs-space-2); }
+    .prix-detail { margin: 0; }
+    .quantite { display: flex; align-items: center; gap: var(--hs-space-3); }
+    .quantite button { min-width: var(--hs-touch); padding: 0; font-size: 1.5rem; }
     .valeur-quantite { min-width: 32px; text-align: center; font-size: 1.2rem; }
-    .conversion-offre { margin: 12px 0; padding: 8px; border-radius: 8px; background: var(--hs-surface-2); }
-    /* Pas d'aplat sous du texte (§ 6.1 ter) : le texte reste --hs-text, la
-       bordure porte --hs-danger. */
-    .motif-blocage, .erreur-action, .erreur-conversion, .erreur-unite {
-      color: var(--hs-text); border-left: 3px solid var(--hs-danger); padding-left: 8px; font-size: 0.9rem;
+    .conversion-offre {
+      padding: var(--hs-space-3); border-radius: var(--hs-radius-m);
+      border: 1px solid var(--hs-divider); background: var(--hs-surface);
     }
-    .reessayer-unite {
-      min-height: var(--hs-touch); width: 100%; margin-top: 4px; border-radius: 8px; border: none;
-      background: var(--hs-accent); color: var(--hs-on-accent);
-    }
-    .action-principale {
-      display: block; width: 100%; min-height: var(--hs-touch); font-size: 1.2rem; border-radius: 12px;
-      border: none; background: var(--hs-accent); color: var(--hs-on-accent);
-      margin-top: 12px;
-    }
-    .action-principale:disabled { opacity: 0.5; }
-    .manger {
-      display: block; width: 100%; min-height: var(--hs-touch); font-size: 1rem; border-radius: 8px;
-      border: none; background: var(--hs-surface-2); color: var(--hs-text);
-      margin-top: 8px;
-    }
-    button.voir-effet, button.appliquer-conversion {
-      min-height: var(--hs-touch); width: 100%; border-radius: 8px; border: none;
-      background: var(--hs-accent); color: var(--hs-on-accent);
-    }
+    .hs-error { font-size: 0.9rem; }
+    .reessayer-unite { margin-block-start: var(--hs-space-1); }
+    .action-principale { margin-block-start: var(--hs-space-3); font-size: 1.125rem; }
+    .manger { margin-block-start: var(--hs-space-2); }
   `];
 }

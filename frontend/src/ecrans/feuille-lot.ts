@@ -99,7 +99,7 @@ export class BatchSheet extends LitElement {
     if (!this.file || this.sending || this.queued) return;
     this.sending = true;
     this.error = null;
-    const tracked = this.file.ajouter(type, payload); // policy: allow-fr (FileAttente's API)
+    const tracked = this.file.add(type, payload);
     this.notifyQueue();
     void this.file.rejouer().then(() => this.notifyQueue()); // policy: allow-fr
     void Promise.all([tracked.sort, tracked.refusal]).then(([outcome, reason]) => {

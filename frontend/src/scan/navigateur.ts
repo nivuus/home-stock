@@ -33,7 +33,8 @@ export class ScannerNavigateur implements Scanner {
       video.setAttribute('muted', 'true');
       // Un viseur réel, pas une caméra qui tourne dans le vide : sans lui,
       // rien ne dit à l'utilisateur où viser le code-barres.
-      video.style.cssText = 'position:fixed;inset:0;width:100%;height:100%;'
+      // No `inset`: Chrome 100 (the wall tablets) predates it.
+      video.style.cssText = 'position:fixed;top:0;right:0;bottom:0;left:0;width:100%;height:100%;'
         + 'object-fit:cover;z-index:2147483647;background:#000;';
       this.fenetre.document.body.appendChild(video);
       this.video = video;

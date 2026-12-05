@@ -1126,9 +1126,9 @@ async def session_checkout(hass, connection, msg) -> None:
 
 @websocket_api.websocket_command({
     vol.Required("type"): "home_stock/session/close",
-    # See session/start: the queue stamps this key on every action, closing
-    # a session included. Accepted and ignored — closing an already closed
-    # session simply finds none open and answers a French refusal.
+    # Named, like session/finish: a replay answers for its own trip. The key
+    # the queue stamps on every action is accepted and ignored.
+    vol.Required("session_id"): vol.All(_bounded_int, vol.Range(min=1)),
     vol.Optional("idempotency_key"): _bounded_text,
 })
 @websocket_api.async_response
@@ -1138,7 +1138,7 @@ async def session_close(hass, connection, msg) -> None:
         _send_not_loaded(connection, msg)
         return
     try:
-        session = await hass.async_add_executor_job(runtime.shopping.close)
+        session = await hass.async_add_executor_job(partial(runtime.shopping.close, msg["session_id"]))
     except ShoppingError as err:
         _shopping_error(connection, msg, err)
         return

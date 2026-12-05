@@ -8,6 +8,7 @@
  *  `home_stock/list/items` sorted by the learned aisle order of the trip's
  *  store: everything here groups contiguous runs, and never sorts again.
  *  Totals are the server's, never recomputed from the lines shown. */
+import { formatInstantDay } from './dates';
 import type { BaseUnit } from './stock-groupes';
 import type { ListLine as ListItem } from './ecrans/liste';
 
@@ -31,6 +32,9 @@ export type CartLine = {
   net_quantity: number | null;
   aisle_name: string | null;
   aisle_position: number;
+  /** 1 when the line is off the shopping list (`repo._OFF_LIST_SQL`, the
+   *  rule `totals.off_list_lines` counts). Absent from an older server. */
+  off_list?: number;
 };
 
 /** The trip itself (not a line). */
@@ -159,9 +163,9 @@ export type LastFinished = {
   total: number;
 };
 
-/** The day a trip finished, in the person's locale. */
-export function finishedDay(finishedAt: string, locale: string): string {
-  const moment = new Date(`${finishedAt}Z`);
-  if (Number.isNaN(moment.getTime())) return finishedAt;
-  return new Intl.DateTimeFormat(locale, { dateStyle: 'medium' }).format(moment);
+/** The day a trip finished: the person's locale, Home Assistant's time zone
+ *  (`hass.config.time_zone`), never the device's. */
+export function finishedDay(finishedAt: string, locale: string | undefined,
+                            timeZone: string | undefined): string {
+  return formatInstantDay(finishedAt, locale, timeZone);
 }

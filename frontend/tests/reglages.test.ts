@@ -1,28 +1,28 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import '../src/ecrans/reglages';
-import { deplacer } from '../src/ecrans/reglages';
+import { moveItem } from '../src/ecrans/reglages';
 import type { Rayon } from '../src/ecrans/catalogue';
 import type { Emplacement } from '../src/stock-groupes';
 import type { Connexion } from '../src/connexion';
 
-describe('deplacer', () => {
+describe('moveItem', () => {
   const liste = ['a', 'b', 'c'];
 
   it('permute avec le voisin suivant', () => {
-    expect(deplacer(liste, 0, 1)).toEqual(['b', 'a', 'c']);
+    expect(moveItem(liste, 0, 1)).toEqual(['b', 'a', 'c']);
   });
 
   it('permute avec le voisin précédent', () => {
-    expect(deplacer(liste, 2, -1)).toEqual(['a', 'c', 'b']);
+    expect(moveItem(liste, 2, -1)).toEqual(['a', 'c', 'b']);
   });
 
   it('rend null pour un mouvement hors limites (déjà en haut ou en bas)', () => {
-    expect(deplacer(liste, 0, -1)).toBeNull();
-    expect(deplacer(liste, 2, 1)).toBeNull();
+    expect(moveItem(liste, 0, -1)).toBeNull();
+    expect(moveItem(liste, 2, 1)).toBeNull();
   });
 
   it('ne touche jamais le reste de la liste', () => {
-    expect(deplacer(['a', 'b', 'c', 'd'], 1, 1)).toEqual(['a', 'c', 'b', 'd']);
+    expect(moveItem(['a', 'b', 'c', 'd'], 1, 1)).toEqual(['a', 'c', 'b', 'd']);
   });
 });
 
@@ -101,7 +101,7 @@ describe('<home-stock-reglages>', () => {
   it('« descendre » envoie la liste complète réordonnée à aisles/reorder, via la file', async () => {
     const connexion = connexionFactice(reponsesParDefaut);
     const ajouter = vi.fn().mockReturnValue({ cle: 'cle-test', sort: Promise.resolve('envoyee') });
-    const file = { ajouter, rejouer: vi.fn().mockResolvedValue(undefined) };
+    const file = { add: ajouter, rejouer: vi.fn().mockResolvedValue(undefined) };
     const element = monter({ connexion, file });
     await laisserPasserLesMicrotaches();
     await element.updateComplete;
@@ -132,7 +132,7 @@ describe('<home-stock-reglages>', () => {
     const appeler = vi.fn().mockImplementation(reponsesParDefaut);
     const connexion = { appeler } as unknown as Connexion;
     const ajouter = vi.fn().mockReturnValue({ cle: 'cle-test', sort: Promise.resolve('refusee') });
-    const file = { ajouter, rejouer: vi.fn().mockResolvedValue(undefined) };
+    const file = { add: ajouter, rejouer: vi.fn().mockResolvedValue(undefined) };
     const element = monter({ connexion, file });
     await laisserPasserLesMicrotaches();
     await element.updateComplete;
@@ -155,10 +155,10 @@ describe('<home-stock-reglages>', () => {
   it('ne recharge rien quand le réordonnancement reste simplement en file (hors ligne, pas un refus)', async () => {
     const appeler = vi.fn().mockImplementation(reponsesParDefaut);
     const connexion = { appeler } as unknown as Connexion;
-    // « en-attente » : toujours en file, comme `FileAttente.ajouter` le rend
+    // « en-attente » : toujours en file, comme `FileAttente.add` le rend
     // tant qu'aucun sort n'est connu (panne de transport).
     const ajouter = vi.fn().mockReturnValue({ cle: 'cle-test', sort: Promise.resolve('en-attente') });
-    const file = { ajouter, rejouer: vi.fn().mockResolvedValue(undefined) };
+    const file = { add: ajouter, rejouer: vi.fn().mockResolvedValue(undefined) };
     const element = monter({ connexion, file });
     await laisserPasserLesMicrotaches();
     await element.updateComplete;
@@ -201,7 +201,7 @@ describe('<home-stock-reglages>', () => {
     await laisserPasserLesMicrotaches();
     await element.updateComplete;
 
-    expect(element.shadowRoot!.querySelector('.erreur')!.textContent)
+    expect(element.shadowRoot!.querySelector('.error')!.textContent)
       .toContain('déjà en cours');
     expect(element.shadowRoot!.querySelector('.message-resync')).toBeNull();
   });
@@ -220,7 +220,7 @@ describe('<home-stock-reglages>', () => {
     await laisserPasserLesMicrotaches();
     await element.updateComplete;
 
-    const erreur = element.shadowRoot!.querySelector('.erreur')!.textContent;
+    const erreur = element.shadowRoot!.querySelector('.error')!.textContent;
     expect(erreur).not.toContain('ValueError');
     expect(erreur).not.toContain('division by zero');
     expect(erreur).toContain('pas pu être lancée');
@@ -232,7 +232,7 @@ describe('<home-stock-reglages>', () => {
     await laisserPasserLesMicrotaches();
     await element.updateComplete;
 
-    expect(element.shadowRoot!.querySelector('.erreur')!.textContent)
+    expect(element.shadowRoot!.querySelector('.error')!.textContent)
       .toContain('Impossible de récupérer les rayons');
   });
 
@@ -289,7 +289,7 @@ describe('<home-stock-reglages> : magasins, parcours et récurrences (lot 4)', (
     });
     const element = document.createElement('home-stock-reglages') as any;
     element.connexion = { appeler, appelerService: vi.fn() };
-    element.file = { ajouter: vi.fn().mockReturnValue({ cle: 'k', sort: Promise.resolve('envoyee') }),
+    element.file = { add: vi.fn().mockReturnValue({ cle: 'k', sort: Promise.resolve('envoyee') }),
                      rejouer: vi.fn().mockResolvedValue(undefined) };
     document.body.append(element);
     return { element, appeler };
@@ -381,7 +381,7 @@ describe('<home-stock-reglages> : magasins, parcours et récurrences (lot 4)', (
     (element.shadowRoot.querySelector('.confirmer-fusion') as HTMLButtonElement).click();
     await stabiliser(element);
 
-    expect(element.shadowRoot.querySelector('.erreur-fusion').textContent)
+    expect(element.shadowRoot.querySelector('.merge-error').textContent)
       .toContain('en cours');
   });
 
@@ -406,7 +406,7 @@ describe('<home-stock-reglages> : magasins, parcours et récurrences (lot 4)', (
     jours.value = '30';
     jours.dispatchEvent(new Event('input'));
     await stabiliser(element);
-    (element.shadowRoot.querySelector('.ajouter-recurrente') as HTMLButtonElement).click();
+    (element.shadowRoot.querySelector('.add-recurring') as HTMLButtonElement).click();
     await stabiliser(element);
 
     expect(enregistrements).toEqual([{ free_text: 'Sacs poubelle', every_days: 30 }]);
@@ -445,7 +445,7 @@ describe('<home-stock-reglages> : magasins, parcours et récurrences (lot 4)', (
     const { element } = monterLot4();
     element.tailleTickets = '12,4 Mo';
     await stabiliser(element);
-    expect(element.shadowRoot.querySelector('.taille-tickets').textContent)
+    expect(element.shadowRoot.querySelector('.receipts-size').textContent)
       .toContain('12,4 Mo');
   });
 });
@@ -501,7 +501,7 @@ describe('<home-stock-reglages> : la vue dense (lot 6)', () => {
     // « Frais » ne doit jamais toucher aux magasins — ce qui arriverait si la
     // cible du déplacement se calculait sur la position dans le document
     // plutôt que dans sa propre liste.
-    const file = { ajouter: vi.fn().mockReturnValue({ cle: 'k', sort: Promise.resolve('envoyee') }),
+    const file = { add: vi.fn().mockReturnValue({ cle: 'k', sort: Promise.resolve('envoyee') }),
                    rejouer: vi.fn().mockResolvedValue(undefined) };
     const e = await monterReglages({ large: true, file });
     const magasinsAvant = ordreDes(e, '.magasin-onglet');
@@ -510,9 +510,9 @@ describe('<home-stock-reglages> : la vue dense (lot 6)', () => {
     monterBoutons[1].click();                       // « Frais » remonte d'un cran
     await e.updateComplete;
 
-    expect(file.ajouter).toHaveBeenCalledWith('home_stock/aisles/reorder',
+    expect(file.add).toHaveBeenCalledWith('home_stock/aisles/reorder',
       { aisle_ids: [2, 1, 3] });
-    expect(file.ajouter).toHaveBeenCalledTimes(1);  // une seule liste touchée
+    expect(file.add).toHaveBeenCalledTimes(1);  // une seule liste touchée
     expect(ordreDes(e, '.rayon-nom')).toEqual(['Frais', 'Épicerie', 'Surgelés']);
     expect(ordreDes(e, '.magasin-onglet')).toEqual(magasinsAvant);
   });

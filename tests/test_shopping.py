@@ -248,18 +248,18 @@ def test_update_line_refuses_a_stored_line_and_writes_only_the_given_field(servi
 
 
 def test_close_moves_an_open_session_to_done_and_stamps_closed_at(service):
-    service.start(store="Leclerc")
+    session = service.start(store="Leclerc")
 
-    result = service.close()
+    result = service.close(session["id"])
 
     assert result["state"] == "done"
     assert result["closed_at"] is not None
     assert service.current() is None
 
 
-def test_close_without_a_session_is_refused(service):
+def test_close_of_a_trip_that_does_not_exist_is_refused(service):
     with pytest.raises(ShoppingError):
-        service.close()
+        service.close(1)
 
 
 # --- amendement A3 : d'où vient le prix d'une ligne -------------------------
@@ -337,9 +337,9 @@ def _stores(service, **kwargs):
 def test_starting_a_session_by_name_creates_the_store_once(service):
     """Deux voyages « Leclerc » = un seul magasin, deux sessions observées."""
     first = service.start(store="Leclerc")
-    service.close()
+    service.close(first["id"])
     second = service.start(store="Leclerc")
-    service.close()
+    service.close(second["id"])
 
     assert first["store_id"] == second["store_id"]
     [store] = _stores(service)
@@ -350,7 +350,7 @@ def test_starting_a_session_by_name_creates_the_store_once(service):
 def test_starting_a_session_by_id_ignores_the_name(service):
     """`store_id` prime : le panneau envoie une pastille, pas une chaîne."""
     opened = service.start(store="Leclerc")
-    service.close()
+    service.close(opened["id"])
     again = service.start(store="n'importe quoi", store_id=opened["store_id"])
 
     assert again["store_id"] == opened["store_id"]
@@ -386,7 +386,7 @@ def test_merging_a_store_with_an_open_session_is_refused(service):
 def test_merging_two_closed_stores_goes_through(service):
     from custom_components.home_stock.storage import repositories as repo
     opened = service.start(store="Leclerc")
-    service.close()
+    service.close(opened["id"])
     with service.manager.db.write() as conn:
         other = repo.upsert_store(conn, name="E.Leclerc")
 
@@ -566,7 +566,7 @@ def _walk(service, *, store="Leclerc", articles=(10,), close=True):
                          idempotency_key=None)
     if close:
         service.checkout()
-        service.close()
+        service.close(session["id"])
     return session
 
 
@@ -751,11 +751,11 @@ def test_a_bug_in_route_learning_is_not_hidden(service, monkeypatch):
         raise TypeError("unexpected value from learn_route")
 
     monkeypatch.setattr(service.manager, "_learn_store_route_within", _bug)
-    service.start(store="Leclerc")
+    session = service.start(store="Leclerc")
     service.add_line(article_id=other, quantity=1, unit_price=None,
                      idempotency_key=None)
     service.checkout()
     with pytest.raises(TypeError):
-        service.close()
+        service.close(session["id"])
     from custom_components.home_stock.storage import repositories as repo
     assert repo.unclosed_session(service.manager.db.read())["state"] == "to_store"

@@ -367,7 +367,7 @@ describe('panneau : l’ajout au panier passe par la file hors-ligne', () => {
     await (element as any).updateComplete;
 
     // La commande n'a jamais dû partir en appel direct hors file : c'est
-    // FileAttente.ajouter qui l'a prise en charge, et elle est restée en
+    // FileAttente.add qui l'a prise en charge, et elle est restée en
     // attente puisque l'envoi a été refusé.
     const file = JSON.parse(window.localStorage.getItem('home_stock.file') ?? '[]');
     expect(file).toHaveLength(1);
@@ -864,6 +864,7 @@ const REPONSES_VIDES: Record<string, unknown> = {
   'home_stock/session/unstored': { lines: [] },
   'home_stock/stock/view_settings': { expiration_alert_days: 3, today: '2026-08-21' },
   'home_stock/session/current': null,
+  'home_stock/session/last_finished': null,
   'home_stock/products/list': { products: [] },
   'home_stock/aisles/list': { aisles: [] },
   'home_stock/locations/list': { locations: [] },

@@ -4,7 +4,7 @@
  *
  *  Replayed when the panel connects (writes left by an earlier page) and
  *  when the network comes back. No caller waits on those generic replays:
- *  each queued write carries its own promises (see `FileAttente.ajouter`). */
+ *  each queued write carries its own promises (see `FileAttente.add`). */
 import type { ReactiveController, ReactiveControllerHost } from 'lit';
 import { FileAttente, type Envoyeur } from '../file-attente';
 
@@ -23,7 +23,7 @@ export class QueueController implements ReactiveController {
     // Once: a reconnect (HA re-parents its panels) must keep the queue whose
     // writes screens and controllers still await.
     this.file ??= new FileAttente(window.localStorage, this.send, (_action, message) => this.report(message));
-    this.pending = this.file.size(); // policy: allow-fr (existing queue API)
+    this.pending = this.file.size();
     this.replay();
     window.addEventListener('online', this.replay);
   }
@@ -40,7 +40,7 @@ export class QueueController implements ReactiveController {
   /** A screen wrote to the queue (`file-changee`): recount. */
   changed = (): void => {
     if (!this.file) return;
-    this.pending = this.file.size(); // policy: allow-fr
+    this.pending = this.file.size();
     this.host.requestUpdate();
   };
 

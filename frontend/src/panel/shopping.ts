@@ -67,7 +67,7 @@ export class ShoppingController implements ReactiveController {
    *  shows it. */
   addToCart(articleId: number, quantity: number, unitPrice: number | null): void {
     const file = this.queue.file!;
-    const tracked = file.ajouter('home_stock/session/add_line', { // policy: allow-fr
+    const tracked = file.add('home_stock/session/add_line', {
       article_id: articleId, quantity, unit_price: unitPrice,
     });
     this.queue.changed();
@@ -84,7 +84,7 @@ export class ShoppingController implements ReactiveController {
     this.finished = { ...trip, result: null };
     this.finishing.add(trip.sessionId);
     this.host.requestUpdate();
-    const tracked = file.ajouter('home_stock/session/finish', { session_id: trip.sessionId }); // policy: allow-fr
+    const tracked = file.add('home_stock/session/finish', { session_id: trip.sessionId });
     this.queue.changed();
     void file.rejouer().then(() => this.queue.changed()); // policy: allow-fr
     void tracked.settled.then((outcome) => {

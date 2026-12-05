@@ -103,12 +103,11 @@ describe('shopping tab: which state shows', () => {
     expect(stillOnList(items).map((i) => i.id)).toEqual([1]);
   });
 
-  it('dates a finished trip by its day, in the person locale (stored naive UTC)', () => {
-    const at = '2026-12-04T10:00:00';
-    expect(finishedDay(at, 'fr')).toBe(new Intl.DateTimeFormat('fr', { dateStyle: 'medium' })
-      .format(new Date('2026-12-04T10:00:00Z')));
-    expect(finishedDay(at, 'en')).toContain('Dec');
-    expect(finishedDay(at, 'ja')).toContain('2026');
+  it('dates a finished trip by its day in HA’s time zone (stored naive UTC)', () => {
+    const at = '2026-12-04T23:30:00';
+    expect(finishedDay(at, 'fr', 'Europe/Paris')).toBe('5 déc. 2026');
+    expect(finishedDay(at, 'en-US', 'America/Los_Angeles')).toBe('Dec 4, 2026');
+    expect(finishedDay(at, 'ja', 'Asia/Tokyo')).toBe('2026/12/05');
   });
 
   it('recaps a finish from the server result, or from the cart while pending', () => {
@@ -135,7 +134,7 @@ describe('shopping tab: avant', () => {
     await ready(el);
     ($(el, '.start') as HTMLButtonElement).click();
     await ready(el);
-    expect(file.ajouter).toHaveBeenCalledWith('home_stock/session/start', { store_id: 2 });
+    expect(file.add).toHaveBeenCalledWith('home_stock/session/start', { store_id: 2 });
     expect(changed).toHaveLength(1);
   });
 
@@ -149,7 +148,7 @@ describe('shopping tab: avant', () => {
     await el.updateComplete;
     expect($(el, '.pill.on')).toBeNull();
     ($(el, '.start') as HTMLButtonElement).click();
-    expect(file.ajouter).toHaveBeenCalledWith('home_stock/session/start', { store: 'Biocoop' });
+    expect(file.add).toHaveBeenCalledWith('home_stock/session/start', { store: 'Biocoop' });
   });
 
   it('starts with no store when none is known nor typed', async () => {
@@ -157,7 +156,7 @@ describe('shopping tab: avant', () => {
     const el = mount({ connexion: connexion({ stores: [] }), file });
     await ready(el);
     ($(el, '.start') as HTMLButtonElement).click();
-    expect(file.ajouter).toHaveBeenCalledWith('home_stock/session/start', {});
+    expect(file.add).toHaveBeenCalledWith('home_stock/session/start', {});
   });
 
   it('says so when the start waits for the network, rather than pretending', async () => {
@@ -191,7 +190,7 @@ describe('shopping tab: avant', () => {
     await ready(el);
     const card = $(el, '.card-last');
     expect(card.querySelector('.card-title')!.textContent).toBe(
-      `Dernières courses · Leclerc · ${finishedDay('2026-12-04T10:00:00', 'fr')}`);
+      `Dernières courses · Leclerc · ${finishedDay('2026-12-04T10:00:00', 'fr', undefined)}`);
     expect(card.textContent).toContain('18,40');
     (card.querySelector('.last-photo') as HTMLButtonElement).click();
     expect(opened[0].detail).toEqual({ ticket: null, agent_configure: true, session_id: 12 });
@@ -242,11 +241,12 @@ describe('shopping tab: en-magasin', () => {
     expect($(el, '.warning').textContent).toContain('Rien de ce panier');
     ($(el, '.quiet') as HTMLButtonElement).click();
     await el.updateComplete;
-    expect(file.ajouter).not.toHaveBeenCalled();
+    expect(file.add).not.toHaveBeenCalled();
     ($(el, '.abandon') as HTMLButtonElement).click();
     await el.updateComplete;
     ($(el, '.confirm-abandon') as HTMLButtonElement).click();
-    expect(file.ajouter).toHaveBeenCalledWith('home_stock/session/close', {});
+    // The trip is named, like a finish: a late replay never closes another.
+    expect(file.add).toHaveBeenCalledWith('home_stock/session/close', { session_id: 7 });
   });
 
   it('an armed abandon does not survive a refresh of the trip', async () => {

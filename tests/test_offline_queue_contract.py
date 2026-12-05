@@ -1,7 +1,7 @@
 """Contract test: every command the panel's offline queue can hold must
 accept an `idempotency_key`.
 
-`FileAttente.ajouter` (frontend/src/file-attente.ts) stamps this key onto
+`FileAttente.add` (frontend/src/file-attente.ts) stamps this key onto
 EVERY action pushed through it, with no notion of "this command doesn't take
 one" — see fix round 1's incident: three commands had strict schemas with no
 such key, so the very first offline retry of one of them was refused,
@@ -21,7 +21,7 @@ from homeassistant.core import HomeAssistant
 
 FRONTEND_SRC = Path(__file__).resolve().parent.parent / "frontend" / "src"
 
-# Matches the literal `home_stock/...` type string passed to `.ajouter(...)`
+# Matches the literal `home_stock/...` type string passed to `.add(...)`
 # (FileAttente's own method) or to a screen's wrapper around it: `ecrire(...)`
 # in the older screens (ticket.ts, liste.ts…), `write(...)` in the newer ones
 # (courses.ts, courses-panier.ts) and `send(...)` in the batch sheet
@@ -38,7 +38,7 @@ FRONTEND_SRC = Path(__file__).resolve().parent.parent / "frontend" / "src"
 # coding habit, not a guard. It doesn't bother matching the CLOSING quote:
 # `home_stock/[a-z_/]+` already stops at the first character that isn't part
 # of a command name, so there is nothing a closing-quote check would add.
-_QUEUED_COMMAND_RE = re.compile(r"""\.(?:ajouter|ecrire|write|send)\(\s*['"`](home_stock/[a-z_/]+)""")
+_QUEUED_COMMAND_RE = re.compile(r"""\.(?:add|ecrire|write|send)\(\s*['"`](home_stock/[a-z_/]+)""")
 
 
 def discover_queued_command_types(root: Path = FRONTEND_SRC) -> set[str]:
@@ -138,7 +138,7 @@ EXPECTED_QUEUED_COMMAND_TYPES = {
 
 
 def test_the_scanner_finds_exactly_the_commands_the_front_end_can_queue():
-    """A refactor of how `ajouter`/`ecrire`/`send` are called (a helper renamed, a
+    """A refactor of how `add`/`ecrire`/`write`/`send` are called (a helper renamed, a
     call site restructured) could make the regex above silently match
     nothing, and the contract test below would then vacuously pass — zero
     commands checked, zero failures. This pins today's known-correct result
@@ -158,7 +158,7 @@ def test_the_scanner_catches_a_queued_command_regardless_of_quote_style(tmp_path
     production code to flatter a test.
     """
     (tmp_path / "exemple.ts").write_text(
-        'this.file.ajouter("home_stock/session/scratch_double", {});\n'
+        'this.file.add("home_stock/session/scratch_double", {});\n'
         "this.ecrire(`home_stock/session/scratch_backtick`, {});\n"
         "this.ecrire('home_stock/session/scratch_single', {});\n",
         encoding="utf-8",
@@ -376,6 +376,7 @@ async def test_every_queued_command_accepts_the_offline_queue_s_idempotency_key(
     assert reopened["success"] is True, reopened.get("error")
 
     closed = await _send(client, _id(), "home_stock/session/close",
+                         session_id=reopened["result"]["id"],
                          idempotency_key="contract-session-close")
     assert closed["success"] is True, closed.get("error")
     tested.add("home_stock/session/close")

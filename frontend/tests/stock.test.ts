@@ -8,9 +8,8 @@ import '../src/ecrans/stock';
 import { groupesStock } from '../src/stock-groupes';
 import type { Connexion } from '../src/connexion';
 import type { StockLocation, LigneARanger, Lot } from '../src/stock-groupes';
-import { tokens } from '../src/shell/ui/tokens';
-import { contraste, meilleureCouleurDeTexte, parseRgb } from '../src/shell/ui/on-color';
-import { feuilleDeLaBalise, regleDe, resolveVar, declarationValue, hostVariables } from './aides-style';
+import { contraste, parseRgb } from '../src/shell/ui/on-color';
+import { feuilleDeLaBalise, regleDe, resolveVar, declarationValue, THEMES, variablesSous } from './aides-style';
 
 const AUJOURDHUI = '2026-12-05';
 
@@ -83,7 +82,7 @@ async function monter(connexion: Connexion, file?: unknown): Promise<Ecran> {
 
 function fileFactice(sort = 'envoyee') {
   return {
-    ajouter: vi.fn().mockReturnValue({ cle: 'k', sort: Promise.resolve(sort), reponse: Promise.resolve(null) }),
+    add: vi.fn().mockReturnValue({ cle: 'k', sort: Promise.resolve(sort), reponse: Promise.resolve(null) }),
     rejouer: vi.fn().mockResolvedValue(undefined),
   };
 }
@@ -214,7 +213,7 @@ describe('<home-stock-stock>', () => {
     (choix[1] as HTMLButtonElement).click();
     // The server dates it, marked estimated, by the rule « Terminer » uses:
     // the panel sends no date of its own.
-    expect(file.ajouter).toHaveBeenCalledWith('home_stock/session/store_line', {
+    expect(file.add).toHaveBeenCalledWith('home_stock/session/store_line', {
       line_id: 41, location_id: 2, estimate_best_before: true, remember_location: true,
       idempotency_key: 'stock-store-line:41',
     });
@@ -226,7 +225,7 @@ describe('<home-stock-stock>', () => {
     (el.shadowRoot!.querySelector('[data-line="42"]') as HTMLButtonElement).click();
     await el.updateComplete;
     (el.shadowRoot!.querySelector('.location-choice button') as HTMLButtonElement).click();
-    const charge = file.ajouter.mock.calls[0][1];
+    const charge = file.add.mock.calls[0][1];
     expect(charge).not.toHaveProperty('best_before');
     expect(charge).toMatchObject({ estimate_best_before: true });
   });
@@ -350,36 +349,6 @@ describe('<home-stock-stock>', () => {
  *  pink error, a pale yellow warning) and under HA's dark theme. The colours
  *  are read from the pill rules and resolved through `tokens.ts`; the
  *  `--hs-computed-on-*` values are what `on-color.ts` would set. */
-const THEMES: Record<string, Record<string, string>> = {
-  'Graphite (orange accent)': {
-    '--secondary-background-color': 'rgb(245, 245, 245)',
-    '--card-background-color': 'rgb(255, 255, 255)',
-    '--primary-text-color': 'rgb(19, 21, 54)',
-    '--secondary-text-color': 'rgba(19, 21, 54, 0.96)',
-    '--primary-color': 'rgb(238, 147, 0)',
-    '--error-color': 'rgb(234, 114, 135)',
-    '--warning-color': 'rgb(255, 219, 117)',
-  },
-  'HA dark': {
-    '--secondary-background-color': '#282828',
-    '--card-background-color': '#1c1c1c',
-    '--primary-text-color': '#e1e1e1',
-    '--secondary-text-color': '#9b9b9b',
-    '--primary-color': '#009ac7',
-    '--error-color': '#db4437',
-    '--warning-color': '#ffa600',
-  },
-};
-
-function variablesSous(theme: Record<string, string>): Record<string, string> {
-  const variables = { ...hostVariables(tokens.cssText), ...theme };
-  for (const [fond, cible] of [['--hs-accent', '--hs-computed-on-accent'],
-                               ['--hs-warning', '--hs-computed-on-warning']]) {
-    variables[cible] = meilleureCouleurDeTexte(parseRgb(resolveVar(`var(${fond})`, variables))!);
-  }
-  return variables;
-}
-
 describe('pill contrast', () => {
   const feuille = feuilleDeLaBalise('home-stock-stock');
   for (const [nom, theme] of Object.entries(THEMES)) {

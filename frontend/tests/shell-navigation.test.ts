@@ -64,8 +64,13 @@ describe('historyModeFor', () => {
 
   it('remplace entre deux sous-pages de Plus, et d’un onglet vers la sous-page d’un autre', () => {
     expect(historyModeFor('planning', 'recettes')).toBe('replace');
-    expect(historyModeFor('planning', 'recette')).toBe('replace');
     expect(historyModeFor('liste', 'reglages')).toBe('replace');
+  });
+
+  it('empile la recette depuis le planning, la validation depuis la recette', () => {
+    // Both are contextual: whoever opens them is their parent.
+    expect(historyModeFor('planning', 'recette')).toBe('push');
+    expect(historyModeFor('recette', 'validation')).toBe('push');
   });
 
   it('remplace en remontant, et vers soi-même', () => {
@@ -165,27 +170,25 @@ describe('Navigator', () => {
     expect(announced).toEqual([{ replace: true }]);
   });
 
-  it('remplace aussi quand l’entrée du dessous n’est pas le parent', async () => {
-    // Plus → Planning → recipe: the recipe is not under the planner, so the
-    // planner is unwound and the recipe pushed over Plus, not over Recettes.
+  it('Plus → Planning → recette : deux ← reviennent au planning puis à Plus', async () => {
+    // The recipe is contextual: opened from the planner, it is pushed over
+    // the planner (it used to unwind it and land over Plus, under Recettes).
     arriveAt('/more');
     const { nav } = newNavigator('plus');
     nav.go('planning');
-    const unwound = popped();
     nav.go('recette', 7);
-    await unwound;
-    expect(window.history.state).toEqual({ hs: 1, screen: 'recette', parentPath: '/more', depth: 1, parents: ['plus'] });
+    expect(window.history.state).toEqual({
+      hs: 1, screen: 'recette', parentPath: '/more/planner', depth: 2, parents: ['plus', 'planning'] });
     const historyGo = vi.spyOn(window.history, 'go');
 
+    const up = popped();
     nav.back('recette');
-    expect(historyGo).not.toHaveBeenCalled();
-    expect(window.location.pathname).toBe('/home-stock/more/recipes');
-    // The entry beneath is still Plus: one more ← goes back to it.
-    expect(window.history.state).toEqual({ hs: 1, screen: 'recettes', parentPath: '/more', depth: 1, parents: ['plus'] });
+    await up;
+    expect(window.location.pathname).toBe('/home-stock/more/planner');
     const landed = popped();
-    nav.back('recettes');
+    nav.back('planning');
     await landed;
-    expect(historyGo).toHaveBeenCalledWith(-1);
+    expect(historyGo.mock.calls).toEqual([[-1], [-1]]);
     expect(window.location.pathname).toBe('/home-stock/more');
   });
 
@@ -336,6 +339,46 @@ describe('Navigator', () => {
     expect(window.location.pathname).toBe('/home-stock/more/planner');
     expect(shown).toEqual([['validation', null]]);
     expect(announced).toEqual([]);
+  });
+
+  it('Planning → recette : la ← revient au planning, pas aux recettes', async () => {
+    arriveAt('/more/planner', { hs: 1, screen: 'planning', parentPath: '/more', depth: 1, parents: ['plus'] });
+    const { nav, shown } = newNavigator('planning');
+    nav.go('recette', 12);
+    expect(window.history.state).toEqual({
+      hs: 1, screen: 'recette', parentPath: '/more/planner', depth: 2, parents: ['plus', 'planning'] });
+    expect(nav.parentFor('recette')).toBe('planning');
+    expect(nav.tabFor('recette')).toBe('more');
+
+    const landed = popped();
+    nav.back('recette');
+    await landed;
+    expect(window.location.pathname).toBe('/home-stock/more/planner');
+    expect(shown[shown.length - 1]).toEqual(['planning', '/more/planner']);
+  });
+
+  it('recette → validation : la ← revient à la recette', async () => {
+    arriveAt('/more/recipes');
+    const { nav, shown } = newNavigator('recettes');
+    nav.go('recette', 12);
+    nav.go('validation', 5);
+    expect(window.location.pathname).toBe('/home-stock/validate/5');
+    expect(nav.parentFor('validation')).toBe('recette');
+
+    const landed = popped();
+    nav.back('validation');
+    await landed;
+    expect(window.location.pathname).toBe('/home-stock/recipe/12');
+    expect(shown[shown.length - 1]).toEqual(['recette', '/recipe/12']);
+  });
+
+  it('une recette ou une validation ouverte directement remonte au parent par défaut', () => {
+    arriveAt('/recipe/12');
+    const { nav } = newNavigator('recette');
+    expect(nav.parentFor('recette')).toBe('recettes');
+    arriveAt('/validate/5');
+    nav.sync('validation');
+    expect(nav.parentFor('validation')).toBe('planning');
   });
 
   // --- leaving a pushed detail sideways unwinds it first ---------------------

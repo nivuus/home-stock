@@ -10,6 +10,7 @@ const RECU: ReceiptSummary = {
 
 const REPONSES: Record<string, unknown> = {
   'home_stock/session/current': null,
+  'home_stock/session/last_finished': null,
   'home_stock/stores/list': { stores: [] },
   'home_stock/list/items': { items: [], store_id: null, store_name: null,
                              estimate: { amount: 0, confidence: 0, priced: 0, total: 0 } },
@@ -75,17 +76,15 @@ function ongletActif(el: Panneau): string | null {
 }
 
 describe('dateDuTicket', () => {
-  it('lit la date d’achat comme un jour local, dans la langue de la personne', () => {
-    expect(dateDuTicket(RECU, 'fr')).toBe(new Intl.DateTimeFormat('fr', { dateStyle: 'medium' })
-      .format(new Date(2026, 7, 21)));
-    expect(dateDuTicket(RECU, 'ja')).toBe(new Intl.DateTimeFormat('ja', { dateStyle: 'medium' })
-      .format(new Date(2026, 7, 21)));
+  it('reads the purchase day as a civil day, in the person’s language', () => {
+    expect(dateDuTicket(RECU, 'fr', 'America/Los_Angeles')).toBe('21 août 2026');
+    expect(dateDuTicket(RECU, 'ja', 'Asia/Tokyo')).toBe('2026/08/21');
   });
 
-  it('retombe sur la date de prise quand la lecture n’a pas trouvé de date d’achat', () => {
-    const t = { ...RECU, purchased_on: null, captured_at: '2026-08-25T09:00:00' };
-    expect(dateDuTicket(t, 'fr')).toBe(new Intl.DateTimeFormat('fr', { dateStyle: 'medium' })
-      .format(new Date('2026-08-25T09:00:00')));
+  it('falls back on the capture instant (naive UTC), dated in Home Assistant’s time zone', () => {
+    const t = { ...RECU, purchased_on: null, captured_at: '2026-08-24T23:30:00' };
+    expect(dateDuTicket(t, 'fr', 'Europe/Paris')).toBe('25 août 2026');
+    expect(dateDuTicket(t, 'en-US', 'America/New_York')).toBe('Aug 24, 2026');
   });
 });
 

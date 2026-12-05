@@ -460,6 +460,18 @@ def test_the_off_list_counter_counts_lines_not_units(conn):
     assert totals["off_list_lines"] == 2
 
 
+def test_each_cart_line_says_whether_it_is_off_the_list(conn):
+    """The cart's « hors liste » filter shows these lines: the same rule as
+    the counter, line by line, so the filter and the count always agree."""
+    repo.insert_list_item(conn, added_at="2026-08-21T09:00:00", product_id=1)
+    session_id = _cart(conn, lines=[(1, 500, 0.004, "manual"), (2, 4, 0.5, "manual")])
+
+    flags = {line["product_id"]: line["off_list"] for line in repo.list_lines(conn, session_id)}
+
+    assert flags == {1: 0, 2: 1}
+    assert sum(flags.values()) == repo.session_totals(conn, session_id)["off_list_lines"]
+
+
 def test_a_partly_scanned_item_is_on_the_list(conn):
     """« Yaourts 2/8 »: no item points at these lines yet, and the item is
     still open — they are on the list all the same."""

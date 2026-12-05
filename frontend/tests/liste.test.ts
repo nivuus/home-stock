@@ -1,6 +1,8 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import '../src/ecrans/liste';
-import { grouperListeParRayon, type ListData, type ListLine } from '../src/ecrans/liste';
+import {
+  displayedQuantity, fractionScannee, grouperListeParRayon, type ListData, type ListLine,
+} from '../src/ecrans/liste';
 
 function ligne(partiel: Partial<ListLine> & { id: number }): ListLine {
   return {
@@ -24,7 +26,7 @@ function data(lignes: ListLine[], extra: Partial<ListData> = {}): ListData {
 }
 
 function monter(props: { data?: ListData | null;
-                         file?: { ajouter: ReturnType<typeof vi.fn>;
+                         file?: { add: ReturnType<typeof vi.fn>;
                                   rejouer?: ReturnType<typeof vi.fn> };
                          enAttente?: number } = {}) {
   const element = document.createElement('home-stock-list') as HTMLElement & {
@@ -40,7 +42,7 @@ function monter(props: { data?: ListData | null;
 }
 
 function fausseFile() {
-  return { ajouter: vi.fn().mockReturnValue({ cle: 'k', sort: Promise.resolve('envoyee') }),
+  return { add: vi.fn().mockReturnValue({ cle: 'k', sort: Promise.resolve('envoyee') }),
            rejouer: vi.fn().mockResolvedValue(undefined) };
 }
 
@@ -102,7 +104,7 @@ describe('<home-stock-list>', () => {
 
     (element.shadowRoot!.querySelector('.cocher') as HTMLButtonElement).click();
 
-    expect(file.ajouter).toHaveBeenCalledWith('home_stock/list/check', { item_id: 7 });
+    expect(file.add).toHaveBeenCalledWith('home_stock/list/check', { item_id: 7 });
   });
 
   it('replie les lignes cochées en bas et les garde décochables', async () => {
@@ -118,7 +120,7 @@ describe('<home-stock-list>', () => {
     expect(cochees.textContent).not.toContain('Lait');
 
     (cochees.querySelector('.decocher') as HTMLButtonElement).click();
-    expect(file.ajouter).toHaveBeenCalledWith('home_stock/list/uncheck', { item_id: 2 });
+    expect(file.add).toHaveBeenCalledWith('home_stock/list/uncheck', { item_id: 2 });
   });
 
   it('ajoute un texte libre', async () => {
@@ -132,7 +134,7 @@ describe('<home-stock-list>', () => {
     await element.updateComplete;
     (element.shadowRoot!.querySelector('.ajouter') as HTMLButtonElement).click();
 
-    expect(file.ajouter).toHaveBeenCalledWith('home_stock/list/add',
+    expect(file.add).toHaveBeenCalledWith('home_stock/list/add',
       { free_text: 'Piles télécommande salon' });
   });
 
@@ -141,7 +143,7 @@ describe('<home-stock-list>', () => {
     const element = monter({ data: data([]), file });
     await element.updateComplete;
     (element.shadowRoot!.querySelector('.ajouter') as HTMLButtonElement).click();
-    expect(file.ajouter).not.toHaveBeenCalled();
+    expect(file.add).not.toHaveBeenCalled();
   });
 
   it('retire une ligne sans la supprimer', async () => {
@@ -151,7 +153,7 @@ describe('<home-stock-list>', () => {
 
     (element.shadowRoot!.querySelector('.retirer') as HTMLButtonElement).click();
 
-    expect(file.ajouter).toHaveBeenCalledWith('home_stock/list/remove', { item_id: 3 });
+    expect(file.add).toHaveBeenCalledWith('home_stock/list/remove', { item_id: 3 });
   });
 
   it('affiche le bandeau « n lignes, ≈ 62 € » et dit que c’est une estimation', async () => {
@@ -180,7 +182,7 @@ describe('<home-stock-list>', () => {
     (element.shadowRoot!.querySelector('.cocher') as HTMLButtonElement).click();
     (element.shadowRoot!.querySelector('.retirer') as HTMLButtonElement).click();
 
-    expect(file.ajouter).toHaveBeenCalledTimes(2);
+    expect(file.add).toHaveBeenCalledTimes(2);
     expect(file.rejouer).toHaveBeenCalled();
   });
 
@@ -275,7 +277,7 @@ describe('<home-stock-list> : la vue dense (lot 6)', () => {
     await element.updateComplete;
 
     (element.shadowRoot!.querySelector('.cocher') as HTMLButtonElement).click();
-    expect(file.ajouter).toHaveBeenCalledWith('home_stock/list/check',
+    expect(file.add).toHaveBeenCalledWith('home_stock/list/check',
       expect.objectContaining({ item_id: 7 }));
   });
 });
@@ -321,7 +323,7 @@ describe('<home-stock-list> scanned over needed', () => {
     const racine = element.shadowRoot!;
     expect(racine.querySelector('.fraction')!.classList.contains('fraction-complete')).toBe(true);
     expect(racine.querySelector('.cochees')).toBeNull();
-    expect(file.ajouter).not.toHaveBeenCalled();
+    expect(file.add).not.toHaveBeenCalled();
   });
 
   it('writes both numbers in the locale, each with its unit', async () => {
@@ -346,7 +348,27 @@ describe('<home-stock-list> scanned over needed', () => {
       ligne({ id: 7, quantity: 8, scanned_quantity: 2 })]), file });
     await element.updateComplete;
     (element.shadowRoot!.querySelector('.cocher') as HTMLButtonElement).click();
-    expect(file.ajouter).toHaveBeenCalledTimes(1);
-    expect(file.ajouter).toHaveBeenCalledWith('home_stock/list/check', { item_id: 7 });
+    expect(file.add).toHaveBeenCalledTimes(1);
+    expect(file.add).toHaveBeenCalledWith('home_stock/list/check', { item_id: 7 });
+  });
+});
+
+describe('list quantities: locale and completeness', () => {
+  const ligne = (quantity: number | null, scanned: number | null) => ({
+    quantity, scanned_quantity: scanned, base_unit: 'g',
+  }) as unknown as ListLine;
+
+  it('writes the quantities the person’s locale’s way, never a fixed one', () => {
+    expect(displayedQuantity(ligne(1500.5, null), 'en')).toBe('1,500.5 g');
+    expect(displayedQuantity(ligne(1500.5, null), 'de')).toBe('1.500,5 g');
+    expect(fractionScannee(ligne(1000, 250.5), 'en')!.text).toBe('250.5/1,000 g');
+  });
+
+  it('is complete as the server ticks it: equal within math.isclose’s tolerance', () => {
+    // 0.7 + 0.1 scanned (0.7999999999999999) against 0.8 needed: the
+    // server's math.isclose (rel_tol 1e-9) ticks the item; the row must not
+    // say it is short.
+    expect(fractionScannee(ligne(0.8, 0.7 + 0.1), 'fr')!.complete).toBe(true);
+    expect(fractionScannee(ligne(1000, 999.99), 'fr')!.complete).toBe(false);
   });
 });

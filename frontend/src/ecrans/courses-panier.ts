@@ -13,7 +13,10 @@
  *    weight; without a weight it is kept on screen with the reason, never
  *    dropped silently.
  *  - Any data refresh or other gesture disarms a pending removal: an armed
- *    « Retirer » found two aisles later must not stay a loaded trigger. */
+ *    « Retirer » found two aisles later must not stay a loaded trigger.
+ *  - The off-list count is a toggle: pressed, only the lines off the list
+ *    show (what invited itself into the cart, checked before the till); the
+ *    total and the count stay the whole cart's. */
 import { LitElement, html, css, nothing, type PropertyValues, type TemplateResult } from 'lit';
 import { customElement, property, state } from 'lit/decorators.js';
 import type { FileAttente } from '../file-attente';
@@ -60,6 +63,8 @@ export class CartCard extends LitElement {
   @state() private typedPrice: Record<number, string> = {};
   @state() private priceError: Record<number, string> = {};
   @state() private delta: Record<number, number> = {};
+  /** Only the lines off the list are shown. A display filter, one tap. */
+  @state() private offListOnly = false;
   private seenQuantity: Record<number, number> = {};
 
   protected willUpdate(changed: PropertyValues): void {
@@ -78,7 +83,7 @@ export class CartCard extends LitElement {
   /** Queue then replay at once; `file-changee` keeps the panel's count. */
   private write(type: string, payload: Record<string, unknown>): void {
     if (!this.file) return;
-    this.file.ajouter(type, payload); // policy: allow-fr (existing queue API)
+    this.file.add(type, payload);
     this.notifyQueue();
     void this.file.rejouer().then(() => this.notifyQueue()); // policy: allow-fr
   }
@@ -104,7 +109,7 @@ export class CartCard extends LitElement {
     this.armed = null;
     const typed = this.typedPrice[line.id];
     if (typed === undefined) return;
-    const perBase = basePriceFromInput(typed, line.base_unit, line.net_quantity);
+    const perBase = basePriceFromInput(typed, line.base_unit, line.net_quantity, this.money?.locale ?? this.locale);
     if (perBase === null) {
       this.priceError = { ...this.priceError, [line.id]: LABELS.priceError };
       return;
@@ -188,8 +193,6 @@ export class CartCard extends LitElement {
     }
     const unpriced = t.unpriced_lines ?? 0;
     if (unpriced > 0) facts.push(`${unpriced} ${plural(unpriced, 'ligne sans prix', 'lignes sans prix')}`);
-    const offList = t.off_list_lines ?? 0;
-    if (offList > 0) facts.push(`${offList} hors liste`);
     if ((t.list_items ?? 0) > 0) facts.push(`${t.checked_items ?? 0} / ${t.list_items} de la liste`);
     return facts.length ? html`<p class="breakdown">${facts.join(' · ')}</p>` : nothing;
   }
@@ -199,11 +202,20 @@ export class CartCard extends LitElement {
     if (!data) return nothing;
     const store = data.session.store ?? LABELS.noStore;
     const count = data.totals.lines;
+    const offList = data.totals.off_list_lines ?? 0;
+    // No line is off the list any more (one was removed): nothing to filter.
+    const filtering = this.offListOnly && offList > 0;
+    const shown = filtering ? data.lines.filter((l) => l.off_list === 1) : data.lines;
     return html`
       <hs-card class="card">
         <h2 class="card-title">${`${LABELS.title} · ${store}`}</h2>
         ${data.lines.length === 0 ? html`<p class="empty">${LABELS.empty}</p>` : nothing}
-        ${groupByAisle(data.lines, LABELS.noAisle).map((g) => html`
+        ${offList > 0 ? html`
+          <div class="filters">
+            <button class="off-list" aria-pressed=${filtering ? 'true' : 'false'}
+              @click=${() => { this.offListOnly = !filtering; }}>${`${offList} hors liste`}</button>
+          </div>` : nothing}
+        ${groupByAisle(shown, LABELS.noAisle).map((g) => html`
           <h3 class="aisle">${g.aisle}</h3>
           ${g.items.map((line) => this.renderLine(line))}`)}
         <div class="total">
@@ -268,6 +280,16 @@ export class CartCard extends LitElement {
       display: flex; justify-content: space-between; gap: var(--hs-space-3);
       padding: var(--hs-space-3) var(--hs-space-4); border-top: 1px solid var(--hs-divider);
       font-weight: 500;
+    }
+    .filters { padding: var(--hs-space-1) var(--hs-space-4) var(--hs-space-2); }
+    .off-list {
+      min-height: var(--hs-touch); padding: 0 var(--hs-space-4);
+      border: 1px solid var(--hs-divider); border-radius: var(--hs-radius-l);
+      background: var(--hs-surface); color: var(--hs-text);
+      font-family: var(--hs-font); font-size: 0.875rem; cursor: pointer;
+    }
+    .off-list[aria-pressed='true'] {
+      background: var(--hs-accent); color: var(--hs-on-accent); border-color: transparent;
     }
     .breakdown, .empty {
       margin: 0; padding: 0 var(--hs-space-4) var(--hs-space-3);

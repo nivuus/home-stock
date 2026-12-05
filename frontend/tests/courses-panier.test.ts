@@ -61,10 +61,10 @@ describe('shopping tab: the cart card', () => {
     const el = mount(session([line({ id: 1, quantity: 1000, net_quantity: 500 })], 5), file);
     await openLine(el, 1);
     ($(el, '.more') as HTMLButtonElement).click();
-    expect(file.ajouter).toHaveBeenLastCalledWith('home_stock/session/update_line', { line_id: 1, quantity: 1500 });
+    expect(file.add).toHaveBeenLastCalledWith('home_stock/session/update_line', { line_id: 1, quantity: 1500 });
     await el.updateComplete;
     ($(el, '.less') as HTMLButtonElement).click();
-    expect(file.ajouter).toHaveBeenLastCalledWith('home_stock/session/update_line', { line_id: 1, quantity: 1000 });
+    expect(file.add).toHaveBeenLastCalledWith('home_stock/session/update_line', { line_id: 1, quantity: 1000 });
   });
 
   it('adds up offline taps: three + ask for three packs, and the figure moves each time', async () => {
@@ -76,7 +76,7 @@ describe('shopping tab: the cart card', () => {
       await el.updateComplete;
       expect($(el, '.quantity-value').textContent!.replace(/\s/g, '')).toContain(expected);
     }
-    expect(file.ajouter).toHaveBeenNthCalledWith(3, 'home_stock/session/update_line', { line_id: 1, quantity: 2500 });
+    expect(file.add).toHaveBeenNthCalledWith(3, 'home_stock/session/update_line', { line_id: 1, quantity: 2500 });
   });
 
   it('prices the line from the quantity it shows, offline taps included', async () => {
@@ -108,7 +108,7 @@ describe('shopping tab: the cart card', () => {
     price.dispatchEvent(new Event('input'));
     price.dispatchEvent(new Event('change'));
     // 3.00 for 500 g → 0.006 per gram.
-    expect(file.ajouter).toHaveBeenCalledWith('home_stock/session/update_line', { line_id: 1, unit_price: 0.006 });
+    expect(file.add).toHaveBeenCalledWith('home_stock/session/update_line', { line_id: 1, unit_price: 0.006 });
   });
 
   it('shows the pack price and the currency in the person locale (en, USD)', async () => {
@@ -129,7 +129,7 @@ describe('shopping tab: the cart card', () => {
     price.dispatchEvent(new Event('input'));
     price.dispatchEvent(new Event('change'));
     await el.updateComplete;
-    expect(file.ajouter).not.toHaveBeenCalled();
+    expect(file.add).not.toHaveBeenCalled();
     expect($(el, '.error').textContent).toContain('poids du paquet inconnu');
     expect(($(el, '.price') as HTMLInputElement).value).toBe('3,00');
   });
@@ -140,14 +140,14 @@ describe('shopping tab: the cart card', () => {
     await openLine(el, 1);
     ($(el, '.remove') as HTMLButtonElement).click();
     await el.updateComplete;
-    expect(file.ajouter).not.toHaveBeenCalled();
+    expect(file.add).not.toHaveBeenCalled();
     ($(el, '.cancel') as HTMLButtonElement).click();
     await el.updateComplete;
     ($(el, '.remove') as HTMLButtonElement).click();
     await el.updateComplete;
     ($(el, '.confirm') as HTMLButtonElement).click();
-    expect(file.ajouter).toHaveBeenCalledTimes(1);
-    expect(file.ajouter).toHaveBeenCalledWith('home_stock/session/remove_line', { line_id: 1 });
+    expect(file.add).toHaveBeenCalledTimes(1);
+    expect(file.add).toHaveBeenCalledWith('home_stock/session/remove_line', { line_id: 1 });
   });
 
   it('disarms a pending removal on a data refresh', async () => {
@@ -180,7 +180,8 @@ describe('shopping tab: the cart card', () => {
     const text = $(el, '.breakdown').textContent!;
     expect(text).toContain('dont 2,50');
     expect(text).toContain('2 lignes sans prix');
-    expect(text).toContain('1 hors liste');
+    // The off-list count is the filter's own toggle, not a breakdown fact.
+    expect($(el, '.off-list').textContent!.trim()).toBe('1 hors liste');
     expect(text).toContain('3 / 5 de la liste');
   });
 
@@ -189,5 +190,44 @@ describe('shopping tab: the cart card', () => {
     await el.updateComplete;
     expect($(el, '.breakdown')).toBeNull();
     expect($(el, '.total').textContent).toContain('10,00');
+  });
+});
+
+describe('shopping tab: the « hors liste » filter', () => {
+  const cart = () => session([
+    line({ id: 1, product_name: 'Lait', off_list: 0 }),
+    line({ id: 2, product_name: 'Chocolat', off_list: 1 }),
+    line({ id: 3, product_name: 'Bonbons', off_list: 1 }),
+  ], 7, { off_list_lines: 2 });
+
+  it('a toggle shows only the lines off the list, and a second tap shows them all', async () => {
+    const el = mount(cart());
+    await el.updateComplete;
+    const toggle = $(el, '.off-list') as HTMLButtonElement;
+    expect(toggle.textContent!.trim()).toBe('2 hors liste');
+    expect(toggle.getAttribute('aria-pressed')).toBe('false');
+
+    toggle.click();
+    await el.updateComplete;
+    expect(toggle.getAttribute('aria-pressed')).toBe('true');
+    expect($$(el, '.name').map((n) => n.textContent)).toEqual(['Chocolat', 'Bonbons']);
+
+    toggle.click();
+    await el.updateComplete;
+    expect($$(el, '.name').map((n) => n.textContent)).toEqual(['Lait', 'Chocolat', 'Bonbons']);
+  });
+
+  it('offers no toggle when every line is on the list', async () => {
+    const el = mount(session([line({ id: 1, off_list: 0 })], 2.5, { off_list_lines: 0 }));
+    await el.updateComplete;
+    expect($(el, '.off-list')).toBeNull();
+  });
+
+  it('keeps the total and the count of the whole cart while filtering', async () => {
+    const el = mount(cart());
+    await el.updateComplete;
+    ($(el, '.off-list') as HTMLButtonElement).click();
+    await el.updateComplete;
+    expect($(el, '.total').textContent).toContain('3 articles');
   });
 });

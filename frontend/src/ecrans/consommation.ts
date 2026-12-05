@@ -18,18 +18,24 @@ import { customElement, property, state } from 'lit/decorators.js';
 import type { Connexion } from '../connexion';
 import type { FileAttente } from '../file-attente';
 import type { UniteBase } from './fiche';
-import { analyserNombre, formaterNombre } from '../nombres';
+import { parseNumber, formatNumber, formatNumberForInput } from '../nombres';
 import { raccourcisQuantite } from '../portion';
+import { formatCivilDate } from '../dates';
 import type { SourcePortion } from '../portion';
 import { consigneDeTri } from '../tri';
 import type { Bac } from '../tri';
 import { tokens } from '../shell/ui/tokens';
+import { controlStyles } from '../shell/ui/control-styles';
+import '../shell/ui/hs-card';
 
 export type Motif = 'consumption' | 'waste' | 'expired';
 
 const LIBELLE_MOTIF: Record<Motif, string> = {
   consumption: 'Mangé', waste: 'Jeté', expired: 'Périmé',
 };
+
+/** Shown while a meal is still queued for the network. */
+const NOT_SENT_YET = 'Pas encore envoyé — ça repartira dès que le réseau revient.';
 
 /** Shown when the screen is opened bare from the more tab, with no product. */
 const NO_PRODUCT_HINT = 'Choisissez un article dans le Stock, ou scannez-le, pour dire ce que vous en mangez.';
@@ -45,26 +51,19 @@ const PARTS_MAX = 24;
  *  « 4 pièces », « 500 g ». Ne convertit jamais en kg/l ici — contrairement
  *  aux libellés de `raccourcisQuantite`, c'est une quantité brute de lot,
  *  pas un choix parmi plusieurs. */
-function afficherReste(quantite: number, unite: UniteBase): string {
-  if (unite === 'piece') return `${formaterNombre(quantite)} pièce${quantite >= 2 ? 's' : ''}`;
-  return `${formaterNombre(quantite)} ${unite}`;
+function formatRemaining(quantite: number, unite: UniteBase, locale: string | undefined): string {
+  if (unite === 'piece') return `${formatNumber(quantite, locale)} pièce${quantite >= 2 ? 's' : ''}`;
+  return `${formatNumber(quantite, locale)} ${unite}`;
 }
 
-/** Une DLC au format brut du serveur (`AAAA-MM-JJ`) dans un panneau français
- *  — corrigé à la française (`JJ/MM/AAAA`) plutôt que montré tel quel. Une
- *  regex plutôt que `Date`/`toLocaleDateString` : pas de fuseau à trancher
- *  pour une date sans heure, et un format qui ne matche pas ressort intact
- *  plutôt que de planter sur une valeur inattendue. */
-function afficherDlc(iso: string): string {
-  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(iso);
-  return m ? `${m[3]}/${m[2]}/${m[1]}` : iso;
-}
 
 @customElement('home-stock-consommation')
 export class EcranConsommation extends LitElement {
   @property({ attribute: false }) connexion?: Connexion;
   @property({ attribute: false }) file?: FileAttente;
   @property({ type: Number }) productId: number | null = null;
+  /** The person's locale (`hass.locale.language`): numbers and dates. */
+  @property({ attribute: false }) locale?: string;
   /** The batch to eat from, named by the batch sheet; `null` aims at FIFO's. */
   @property({ attribute: false }) batchId: number | null = null;
 
@@ -81,7 +80,7 @@ export class EcranConsommation extends LitElement {
   @state() partage = false;
   @state() partsTotal = 2;
   @state() partsMoi = 1;
-  @state() erreur: string | null = null;
+  @state() error: string | null = null;
   @state() enCours = false;
   @state() enAttenteEnvoi = false;
 
@@ -109,7 +108,7 @@ export class EcranConsommation extends LitElement {
     // Un produit à la pièce a « 1 » déjà armé : un appui suffit, et c'est le
     // cas de 239 des 299 produits du catalogue.
     this.quantite = this.produit?.base_unit === 'piece' && this.lot ? 1 : null;
-    this.texteQuantite = this.quantite === null ? '' : String(this.quantite);
+    this.texteQuantite = this.quantite === null ? '' : formatNumberForInput(this.quantite, this.locale);
   }
 
   /** Le pavé numérique. La virgule est acceptée comme le point : un incident
@@ -117,20 +116,21 @@ export class EcranConsommation extends LitElement {
    *  silence, ici elle effacerait un repas. */
   saisirQuantite(saisie: string): void {
     this.texteQuantite = saisie;
-    const resultat = analyserNombre(saisie);
-    if (!resultat.ok) {
-      this.erreur = 'Quantité : ce n’est pas un nombre.';
+    const parsed = parseNumber(saisie, this.locale);
+    if (!parsed.ok) {
+      this.error = 'Quantité : ce n’est pas un nombre.';
       this.quantite = null;
       return;
     }
-    this.erreur = null;
-    this.quantite = resultat.valeur;
+    this.error = null;
+    this.quantite = parsed.value;
   }
 
   private choisirRaccourci(quantite: number): void {
-    this.erreur = null;
+    this.error = null;
     this.quantite = quantite;
-    this.texteQuantite = String(quantite);
+    // Written the locale's way, so it reads back as itself (« 1,5 » in de).
+    this.texteQuantite = formatNumberForInput(quantite, this.locale);
   }
 
   private avertirFile(): void {
@@ -141,21 +141,21 @@ export class EcranConsommation extends LitElement {
    *  sans aller le lui demander : debout dans une cuisine, un aller-retour
    *  pour apprendre qu'on a tapé trois parts sur deux est un aller-retour de
    *  trop. */
-  async enregistrer(): Promise<void> {
+  async save(): Promise<void> {
     if (this.enCours || !this.file || !this.lot || this.produit === null) return;
     if (this.quantite === null || !(this.quantite > 0)) {
-      this.erreur = 'Quantité : donne un nombre supérieur à zéro.';
+      this.error = 'Quantité : donne un nombre supérieur à zéro.';
       return;
     }
     const partage = this.partage && this.motif === 'consumption';
     if (partage && !(this.partsTotal >= 1 && this.partsTotal <= PARTS_MAX
                      && this.partsMoi >= 0 && this.partsMoi <= this.partsTotal)) {
-      this.erreur = this.partsTotal > PARTS_MAX
+      this.error = this.partsTotal > PARTS_MAX
         ? `On ne sert pas plus de ${PARTS_MAX} parts.`
         : 'On ne mange pas plus de parts qu’il n’en a été servi.';
       return;
     }
-    this.erreur = null;
+    this.error = null;
     this.enCours = true;
     this.enAttenteEnvoi = false;
     const charge: Record<string, unknown> = {
@@ -174,7 +174,7 @@ export class EcranConsommation extends LitElement {
       charge.parts_total = this.partsTotal;
       charge.parts_mine = this.partsMoi;
     }
-    const suivi = this.file.ajouter('home_stock/stock/consume', charge);
+    const suivi = this.file.add('home_stock/stock/consume', charge);
     this.avertirFile();
     void this.file.rejouer().then(() => this.avertirFile());
     const sort = await suivi.sort;
@@ -196,7 +196,7 @@ export class EcranConsommation extends LitElement {
     return html`
       <section class="motifs">
         ${(Object.keys(LIBELLE_MOTIF) as Motif[]).map((m) => html`
-          <button type="button" class="motif ${this.motif === m ? 'motif-actif' : ''}"
+          <button type="button" class="motif ${this.motif === m ? 'motif-actif hs-primary' : 'hs-neutral'}"
             @click=${() => { this.motif = m; }}>
             ${LIBELLE_MOTIF[m]}
           </button>
@@ -208,7 +208,7 @@ export class EcranConsommation extends LitElement {
   private rendreParts() {
     if (this.motif !== 'consumption') return nothing;
     return html`
-      <section class="parts">
+      <hs-card class="parts"><div class="hs-card-content">
         <label class="partage-bascule">
           <input type="checkbox" .checked=${this.partage}
             @change=${(e: Event) => { this.partage = (e.target as HTMLInputElement).checked; }} />
@@ -216,7 +216,7 @@ export class EcranConsommation extends LitElement {
         </label>
         ${this.partage ? html`
           <div class="compteurs">
-            <label class="compteur">
+            <label class="compteur hs-field">
               Parts servies
               <input class="parts-total" type="number" inputmode="numeric" min="1" max=${PARTS_MAX}
                 .value=${String(this.partsTotal)}
@@ -225,7 +225,7 @@ export class EcranConsommation extends LitElement {
                   if (Number.isFinite(valeur)) this.partsTotal = valeur;
                 }} />
             </label>
-            <label class="compteur">
+            <label class="compteur hs-field">
               Les miennes
               <input class="parts-moi" type="number" inputmode="numeric" min="0" max=${this.partsTotal}
                 .value=${String(this.partsMoi)}
@@ -235,7 +235,7 @@ export class EcranConsommation extends LitElement {
                 }} />
             </label>
           </div>` : nothing}
-      </section>
+      </div></hs-card>
     `;
   }
 
@@ -256,7 +256,7 @@ export class EcranConsommation extends LitElement {
     if (this.productId === null) {
       // Opened bare from Plus: no product named yet. Interim until the eaten
       // log exists — never a blank page.
-      return html`<p class="sans-produit">${NO_PRODUCT_HINT}</p>`;
+      return html`<p class="sans-produit hs-empty">${NO_PRODUCT_HINT}</p>`;
     }
     if (!this.produit) return nothing;
 
@@ -265,26 +265,27 @@ export class EcranConsommation extends LitElement {
         <section class="entete">
           <h2 class="nom">${this.produit.name}</h2>
         </section>
-        <p class="plus-rien">Plus rien en stock.</p>
+        <p class="plus-rien hs-empty">Plus rien en stock.</p>
       `;
     }
 
     const raccourcis = raccourcisQuantite(this.lot.remaining, this.produit.base_unit,
-                                          this.portion, this.portionSource);
+                                          this.portion, this.portionSource, this.locale);
     const consigne = this.consigneAffichee();
+    const remaining = formatRemaining(this.lot.remaining, this.produit.base_unit, this.locale);
 
     return html`
       <section class="entete">
         <h2 class="nom">${this.produit.name}</h2>
         <p class="reste">
-          Reste ${afficherReste(this.lot.remaining, this.produit.base_unit)} sur le lot visé
-          ${this.lot.best_before ? html` — DLC ${afficherDlc(this.lot.best_before)}` : nothing}
+          ${`Reste ${remaining} sur le lot visé`}
+          ${this.lot.best_before ? html` — DLC ${formatCivilDate(this.lot.best_before, this.locale, 'short')}` : nothing}
         </p>
       </section>
 
       <section class="raccourcis">
         ${raccourcis.map((r) => html`
-          <button type="button" class="raccourci" @click=${() => this.choisirRaccourci(r.quantite)}>
+          <button type="button" class="raccourci hs-primary" @click=${() => this.choisirRaccourci(r.quantite)}>
             ${r.libelle}
           </button>
         `)}
@@ -292,7 +293,7 @@ export class EcranConsommation extends LitElement {
 
       ${consigne ? html`<p class="tri">Emballage : ${consigne}</p>` : nothing}
 
-      <label class="pave-label">
+      <label class="pave-label hs-field">
         Autre quantité
         <input class="pave" inputmode="decimal" .value=${this.texteQuantite}
           @input=${(e: Event) => this.saisirQuantite((e.target as HTMLInputElement).value)} />
@@ -301,54 +302,34 @@ export class EcranConsommation extends LitElement {
       ${this.rendreMotifs()}
       ${this.rendreParts()}
 
-      ${this.erreur ? html`<p class="erreur">${this.erreur}</p>` : nothing}
+      ${this.error ? html`<p class="error hs-error">${this.error}</p>` : nothing}
       ${this.enAttenteEnvoi ? html`
-        <p class="en-attente">Pas encore envoyé — ça repartira dès que le réseau revient.</p>
+        <p class="en-attente hs-error">${NOT_SENT_YET}</p>
       ` : nothing}
 
-      <button type="button" class="enregistrer" ?disabled=${this.enCours} @click=${this.enregistrer}>
+      <button type="button" class="save hs-primary hs-full" ?disabled=${this.enCours} @click=${this.save}>
         ${LIBELLE_MOTIF[this.motif]}
       </button>
     `;
   }
 
-  static styles = [tokens, css`
-    :host { display: block; padding: 12px; box-sizing: border-box; color: var(--hs-text); }
-    .nom { margin: 0; font-size: 1.2rem; }
+  static styles = [tokens, controlStyles, css`
+    :host { display: block; padding: var(--hs-space-3); box-sizing: border-box; color: var(--hs-text); }
+    .nom { margin: 0; font-size: 1.375rem; font-weight: 400; }
     .reste { margin: 2px 0; color: var(--hs-text-2); }
-    .plus-rien { color: var(--hs-text-2); }
-    .sans-produit { margin: var(--hs-space-4); color: var(--hs-text-2); }
-    .tri { margin: 4px 0; color: var(--hs-text); font-size: 0.95rem; }
-    .raccourcis { display: flex; flex-wrap: wrap; gap: 8px; margin: 12px 0; }
-    .raccourci {
-      min-height: var(--hs-touch); min-width: var(--hs-touch); flex: 1 1 auto; font-size: 1rem; border-radius: 8px; border: none;
-      background: var(--hs-accent); color: var(--hs-on-accent); padding: 4px 8px;
-    }
-    .pave-label { display: block; margin: 8px 0; }
-    .pave { min-height: var(--hs-touch); font-size: 1rem; padding: 4px 8px; box-sizing: border-box; width: 100%; }
-    .motifs { display: flex; gap: 8px; margin: 12px 0; }
-    .motif {
-      min-height: var(--hs-touch); flex: 1 1 auto; font-size: 1rem; border-radius: 8px; border: none;
-      background: var(--hs-surface-2); color: var(--hs-text);
-    }
-    .motif-actif { background: var(--hs-accent); color: var(--hs-on-accent); }
-    .parts { margin: 12px 0; padding: 8px; border-radius: 8px; background: var(--hs-surface-2); }
-    .partage-bascule { display: flex; align-items: center; gap: 8px; min-height: var(--hs-touch); }
-    .partage-bascule input { width: 22px; height: 22px; }
-    .compteurs { display: flex; gap: 12px; margin-top: 8px; }
-    .compteur { flex: 1 1 auto; display: block; }
-    .parts-total, .parts-moi { min-height: var(--hs-touch); font-size: 1rem; padding: 4px 8px; box-sizing: border-box; width: 100%; }
-    /* Pas d'aplat sous du texte (§ 6.1 ter) : le texte reste --hs-text, la
-       bordure porte --hs-danger. */
-    .erreur, .en-attente {
-      color: var(--hs-text); border-left: 3px solid var(--hs-danger);
-      padding-left: 8px; font-size: 0.9rem;
-    }
-    .enregistrer {
-      display: block; width: 100%; min-height: var(--hs-touch); font-size: 1.2rem; border-radius: 12px;
-      border: none; background: var(--hs-accent); color: var(--hs-on-accent);
-      margin-top: 12px;
-    }
-    .enregistrer:disabled { opacity: 0.5; }
+    .tri { margin-block: var(--hs-space-1); color: var(--hs-text); font-size: 0.95rem; }
+    .raccourcis { display: flex; flex-wrap: wrap; gap: var(--hs-space-2); margin-block: var(--hs-space-3); }
+    .raccourci { min-height: var(--hs-touch); min-width: var(--hs-touch); flex: 1 1 auto; padding: 4px var(--hs-space-2); }
+    .pave-label { margin-block: var(--hs-space-2); }
+    .pave { min-height: var(--hs-touch); width: 100%; }
+    .motifs { display: flex; gap: var(--hs-space-2); margin-block: var(--hs-space-3); }
+    .motif { min-height: var(--hs-touch); flex: 1 1 auto; }
+    .parts { display: block; margin-block: var(--hs-space-3); }
+    .partage-bascule { display: flex; align-items: center; gap: var(--hs-space-3); min-height: var(--hs-touch); }
+    .compteurs { display: flex; gap: var(--hs-space-3); margin-block-start: var(--hs-space-2); }
+    .compteur { flex: 1 1 auto; }
+    .parts-total, .parts-moi { min-height: var(--hs-touch); width: 100%; }
+    .error, .en-attente { font-size: 0.9rem; }
+    .save { min-height: var(--hs-touch); font-size: 1.125rem; margin-block-start: var(--hs-space-3); }
   `];
 }

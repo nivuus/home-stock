@@ -7,11 +7,11 @@
  *  guessed.
  *
  *  Shown in the person's locale with the currency's decimals
- *  (`formatAmountForInput`); read back with `analyserNombre`, which takes a
+ *  (`formatAmountForInput`); read back with `parseNumber`, which takes a
  *  decimal comma or point and refuses anything else. */
 import type { BaseUnit } from './stock-groupes';
 import { formatAmountForInput, type MoneyFormat } from './money';
-import { analyserNombre } from './nombres'; // policy: allow-fr (existing name)
+import { parseNumber } from './nombres';
 
 /** The pack price to show for a price per base unit; empty when unknown. */
 export function packPriceText(perBase: number | null | undefined, unit: BaseUnit | null,
@@ -26,17 +26,17 @@ export function packPriceText(perBase: number | null | undefined, unit: BaseUnit
 }
 
 /** A number typed by hand, or `null` when empty or not a number. */
-function typedNumber(input: string): number | null {
-  const read = analyserNombre(input); // policy: allow-fr
-  return read.ok ? read.valeur : null; // policy: allow-fr (existing field)
+function typedNumber(input: string, locale: string | undefined): number | null {
+  const read = parseNumber(input, locale);
+  return read.ok ? read.value : null;
 }
 
 /** What was typed for the pack, as a price per base unit. `null` when the
  *  input is not a number, or when converting would mean guessing a divisor
  *  (unknown unit, or no weight for a weighed product). */
 export function basePriceFromInput(input: string, unit: BaseUnit | null,
-                                   weight: number | null): number | null {
-  const value = typedNumber(input);
+                                   weight: number | null, locale: string | undefined): number | null {
+  const value = typedNumber(input, locale);
   if (value === null) return null;
   if (unit === 'piece') return value;
   if (unit === 'g' || unit === 'ml') {
@@ -46,8 +46,8 @@ export function basePriceFromInput(input: string, unit: BaseUnit | null,
   return null;
 }
 
-/** A strictly positive number typed with a comma or a point, else `null`. */
-export function positiveFromInput(input: string): number | null {
-  const value = typedNumber(input);
+/** A strictly positive number typed the locale's way, else `null`. */
+export function positiveFromInput(input: string, locale: string | undefined): number | null {
+  const value = typedNumber(input, locale);
   return value !== null && value > 0 ? value : null;
 }

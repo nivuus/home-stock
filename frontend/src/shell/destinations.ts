@@ -73,10 +73,13 @@ export const DESTINATIONS: ReadonlyArray<Destination> = [
   { screen: 'catalogue', label: 'Catalogue', segment: 'more/catalog', root: false, parent: 'plus' },
   { screen: 'reglages', label: 'Réglages', segment: 'more/settings', root: false, parent: 'plus' },
 
-  // Details of a Plus sub-page.
-  { screen: 'recette', label: 'Recette', segment: 'recipe', param: 'id', root: false, parent: 'recettes' },
+  // Details of a Plus sub-page, contextual too: a recipe opens from the
+  // recipe list and from the planner, a meal to validate from the planner
+  // and from its recipe. The parent is the direct-open default.
+  { screen: 'recette', label: 'Recette', segment: 'recipe', param: 'id', root: false,
+    parent: 'recettes', contextual: true },
   { screen: 'validation', label: 'Validation du repas', segment: 'validate', param: 'id',
-    root: false, parent: 'planning' },
+    root: false, parent: 'planning', contextual: true },
 ];
 
 const BY_SCREEN = new Map<Ecran, Destination>(DESTINATIONS.map((d) => [d.screen, d]));

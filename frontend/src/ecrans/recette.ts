@@ -30,6 +30,9 @@ import {
   type EtatMinuteur, avancer, demarrer, formaterDuree, remettreAZero,
 } from '../minuteur';
 import { tokens } from '../shell/ui/tokens';
+import { controlStyles } from '../shell/ui/control-styles';
+import '../shell/ui/hs-card';
+import '../shell/ui/hs-spinner';
 
 export type PuceRecette = {
   id: number;
@@ -95,6 +98,8 @@ export class EcranRecette extends LitElement {
   @property({ attribute: false }) file?: FileAttente;
   @property({ type: Number }) recipeId?: number;
   @property({ type: Number }) mealId?: number;
+  /** The person's locale (`hass.locale.language`), for the quantities. */
+  @property({ attribute: false }) locale?: string;
 
   @state() vue: VueRecette | null = null;
   @state() page = COUVERTURE;
@@ -129,21 +134,18 @@ export class EcranRecette extends LitElement {
     if (this.mealId === undefined) await this.chercherRepasPlanifie();
   }
 
-  /** Le repas que valider, quand on n'est pas arrivé par le planning.
+  /** The meal to validate, when the recipe was not opened from the planner.
    *
-   *  Depuis que le planning est la carte calendrier de Home Assistant, plus
-   *  rien n'émet `recette-ouverte` avec un `meal_id` : on ouvre une recette
-   *  depuis la liste des recettes, qui n'en connaît aucun. Sans cette
-   *  recherche, « J'ai cuisiné » ne s'afficherait jamais et le décrément de
-   *  stock deviendrait injoignable — c'est-à-dire tout ce que le planning
-   *  sert à faire.
+   *  The planner names its meal (`recette-ouverte` carries `meal_id`); the
+   *  recipe list knows none. Without this lookup, a recipe opened from the
+   *  list would never offer « J'ai cuisiné », and the stock decrement would be
+   *  out of reach from there.
    *
-   *  Fenêtre courte et volontairement asymétrique : deux jours en arrière
-   *  (on valide souvent le lendemain matin), une semaine en avant. On retient
-   *  le plus PROCHE dans le futur, à défaut le plus récent dans le passé —
-   *  jamais un repas du mois prochain, qu'on n'a pas cuisiné.
+   *  A short, deliberately lopsided window: two days back (a meal is often
+   *  validated the next morning), a week ahead. The NEAREST future meal wins,
+   *  else the latest past one; never a meal next month, not cooked yet.
    *
-   *  Une lecture qui échoue ne dit rien de plus qu'avant : pas de bouton. */
+   *  A failed read says nothing more than before: no button. */
   private async chercherRepasPlanifie(): Promise<void> {
     if (!this.connexion || this.recipeId === undefined) return;
     const decale = (delta: number): string => {
@@ -265,7 +267,7 @@ export class EcranRecette extends LitElement {
     if (ligne.amount === null) return '';
     return formaterQuantiteRecette(
       ligne.amount, ligne.product_base_unit ?? 'g',
-      ligne.measure_name, ligne.packaging_name);
+      ligne.measure_name, ligne.packaging_name, this.locale);
   }
 
   /** Apparier une ligne sur un produit, depuis la cuisine.
@@ -277,7 +279,7 @@ export class EcranRecette extends LitElement {
    */
   async apparier(ligne: LigneIngredient, produitId: number): Promise<void> {
     if (!this.file) return;
-    this.file.ajouter('home_stock/recipe/ingredient/match', {
+    this.file.add('home_stock/recipe/ingredient/match', {
       ingredient_id: ligne.id, product_id: produitId,
       state: 'confirmed', create_alias: true,
     });
@@ -300,14 +302,15 @@ export class EcranRecette extends LitElement {
     return html`
       <section class="ingredients">
         <h2>Ingrédients</h2>
-        <ul>
+        <hs-card>
+        <ul class="hs-list">
           ${lignes.map((ligne) => html`
-            <li class="ingredient ${ligne.match_state === 'unmatched'
+            <li class="ingredient hs-row ${ligne.match_state === 'unmatched'
               ? 'a-la-main' : ''}">
               <span class="quantite">${this.libelleQuantite(ligne)}</span>
               <span class="ingredient-nom">${ligne.product_name ?? ligne.raw_text}</span>
               ${ligne.match_state === 'unmatched'
-                ? html`<span class="mention">à sortir à la main</span>`
+                ? html`<span class="mention hs-secondary">à sortir à la main</span>`
                 : nothing}
               ${ligne.match_state === 'unmatched' && ligne.candidates?.length
                 ? html`<span class="candidats">
@@ -320,7 +323,8 @@ export class EcranRecette extends LitElement {
                 : nothing}
             </li>`)}
         </ul>
-        <button class="fermer-ingredients" @click=${() => this.fermerIngredients()}>
+        </hs-card>
+        <button class="fermer-ingredients hs-neutral" @click=${() => this.fermerIngredients()}>
           Revenir à la recette
         </button>
       </section>
@@ -330,7 +334,7 @@ export class EcranRecette extends LitElement {
   private rendreCouverture() {
     const recette = this.vue!.recipe;
     return html`
-      <section class="couverture">
+      <hs-card class="couverture"><div class="hs-card-content">
         ${recette.image_url
           ? html`<img class="image" src=${recette.image_url} alt="" />`
           : nothing}
@@ -346,7 +350,7 @@ export class EcranRecette extends LitElement {
             : nothing}
         </p>
         ${recette.summary ? html`<p class="accroche">${recette.summary}</p>` : nothing}
-      </section>
+      </div></hs-card>
     `;
   }
 
@@ -368,18 +372,20 @@ export class EcranRecette extends LitElement {
 
   private rendreEtape(etape: EtapeRecette) {
     return html`
-      <section class="etape">
+      <hs-card class="etape"><div class="hs-card-content">
         ${etape.image_url
           ? html`<img class="image" src=${etape.image_url} alt="" />`
           : nothing}
         <h2>${etape.title ?? `Étape ${etape.position}`}</h2>
         <ol class="puces">${etape.instructions.map((p) => this.rendrePuce(p))}</ol>
-      </section>
+      </div></hs-card>
     `;
   }
 
   render() {
-    if (!this.vue) return html`<p class="chargement">Chargement…</p>`;
+    if (!this.vue) {
+      return html`<p class="chargement"><hs-spinner label="Chargement…"></hs-spinner></p>`;
+    }
     if (this.ingredientsOuverts) return this.rendreIngredients();
 
     const derniere = !this.peutAvancer;
@@ -396,7 +402,7 @@ export class EcranRecette extends LitElement {
         </button>
         <span class="position">${this.page + 1} / ${this.nombreDePages}</span>
         ${derniere && this.repasAValider !== undefined
-          ? html`<button class="cuisine" @click=${() => this.validerRepas()}>
+          ? html`<button class="cuisine hs-primary" @click=${() => this.validerRepas()}>
               J'ai cuisiné
             </button>`
           : html`<button class="suivant" ?disabled=${!this.peutAvancer}
@@ -405,52 +411,39 @@ export class EcranRecette extends LitElement {
     `;
   }
 
-  static styles = [tokens, css`
+  static styles = [tokens, controlStyles, css`
     :host {
-      display: block; padding: 16px; font-size: 1.25rem;
+      display: block; max-width: 900px; margin: 0 auto;
+      padding: var(--hs-space-4); font-size: 1.25rem;
       color: var(--hs-text);
     }
-    .image { width: 100%; max-height: 40vh; object-fit: cover; border-radius: 12px; }
-    h1 { font-size: 1.8rem; margin: 12px 0 4px; }
-    h2 { font-size: 1.5rem; margin: 12px 0 8px; }
-    .meta { display: flex; flex-wrap: wrap; gap: 12px; opacity: 0.85; margin: 4px 0; }
-    .accroche { opacity: 0.9; }
-    .puces { display: flex; flex-direction: column; gap: 12px; padding-left: 1.2em; }
+    .chargement { display: flex; justify-content: center; padding: var(--hs-space-6) 0; }
+    .image { width: 100%; max-height: 40vh; object-fit: cover; border-radius: var(--hs-radius-m); }
+    h1 { font-size: 1.8rem; font-weight: 400; margin: var(--hs-space-3) 0 var(--hs-space-1); }
+    h2 { font-size: 1.5rem; font-weight: 400; margin: var(--hs-space-3) 0 var(--hs-space-2); }
+    .meta { display: flex; flex-wrap: wrap; gap: var(--hs-space-3); color: var(--hs-text-2); margin-block: var(--hs-space-1); }
+    .puces {
+      display: flex; flex-direction: column; gap: var(--hs-space-3);
+      padding-inline-start: 1.2em; margin: 0;
+    }
     .puce { line-height: 1.5; }
-    .minuteur {
-      display: block; margin-top: 8px; min-height: var(--hs-touch); padding: 0 16px;
-      font-size: 1.1rem; border-radius: 8px; cursor: pointer;
-      border: 1px solid var(--hs-divider);
-      background: var(--hs-surface); color: var(--hs-text);
-    }
-    /* Pas d'aplat sous du texte (§ 6.1 ter) : le texte reste --hs-text, la
-       bordure porte --hs-danger. */
+    .minuteur { display: flex; margin-block-start: var(--hs-space-2); min-height: var(--hs-touch); font-size: 1.1rem; }
+    /* No fill under text (spec 6.1 ter): the text stays --hs-text and the
+       border carries --hs-danger. */
     .minuteur.termine { background: var(--hs-surface); color: var(--hs-text); border: 2px solid var(--hs-danger); }
-    .ingredients ul { list-style: none; padding: 0; display: flex;
-                      flex-direction: column; gap: 12px; }
-    .ingredient { display: flex; flex-wrap: wrap; gap: 10px;
-                  align-items: baseline; min-height: var(--hs-touch); }
-    .quantite { font-weight: 600; min-width: 6em; }
-    .a-la-main .mention { opacity: 0.8; font-size: 0.9rem; font-style: italic; }
+    .ingredient { flex-wrap: wrap; align-items: baseline; min-height: var(--hs-touch); }
+    .quantite { font-weight: 500; min-width: 6em; }
+    .a-la-main .mention { font-style: italic; }
     .candidats { display: flex; flex-wrap: wrap; gap: 6px; width: 100%; }
-    .candidat {
-      min-height: var(--hs-touch); padding: 0 12px; border-radius: 8px; cursor: pointer;
-      border: 1px solid var(--hs-divider); font-size: 0.95rem;
-      background: var(--hs-surface); color: var(--hs-text);
-    }
+    .candidat { min-height: var(--hs-touch); padding: 0 var(--hs-space-3); font-size: 0.95rem; }
     .barre {
-      display: flex; gap: 8px; align-items: center; margin-top: 20px;
-      position: sticky; bottom: 0; padding: 8px 0;
+      display: flex; gap: var(--hs-space-2); align-items: center; margin-block-start: 20px;
+      position: sticky; bottom: 0; padding-block: var(--hs-space-2);
       background: var(--hs-surface);
     }
-    .barre button, .fermer-ingredients {
-      min-height: var(--hs-touch); padding: 0 16px; font-size: 1rem; border-radius: 8px;
-      cursor: pointer; border: 1px solid var(--hs-divider);
-      background: var(--hs-surface); color: var(--hs-text);
-    }
-    .barre button[disabled] { opacity: 0.4; cursor: default; }
-    .position { margin-left: auto; opacity: 0.75; }
-    .cuisine { background: var(--hs-accent); color: var(--hs-on-accent); }
+    .barre button, .fermer-ingredients { min-height: var(--hs-touch); }
+    .fermer-ingredients { margin-block-start: var(--hs-space-3); }
+    .position { margin-inline-start: auto; color: var(--hs-text-2); font-size: 1rem; }
     @media (max-width: 700px) {
       :host { font-size: 1.15rem; }
       .quantite { min-width: 4.5em; }

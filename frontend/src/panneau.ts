@@ -23,6 +23,7 @@ import { appliquerCouleursDeTexte } from './shell/ui/on-color';
 import { tokens } from './shell/ui/tokens';
 import { TABS, type Ecran, type TabId } from './shell/destinations';
 import { Navigator } from './shell/navigation';
+import type { OverlayRequest } from './shell/ui/hs-sheet';
 import { DEFAULT_SCREEN, parsePath } from './shell/router';
 import type { IconName } from './shell/ui/icons';
 import { QueueController } from './panel/queue';
@@ -78,7 +79,7 @@ export class HomeStockPanel extends LitElement {
   get pendingCount(): number { return this.queue.pending; }
   get recetteOuverte(): number | null { return this.details.recipe; }
   get repasAValider(): number | null { return this.details.mealToValidate; }
-  get ticketOuvert(): ReceiptData | null { return this.details.receipt; } // policy: allow-fr
+  get ticketOuvert(): ReceiptData | null { return this.details.receipt; }
 
   /** Wider than 1000 px, unless the host says it is narrow: the sidebar
    *  unfolded on a wide tablet leaves the panel far less than `innerWidth`,
@@ -100,9 +101,13 @@ export class HomeStockPanel extends LitElement {
     // The pop of an unwind lands on an entry about to be replaced: showing
     // it would mount a screen for nothing.
     if (this.nav.consumeUnwindEcho(path)) return;
-    if (path === this.lastAppliedPath) return;
-    this.lastAppliedPath = path;
-    this.applyPath(path);
+    if (path !== this.lastAppliedPath) {
+      this.lastAppliedPath = path;
+      this.applyPath(path);
+    }
+    // Reloaded onto the entry of a sheet that is not open: the route is
+    // applied first, since the drop changes no URL and no route follows it.
+    this.nav.dropStaleOverlay();
   }
 
   /** Turns a path handed in by Home Assistant into panel state. */
@@ -129,6 +134,8 @@ export class HomeStockPanel extends LitElement {
     this.connexion = new Connexion(this.hass);
     super.connectedCallback();
     window.addEventListener('resize', this.onResize);
+    this.addEventListener('hs-overlay-open', this.onOverlayOpen as EventListener);
+    this.nav.attach();
     void this.connexion.abonner(() => {
       // The cart can change on another device while this one shows it.
       void this.shopping.refresh();
@@ -146,7 +153,14 @@ export class HomeStockPanel extends LitElement {
     this.unsubscribe?.();
     this.unsubscribe = undefined;
     window.removeEventListener('resize', this.onResize);
+    this.removeEventListener('hs-overlay-open', this.onOverlayOpen as EventListener);
+    this.nav.detach();
   }
+
+  /** A sheet opened somewhere below: it gets a history entry of its own. */
+  private onOverlayOpen = (e: CustomEvent<OverlayRequest>): void => {
+    e.detail.handle = this.nav.pushOverlay(e.detail.dismiss);
+  };
 
   private onResize = (): void => {
     this.measuredWide = window.innerWidth >= 1000;

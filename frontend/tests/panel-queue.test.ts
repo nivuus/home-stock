@@ -13,7 +13,7 @@ describe('panel queue controller', () => {
     const queue = new QueueController(host, send);
     queue.hostConnected();
     const first = queue.file!;
-    const tracked = first.ajouter('home_stock/session/finish', { session_id: 7 }); // policy: allow-fr
+    const tracked = first.add('home_stock/session/finish', { session_id: 7 }); // policy: allow-fr
     await first.rejouer(); // policy: allow-fr
     // Moved in the DOM (HA re-parents panels): disconnected, then connected.
     queue.hostDisconnected();

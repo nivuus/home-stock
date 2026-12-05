@@ -142,12 +142,16 @@ class ShoppingService:
             repo.set_session_state(conn, session["id"], "to_store")
             return repo.get_session(conn, session["id"])
 
-    def close(self) -> dict[str, Any]:
-        """Close the open trip, or else the one `checkout` left behind."""
+    def close(self, session_id: int) -> dict[str, Any]:
+        """Close (abandon) trip `session_id`. Named, never guessed, like a
+        finish: a replay after it closed answers for it, unchanged, and
+        never closes the trip opened since."""
         with self.manager.db.write() as conn:
-            session = repo.unclosed_session(conn)
+            session = repo.get_session(conn, session_id)
             if session is None:
-                raise ShoppingError("Aucune session de courses en cours.")
+                raise ShoppingError("Cette session de courses n'existe pas.")
+            if session["state"] == "done":
+                return session
             return self.close_within(conn, session)
 
     def close_within(self, conn, session: dict[str, Any]) -> dict[str, Any]:
@@ -343,10 +347,18 @@ class ShoppingService:
                 raise ShoppingError(
                     "Cette ligne est déjà rangée : corrigez le lot, pas la liste."
                 )
-            self._sync_list_tick(conn, product_id=line["product_id"],
-                                 session_id=line["session_id"],
-                                 removing_line_id=line_id)
+            session = repo.get_session(conn, line["session_id"])
+            ids = {"product_id": line["product_id"], "session_id": line["session_id"]}
+            if session["state"] == "shopping":
+                self._sync_list_tick(conn, **ids, removing_line_id=line_id)
+            else:
+                # Dismissed from the put-away card: bought, never stock (no
+                # movement); the list keeps it bought (`detach_line`).
+                list_scans.detach_line(conn, line_id=line_id, **ids)
             repo.remove_line(conn, line_id)
+            if (session["state"] == "to_store"
+                    and repo.session_totals(conn, session["id"])["pending"] == 0):
+                self.close_within(conn, session)
 
     def store_line(self, line_id: int, *, location_id: int,
                    best_before: str | None,

@@ -88,7 +88,9 @@ add_stock:
       selector: { boolean: }
     price_per_base_unit:
       name: Prix par unité de base
-      description: En euros. 0,004 €/g pour un paquet de 500 g à 2 €.
+      description: >-
+        Dans la devise de Home Assistant (Paramètres → Général). Par exemple 0,004
+        par gramme pour un paquet de 500 g payé 2.
       selector: { number: { min: 0, step: any, mode: box } }
     packaging_base_quantity:
       name: Taille du conditionnement
@@ -267,7 +269,7 @@ adjust_inventory:
   name: Corriger l'inventaire
   description: >-
     Enregistre la quantité réellement comptée pour un article à un emplacement.
-    L'écart est journalisé comme correction : il ne compte ni en kilocalories ni en euros.
+    L'écart est journalisé comme correction : il ne compte ni en kilocalories ni en dépense.
   fields:
     article_id:
       name: Article

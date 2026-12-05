@@ -1,8 +1,8 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import '../src/ecrans/catalogue';
-import { brouillonDepuis, champsModifies, filtrerProduits, CHAMPS_CATALOGUE_MODIFIABLES,
+import { draftFrom, changedFields, filterProducts, CHAMPS_CATALOGUE_MODIFIABLES,
          type Brouillon, type Produit, type Rayon } from '../src/ecrans/catalogue';
-import { analyserNombre } from '../src/nombres';
+import { parseNumber } from '../src/nombres';
 import type { Connexion } from '../src/connexion';
 import type { Emplacement } from '../src/stock-groupes';
 
@@ -24,9 +24,9 @@ const EMPLACEMENTS: Emplacement[] = [
   { id: 1, name: 'Placard', kind: 'cupboard', position: 0 },
 ];
 
-describe('brouillonDepuis', () => {
+describe('draftFrom', () => {
   it('rend une chaîne vide pour chaque champ optionnel absent, jamais "null"', () => {
-    const b = brouillonDepuis(produit({ id: 1 }));
+    const b = draftFrom(produit({ id: 1 }), 'fr');
     expect(b).toEqual({
       name: 'Produit 1', aisle_id: '', default_location_id: '',
       min_quantity: '', default_shelf_life_days: '', manual_portion: '',
@@ -34,10 +34,10 @@ describe('brouillonDepuis', () => {
   });
 
   it('convertit chaque identifiant et nombre connu en chaîne', () => {
-    const b = brouillonDepuis(produit({
+    const b = draftFrom(produit({
       id: 1, aisle_id: 2, default_location_id: 1,
       min_quantity: 200, default_shelf_life_days: 7,
-    }));
+    }), 'fr');
     expect(b).toEqual({
       name: 'Produit 1', aisle_id: '2', default_location_id: '1',
       min_quantity: '200', default_shelf_life_days: '7', manual_portion: '',
@@ -45,50 +45,50 @@ describe('brouillonDepuis', () => {
   });
 
   it('ne porte aucune trace de category_id : ce champ n’est plus éditable (lecture seule, comme base_unit)', () => {
-    const b = brouillonDepuis(produit({ id: 1, category_id: 5 }));
+    const b = draftFrom(produit({ id: 1, category_id: 5 }), 'fr');
     expect(b).not.toHaveProperty('category_id');
   });
 });
 
-describe('analyserNombre', () => {
+describe('parseNumber', () => {
   it('accepte la virgule décimale d’un clavier français, comme le point', () => {
-    expect(analyserNombre('1,5')).toEqual({ ok: true, valeur: 1.5 });
-    expect(analyserNombre('1.5')).toEqual({ ok: true, valeur: 1.5 });
+    expect(parseNumber('1,5', 'fr')).toEqual({ ok: true, value: 1.5 });
+    expect(parseNumber('1.5', 'fr')).toEqual({ ok: true, value: 1.5 });
   });
 
   it('un champ vide est un effacement voulu : null, pas un refus', () => {
-    expect(analyserNombre('')).toEqual({ ok: true, valeur: null });
-    expect(analyserNombre('   ')).toEqual({ ok: true, valeur: null });
+    expect(parseNumber('', 'fr')).toEqual({ ok: true, value: null });
+    expect(parseNumber('   ', 'fr')).toEqual({ ok: true, value: null });
   });
 
   it('refuse explicitement du texte qui n’est pas un nombre, plutôt que de rendre NaN', () => {
-    expect(analyserNombre('7 jours')).toEqual({ ok: false });
-    expect(analyserNombre('abc')).toEqual({ ok: false });
+    expect(parseNumber('7 jours', 'fr')).toEqual({ ok: false });
+    expect(parseNumber('abc', 'fr')).toEqual({ ok: false });
   });
 });
 
-describe('champsModifies', () => {
+describe('changedFields', () => {
   it('ne rend rien quand rien n’a changé', () => {
     const p = produit({ id: 1, aisle_id: 2 });
-    expect(champsModifies(brouillonDepuis(p), p)).toEqual({ ok: true, champs: {} });
+    expect(changedFields(draftFrom(p, 'fr'), p, 'fr')).toEqual({ ok: true, champs: {} });
   });
 
   it('ne rend que les champs modifiés, jamais tous', () => {
     const p = produit({ id: 1, aisle_id: 2, min_quantity: 100 });
-    const brouillon: Brouillon = { ...brouillonDepuis(p), min_quantity: '150' };
-    expect(champsModifies(brouillon, p)).toEqual({ ok: true, champs: { min_quantity: 150 } });
+    const brouillon: Brouillon = { ...draftFrom(p, 'fr'), min_quantity: '150' };
+    expect(changedFields(brouillon, p, 'fr')).toEqual({ ok: true, champs: { min_quantity: 150 } });
   });
 
   it('efface un champ optionnel avec null plutôt qu’une chaîne vide', () => {
     const p = produit({ id: 1, aisle_id: 2 });
-    const brouillon: Brouillon = { ...brouillonDepuis(p), aisle_id: '' };
-    expect(champsModifies(brouillon, p)).toEqual({ ok: true, champs: { aisle_id: null } });
+    const brouillon: Brouillon = { ...draftFrom(p, 'fr'), aisle_id: '' };
+    expect(changedFields(brouillon, p, 'fr')).toEqual({ ok: true, champs: { aisle_id: null } });
   });
 
   it('ignore une saisie de nom vide (le nom est requis, jamais effacé)', () => {
     const p = produit({ id: 1, name: 'Muesli' });
-    const brouillon: Brouillon = { ...brouillonDepuis(p), name: '   ' };
-    expect(champsModifies(brouillon, p)).toEqual({ ok: true, champs: {} });
+    const brouillon: Brouillon = { ...draftFrom(p, 'fr'), name: '   ' };
+    expect(changedFields(brouillon, p, 'fr')).toEqual({ ok: true, champs: {} });
   });
 
   it('n’offre jamais de champ base_unit ni category_id : le type Brouillon ne les porte pas, '
@@ -99,7 +99,7 @@ describe('champsModifies', () => {
       name: 'Nouveau nom', aisle_id: '1', default_location_id: '',
       min_quantity: '150', default_shelf_life_days: '10', manual_portion: '45',
     };
-    const resultat = champsModifies(brouillon, p);
+    const resultat = changedFields(brouillon, p, 'fr');
     expect(resultat.ok).toBe(true);
     if (!resultat.ok) throw new Error('inattendu');
     expect(Object.keys(resultat.champs).length).toBeGreaterThan(0);
@@ -113,30 +113,30 @@ describe('champsModifies', () => {
   describe('un champ numérique mal saisi refuse l’édition entière, sans rien envoyer', () => {
     it('« 1,5 » (virgule décimale) est accepté et envoyé comme 1.5 — pas effacé', () => {
       const p = produit({ id: 1, min_quantity: 100 });
-      const brouillon: Brouillon = { ...brouillonDepuis(p), min_quantity: '1,5' };
-      expect(champsModifies(brouillon, p)).toEqual({ ok: true, champs: { min_quantity: 1.5 } });
+      const brouillon: Brouillon = { ...draftFrom(p, 'fr'), min_quantity: '1,5' };
+      expect(changedFields(brouillon, p, 'fr')).toEqual({ ok: true, champs: { min_quantity: 1.5 } });
     });
 
     it('« 7 jours » (texte, pas un nombre pur) refuse l’édition avec un message en français, '
        + 'sans jamais renvoyer null pour ce champ', () => {
       const p = produit({ id: 1, default_shelf_life_days: 5 });
-      const brouillon: Brouillon = { ...brouillonDepuis(p), default_shelf_life_days: '7 jours' };
-      const resultat = champsModifies(brouillon, p);
+      const brouillon: Brouillon = { ...draftFrom(p, 'fr'), default_shelf_life_days: '7 jours' };
+      const resultat = changedFields(brouillon, p, 'fr');
       expect(resultat.ok).toBe(false);
       if (resultat.ok) throw new Error('inattendu');
-      expect(resultat.erreur).toContain('Durée de conservation');
-      expect(resultat.erreur).toContain('7 jours');
+      expect(resultat.error).toContain('Durée de conservation');
+      expect(resultat.error).toContain('7 jours');
     });
 
     it('un champ vidé exprès reste un null explicite, jamais confondu avec une saisie invalide', () => {
       const p = produit({ id: 1, min_quantity: 100 });
-      const brouillon: Brouillon = { ...brouillonDepuis(p), min_quantity: '' };
-      expect(champsModifies(brouillon, p)).toEqual({ ok: true, champs: { min_quantity: null } });
+      const brouillon: Brouillon = { ...draftFrom(p, 'fr'), min_quantity: '' };
+      expect(changedFields(brouillon, p, 'fr')).toEqual({ ok: true, champs: { min_quantity: null } });
     });
   });
 });
 
-describe('filtrerProduits', () => {
+describe('filterProducts', () => {
   const nomRayon = (id: number | null) => RAYONS.find((r) => r.id === id)?.name ?? 'Sans rayon';
   const produits = [
     produit({ id: 1, name: 'Muesli Bio', aisle_id: 1 }),
@@ -144,15 +144,15 @@ describe('filtrerProduits', () => {
   ];
 
   it('rend tout quand la recherche est vide', () => {
-    expect(filtrerProduits(produits, '', nomRayon)).toHaveLength(2);
+    expect(filterProducts(produits, '', nomRayon)).toHaveLength(2);
   });
 
   it('filtre par nom, insensible à la casse', () => {
-    expect(filtrerProduits(produits, 'muesli', nomRayon).map((p) => p.id)).toEqual([1]);
+    expect(filterProducts(produits, 'muesli', nomRayon).map((p) => p.id)).toEqual([1]);
   });
 
   it('filtre aussi par nom de rayon', () => {
-    expect(filtrerProduits(produits, 'frais', nomRayon).map((p) => p.id)).toEqual([2]);
+    expect(filterProducts(produits, 'frais', nomRayon).map((p) => p.id)).toEqual([2]);
   });
 
   it('folds like the server: ligatures, ß, accents, other scripts', () => {
@@ -163,7 +163,7 @@ describe('filtrerProduits', () => {
       produit({ id: 6, name: 'ЁЛКА', aisle_id: 1 }),
       produit({ id: 7, name: 'ガス', aisle_id: 1 }),
     ];
-    const ids = (q: string) => filtrerProduits(autres, q, nomRayon).map((p) => p.id);
+    const ids = (q: string) => filterProducts(autres, q, nomRayon).map((p) => p.id);
     expect(ids('oeufs')).toEqual([3]);
     expect(ids('strasse')).toEqual([4]);
     expect(ids('creme')).toEqual([5]);
@@ -174,9 +174,12 @@ describe('filtrerProduits', () => {
 
 function monter(props: { connexion?: Connexion; file?: unknown; enAttente?: number } = {}) {
   const element = document.createElement('home-stock-catalogue') as HTMLElement & {
-    connexion?: Connexion; file?: unknown; enAttente: number; large: boolean;
+    connexion?: Connexion; file?: unknown; enAttente: number; large: boolean; locale: string;
     updateComplete: Promise<boolean>;
   };
+  // The HA locale, as screens.ts passes it: « 1,5 » is French input, never
+  // left to the default locale of the machine running the tests.
+  element.locale = 'fr';
   if (props.connexion) element.connexion = props.connexion;
   if (props.file) element.file = props.file;
   if (props.enAttente !== undefined) element.enAttente = props.enAttente;
@@ -255,7 +258,7 @@ describe('<home-stock-catalogue>', () => {
     await element.updateComplete;
     expect(element.shadowRoot!.querySelectorAll('.ligne')).toHaveLength(2);
 
-    saisir(element, '.recherche', 'yaourt');
+    saisir(element, '.search', 'yaourt');
     await element.updateComplete;
 
     const lignes = element.shadowRoot!.querySelectorAll('.ligne');
@@ -269,7 +272,7 @@ describe('<home-stock-catalogue>', () => {
     await laisserPasserLesMicrotaches();
     await element.updateComplete;
 
-    expect(element.shadowRoot!.querySelector('.erreur')!.textContent)
+    expect(element.shadowRoot!.querySelector('.error')!.textContent)
       .toContain('Impossible de récupérer le catalogue');
     expect(element.shadowRoot!.querySelector('.reessayer')).not.toBeNull();
   });
@@ -310,7 +313,7 @@ describe('<home-stock-catalogue>', () => {
   it('n’envoie que les champs modifiés à home_stock/product/update, via la file', async () => {
     const connexion = connexionFactice(reponsesParDefaut);
     const ajouter = vi.fn().mockReturnValue({ cle: 'cle-test', sort: Promise.resolve('envoyee') });
-    const file = { ajouter, rejouer: vi.fn().mockResolvedValue(undefined) };
+    const file = { add: ajouter, rejouer: vi.fn().mockResolvedValue(undefined) };
     const element = monter({ connexion, file });
     await laisserPasserLesMicrotaches();
     await element.updateComplete;
@@ -319,7 +322,7 @@ describe('<home-stock-catalogue>', () => {
     saisir(element, '.champ-seuil', '250');
     await element.updateComplete;
 
-    (element.shadowRoot!.querySelector('.enregistrer') as HTMLButtonElement).click();
+    (element.shadowRoot!.querySelector('.save') as HTMLButtonElement).click();
     await laisserPasserLesMicrotaches();
     await element.updateComplete;
 
@@ -331,7 +334,7 @@ describe('<home-stock-catalogue>', () => {
   it('« 1,5 » tapé dans le seuil est envoyé comme 1.5, pas effacé par la virgule française', async () => {
     const connexion = connexionFactice(reponsesParDefaut);
     const ajouter = vi.fn().mockReturnValue({ cle: 'cle-test', sort: Promise.resolve('envoyee') });
-    const file = { ajouter, rejouer: vi.fn().mockResolvedValue(undefined) };
+    const file = { add: ajouter, rejouer: vi.fn().mockResolvedValue(undefined) };
     const element = monter({ connexion, file });
     await laisserPasserLesMicrotaches();
     await element.updateComplete;
@@ -340,7 +343,7 @@ describe('<home-stock-catalogue>', () => {
     saisir(element, '.champ-seuil', '1,5');
     await element.updateComplete;
 
-    (element.shadowRoot!.querySelector('.enregistrer') as HTMLButtonElement).click();
+    (element.shadowRoot!.querySelector('.save') as HTMLButtonElement).click();
     await laisserPasserLesMicrotaches();
     await element.updateComplete;
 
@@ -353,7 +356,7 @@ describe('<home-stock-catalogue>', () => {
      + 'et un message en français explique pourquoi — jamais un null silencieux', async () => {
     const connexion = connexionFactice(reponsesParDefaut);
     const ajouter = vi.fn().mockReturnValue({ cle: 'cle-test', sort: Promise.resolve('envoyee') });
-    const file = { ajouter, rejouer: vi.fn().mockResolvedValue(undefined) };
+    const file = { add: ajouter, rejouer: vi.fn().mockResolvedValue(undefined) };
     const element = monter({ connexion, file });
     await laisserPasserLesMicrotaches();
     await element.updateComplete;
@@ -362,12 +365,12 @@ describe('<home-stock-catalogue>', () => {
     saisir(element, '.champ-conservation', '7 jours');
     await element.updateComplete;
 
-    (element.shadowRoot!.querySelector('.enregistrer') as HTMLButtonElement).click();
+    (element.shadowRoot!.querySelector('.save') as HTMLButtonElement).click();
     await laisserPasserLesMicrotaches();
     await element.updateComplete;
 
     expect(ajouter).not.toHaveBeenCalled();
-    const erreur = element.shadowRoot!.querySelector('.edition .erreur');
+    const erreur = element.shadowRoot!.querySelector('.edition .error');
     expect(erreur).not.toBeNull();
     expect(erreur!.textContent).toContain('Durée de conservation');
     // L'édition reste ouverte, avec la saisie fautive toujours visible —
@@ -378,7 +381,7 @@ describe('<home-stock-catalogue>', () => {
   it('vider le champ seuil (effacement voulu) envoie explicitement null, pas un refus', async () => {
     const connexion = connexionFactice(reponsesParDefaut);
     const ajouter = vi.fn().mockReturnValue({ cle: 'cle-test', sort: Promise.resolve('envoyee') });
-    const file = { ajouter, rejouer: vi.fn().mockResolvedValue(undefined) };
+    const file = { add: ajouter, rejouer: vi.fn().mockResolvedValue(undefined) };
     const element = monter({ connexion, file });
     await laisserPasserLesMicrotaches();
     await element.updateComplete;
@@ -387,7 +390,7 @@ describe('<home-stock-catalogue>', () => {
     saisir(element, '.champ-seuil', '');
     await element.updateComplete;
 
-    (element.shadowRoot!.querySelector('.enregistrer') as HTMLButtonElement).click();
+    (element.shadowRoot!.querySelector('.save') as HTMLButtonElement).click();
     await laisserPasserLesMicrotaches();
     await element.updateComplete;
 
@@ -408,7 +411,7 @@ describe('<home-stock-catalogue>', () => {
     saisir(element, '.champ-seuil', '250');
     await element.updateComplete;
 
-    (element.shadowRoot!.querySelector('.enregistrer') as HTMLButtonElement).click();
+    (element.shadowRoot!.querySelector('.save') as HTMLButtonElement).click();
     await laisserPasserLesMicrotaches();
 
     expect(connexion.appeler).not.toHaveBeenCalledWith('home_stock/product/update', expect.anything());
@@ -417,7 +420,7 @@ describe('<home-stock-catalogue>', () => {
   it('ferme l’édition sans rien envoyer sur « Annuler »', async () => {
     const connexion = connexionFactice(reponsesParDefaut);
     const ajouter = vi.fn().mockReturnValue({ cle: 'cle-test', sort: Promise.resolve('envoyee') });
-    const file = { ajouter, rejouer: vi.fn().mockResolvedValue(undefined) };
+    const file = { add: ajouter, rejouer: vi.fn().mockResolvedValue(undefined) };
     const element = monter({ connexion, file });
     await laisserPasserLesMicrotaches();
     await element.updateComplete;
@@ -465,34 +468,34 @@ describe('« Ma portion » au catalogue', () => {
   });
 
   it('rend une chaîne vide quand aucune portion n’a été fixée', () => {
-    expect(brouillonDepuis(produit({ id: 1 })).manual_portion).toBe('');
-    expect(brouillonDepuis(produit({ id: 1, manual_portion: 45 })).manual_portion).toBe('45');
+    expect(draftFrom(produit({ id: 1 }), 'fr').manual_portion).toBe('');
+    expect(draftFrom(produit({ id: 1, manual_portion: 45 }), 'fr').manual_portion).toBe('45');
   });
 
   it('une saisie vide efface la portion (null), et rend la main à la médiane apprise', () => {
     const p = produit({ id: 1, manual_portion: 45 });
-    const brouillon: Brouillon = { ...brouillonDepuis(p), manual_portion: '' };
-    expect(champsModifies(brouillon, p)).toEqual({ ok: true, champs: { manual_portion: null } });
+    const brouillon: Brouillon = { ...draftFrom(p, 'fr'), manual_portion: '' };
+    expect(changedFields(brouillon, p, 'fr')).toEqual({ ok: true, champs: { manual_portion: null } });
   });
 
   it('accepte la virgule décimale, comme partout ailleurs', () => {
     const p = produit({ id: 1 });
-    const brouillon: Brouillon = { ...brouillonDepuis(p), manual_portion: '45,5' };
-    expect(champsModifies(brouillon, p)).toEqual({ ok: true, champs: { manual_portion: 45.5 } });
+    const brouillon: Brouillon = { ...draftFrom(p, 'fr'), manual_portion: '45,5' };
+    expect(changedFields(brouillon, p, 'fr')).toEqual({ ok: true, champs: { manual_portion: 45.5 } });
   });
 
   it('une saisie illisible refuse l’édition ENTIÈRE, sans envoyer les autres champs', () => {
     const p = produit({ id: 1 });
     const brouillon: Brouillon = {
-      ...brouillonDepuis(p), name: 'Riz complet', manual_portion: 'une louche' };
-    const resultat = champsModifies(brouillon, p);
+      ...draftFrom(p, 'fr'), name: 'Riz complet', manual_portion: 'une louche' };
+    const resultat = changedFields(brouillon, p, 'fr');
     expect(resultat.ok).toBe(false);
-    expect((resultat as { erreur: string }).erreur).toContain('Ma portion');
+    expect((resultat as { error: string }).error).toContain('Ma portion');
   });
 
   it('ne renvoie pas une valeur inchangée', () => {
     const p = produit({ id: 1, manual_portion: 45 });
-    expect(champsModifies(brouillonDepuis(p), p)).toEqual({ ok: true, champs: {} });
+    expect(changedFields(draftFrom(p, 'fr'), p, 'fr')).toEqual({ ok: true, champs: {} });
   });
 
   it('masque le champ pour un produit suivi à la pièce', async () => {
@@ -587,7 +590,7 @@ describe('<home-stock-catalogue> : la vue dense (lot 6)', () => {
     // C'est TOUT l'intérêt de la largeur : corriger, voir la ligne suivante,
     // corriger. Un formulaire qui remplace la liste annule le gain.
     const ajouter = vi.fn().mockReturnValue({ cle: 'c', sort: Promise.resolve('envoyee') });
-    const file = { ajouter, rejouer: vi.fn().mockResolvedValue(undefined) };
+    const file = { add: ajouter, rejouer: vi.fn().mockResolvedValue(undefined) };
     const e = await monterCatalogue({ large: true, file });
 
     (ligne(e, 12).querySelector('.modifier') as HTMLButtonElement).click();
@@ -597,7 +600,7 @@ describe('<home-stock-catalogue> : la vue dense (lot 6)', () => {
 
     saisir(e, '.champ-seuil', '4');
     await e.updateComplete;
-    (e.shadowRoot!.querySelector('.enregistrer') as HTMLButtonElement).click();
+    (e.shadowRoot!.querySelector('.save') as HTMLButtonElement).click();
     await laisserPasserLesMicrotaches();
     await e.updateComplete;
 
@@ -627,7 +630,7 @@ describe('<home-stock-catalogue> : la vue dense (lot 6)', () => {
     // enregistrement réussi. La règle vient de l'étroit ; elle ne se perd pas
     // en chemin.
     const ajouter = vi.fn().mockReturnValue({ cle: 'c', sort: Promise.resolve('envoyee') });
-    const file = { ajouter, rejouer: vi.fn().mockResolvedValue(undefined) };
+    const file = { add: ajouter, rejouer: vi.fn().mockResolvedValue(undefined) };
     const e = await monterCatalogue({ large: true, file });
 
     (ligne(e, 0).querySelector('.modifier') as HTMLButtonElement).click();
@@ -635,12 +638,12 @@ describe('<home-stock-catalogue> : la vue dense (lot 6)', () => {
     await e.updateComplete;
     saisir(e, '.champ-conservation', '7 jours');
     await e.updateComplete;
-    (e.shadowRoot!.querySelector('.enregistrer') as HTMLButtonElement).click();
+    (e.shadowRoot!.querySelector('.save') as HTMLButtonElement).click();
     await laisserPasserLesMicrotaches();
     await e.updateComplete;
 
     expect(ajouter).not.toHaveBeenCalled();
-    expect(e.shadowRoot!.querySelector('.erreur')!.textContent)
+    expect(e.shadowRoot!.querySelector('.error')!.textContent)
       .toContain('nombre invalide');
   });
 
@@ -652,7 +655,7 @@ describe('<home-stock-catalogue> : la vue dense (lot 6)', () => {
     await e.updateComplete;
     saisir(e, '.champ-seuil', '9');
     await e.updateComplete;
-    (e.shadowRoot!.querySelector('.enregistrer') as HTMLButtonElement).click();
+    (e.shadowRoot!.querySelector('.save') as HTMLButtonElement).click();
     await laisserPasserLesMicrotaches();
 
     expect(connexion.appeler).not.toHaveBeenCalledWith(
@@ -696,18 +699,18 @@ describe('catalogue : la liste ne se rend pas en entier', () => {
     // sans ça, ce test resterait vert même si la clé `produits` était
     // ignorée — vérifié en cassant `monterCatalogue` (rapport de tâche).
     expect(el.shadowRoot!.textContent).toContain('Aucun produit.');
-    // `.recherche` est l'<input> LUI-MÊME, pas un conteneur : c'est donc lui
+    // `.search` est l'<input> LUI-MÊME, pas un conteneur : c'est donc lui
     // qui devient collant.
-    const recherche = el.shadowRoot!.querySelector('input.recherche');
+    const recherche = el.shadowRoot!.querySelector('input.search');
     expect(recherche).not.toBeNull();
     const styles = (el.constructor as unknown as { styles: { cssText: string }[] });
     const feuille = styles.styles.map((s) => s.cssText).join('');
     // `.volet-edition` (lot 6) porte déjà `position: sticky` ailleurs dans la
     // même feuille : un `toContain('position: sticky')` global passerait
-    // sans que `.recherche` soit collante pour autant — vérifié en cassant
+    // sans que `.search` soit collante pour autant — vérifié en cassant
     // ce test (voir le rapport de tâche). On isole donc la règle
-    // `.recherche { … }` avant de la sonder.
-    const regleRecherche = feuille.match(/\.recherche\s*\{[^}]*\}/);
+    // `.search { … }` avant de la sonder.
+    const regleRecherche = feuille.match(/\.search\s*\{[^}]*\}/);
     expect(regleRecherche).not.toBeNull();
     expect(regleRecherche![0]).toContain('position: sticky');
   });
@@ -716,7 +719,7 @@ describe('catalogue : la liste ne se rend pas en entier', () => {
     // Le fenêtrage ne doit pas rendre un produit INTROUVABLE : la recherche
     // filtre d'abord, la fenêtre s'applique ensuite.
     const el = await monterCatalogue({ large: false, produits: TROIS_CENTS });
-    const champ = el.shadowRoot!.querySelector('input.recherche') as HTMLInputElement;
+    const champ = el.shadowRoot!.querySelector('input.search') as HTMLInputElement;
     champ.value = 'Produit 287';
     champ.dispatchEvent(new Event('input'));
     await el.updateComplete;
@@ -743,7 +746,7 @@ describe('catalogue : la liste ne se rend pas en entier', () => {
     await el.updateComplete;
     expect(el.shadowRoot!.querySelectorAll('.ligne').length).toBeGreaterThan(50);
 
-    saisir(el, 'input.recherche', 'Produit 1');
+    saisir(el, 'input.search', 'Produit 1');
     await el.updateComplete;
     // La recherche « Produit 1 » trouve CENT ONZE produits sur les trois cents
     // (1, 10-19, 100-199, 120-199 compris) — soit largement PLUS que la

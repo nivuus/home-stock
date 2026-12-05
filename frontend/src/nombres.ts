@@ -1,34 +1,113 @@
-/** Lecture des nombres saisis à la main, et leur affichage en français. */
+/** Numbers typed by hand and numbers shown, both in the person's locale
+ *  (`hass.locale.language`): « 1,5 » in French, « 1.5 » in English. Never
+ *  one language's habits for everyone.
+ *
+ *  Built on `Intl.NumberFormat` (`formatToParts` gives the locale's decimal
+ *  and group marks and its digits). `@internationalized/number`'s
+ *  `NumberParser` was tried and declined: it reads « 0x10 » as 16, « 1,5 »
+ *  in English as 15 and « 1.5 » in French as nothing, the exact silent
+ *  misreadings this module exists to refuse. */
 
-export type ResultatNombre = { ok: true; valeur: number | null } | { ok: false };
+export type ParsedNumber = { ok: true; value: number | null } | { ok: false };
 
-/** Un champ numérique saisi à la main peut être vide (effacé exprès →
- *  `null`), un nombre valide, ou du texte qui n'en est pas — jamais un
- *  `NaN` silencieux : `Number('1,5')` vaut `NaN`, `NaN !== ancienneValeur`
- *  est toujours vrai, et `JSON.stringify(NaN)` vaut `'null'`. Un incident
- *  réel a montré qu'une simple virgule décimale suffisait ainsi à effacer
- *  un seuil de réapprovisionnement en silence tout en laissant croire à un
- *  enregistrement réussi. Accepte donc la virgule comme le point ; refuse
- *  explicitement (`{ok:false}`) tout le reste plutôt que de deviner un
- *  nombre dans du texte (« 7 jours » n'est pas 7). */
-export function analyserNombre(saisie: string): ResultatNombre {
-  const texte = saisie.trim();
-  if (texte === '') return { ok: true, valeur: null };
-  const nombre = Number(texte.replace(',', '.'));
-  if (!Number.isFinite(nombre)) return { ok: false };
-  return { ok: true, valeur: nombre };
+const formatters = new Map<string, Intl.NumberFormat>();
+
+function numberFormat(locale: string | undefined, options: Intl.NumberFormatOptions): Intl.NumberFormat {
+  const key = `${locale ?? ''}|${JSON.stringify(options)}`;
+  let format = formatters.get(key);
+  if (!format) {
+    format = new Intl.NumberFormat(locale, options);
+    formatters.set(key, format);
+  }
+  return format;
 }
 
-/** Un nombre tel qu'on l'écrit en français, sans zéro décimal inutile. */
-export function formaterNombre(valeur: number): string {
-  return (Math.round(valeur * 100) / 100).toString().replace('.', ',');
+/** A number as the locale writes it, at most two decimals, no useless
+ *  trailing zero. `useGrouping: false` for a value an input shows and reads
+ *  back. `locale` undefined: the runtime's own, never a fixed one. */
+export function formatNumber(value: number, locale: string | undefined,
+                             options: Intl.NumberFormatOptions = {}): string {
+  return numberFormat(locale, { maximumFractionDigits: 2, ...options }).format(value);
 }
 
-/** A number written the way the person's locale writes it (« 0,5 » in French,
- *  « 0.5 » in English), at most two decimals. `formaterNombre` above is
- *  French only; screens that know the Home Assistant locale use this one. */
-export function formatLocalNumber(value: number, locale: string): string {
-  return new Intl.NumberFormat(locale, { maximumFractionDigits: 2 }).format(value);
+/** A number as an input field shows it: the locale's decimal mark, no
+ *  grouping, every decimal the value has, so `parseNumber` reads back the
+ *  exact value when the field is left untouched. */
+export function formatNumberForInput(value: number, locale: string | undefined): string {
+  return formatNumber(value, locale, { useGrouping: false, maximumFractionDigits: 20 });
+}
+
+/** Every kind of space a locale groups digits with (fr: U+202F, others
+ *  U+00A0 or U+0020) reads as one. */
+const SPACES = /[\s\u00a0\u2007\u2009\u202f]/g;
+
+type Marks = { decimal: string; group: string; digits: Map<string, string> };
+
+const marksByLocale = new Map<string, Marks>();
+
+/** The locale's decimal and group marks, and its digits (Arabic-Indic,
+ *  Devanagari… mapped to ASCII). Read from a number with five integer digits
+ *  and a decimal, so every locale shows both marks. */
+function marksOf(locale: string | undefined): Marks {
+  const key = locale ?? '';
+  let marks = marksByLocale.get(key);
+  if (!marks) {
+    const format = numberFormat(locale, { useGrouping: true, minimumFractionDigits: 1 });
+    const parts = format.formatToParts(12345.6);
+    const digits = new Map<string, string>();
+    for (let d = 0; d <= 9; d += 1) digits.set(numberFormat(locale, {}).format(d), String(d));
+    marks = {
+      decimal: parts.find((p) => p.type === 'decimal')?.value ?? '.',
+      group: (parts.find((p) => p.type === 'group')?.value ?? ',').replace(SPACES, ' '),
+      digits,
+    };
+    marksByLocale.set(key, marks);
+  }
+  return marks;
+}
+
+/** True when `integer` is grouped the way people group: threes after the
+ *  first group, or exactly as the locale itself writes that number (en-IN's
+ *  « 1,00,000 »). */
+function wellGrouped(integer: string, group: string, locale: string | undefined): boolean {
+  if (!integer.includes(group)) return true;
+  const plain = integer.split(group).join('');
+  const threes = integer.split(group).every((g, i) => (i === 0 ? /^\d{1,3}$/ : /^\d{3}$/).test(g));
+  const asWritten = numberFormat(locale, { useGrouping: true, numberingSystem: 'latn' })
+    .format(Number(plain)).replace(SPACES, ' ');
+  return threes || asWritten === integer;
+}
+
+/** A numeric field typed by hand can be empty (erased on purpose → `null`),
+ *  a number, or text that is not one, refused (`{ok:false}`), never a silent
+ *  `NaN` or a guess. A real incident: a decimal comma was enough to erase a
+ *  restocking threshold while the save looked successful.
+ *
+ *  Accepted: the locale's decimal mark; « . » as a decimal too wherever it
+ *  is not the group mark (a French keypad offers it); group marks only where
+ *  they make a well-formed group, so « 1,5 » in English or « 1.5 » in
+ *  German is refused rather than read as 15; the locale's own digits.
+ *  Refused: two decimal marks, letters (« 7 jours »), `0x10`, `1e3`. */
+export function parseNumber(input: string, locale: string | undefined): ParsedNumber {
+  const trimmed = input.trim();
+  if (trimmed === '') return { ok: true, value: null };
+  const { decimal, group, digits } = marksOf(locale);
+  let text = '';
+  // Bidi marks (RTL locales wrap signs in them) carry no value.
+  for (const char of trimmed.replace(SPACES, ' ').replace(/[\u200e\u200f\u061c]/g, '')) {
+    text += digits.get(char) ?? char;
+  }
+  text = text.replace(/^[\u2212]/, '-');
+  const sign = text.startsWith('-') ? '-' : '';
+  const body = sign ? text.slice(1) : text;
+  const decimals = [decimal, ...(group !== '.' && decimal !== '.' ? ['.'] : [])];
+  const at = Math.max(...decimals.map((mark) => body.lastIndexOf(mark)));
+  const integer = at >= 0 ? body.slice(0, at) : body;
+  const fraction = at >= 0 ? body.slice(at + 1) : '';
+  if (!wellGrouped(integer, group, locale)) return { ok: false };
+  const normalized = `${sign}${integer.split(group).join('')}${at >= 0 ? `.${fraction}` : ''}`;
+  if (!/^-?(\d+(\.\d*)?|\.\d+)$/.test(normalized)) return { ok: false };
+  return { ok: true, value: Number(normalized) };
 }
 
 /** Les fractions qu'on écrit vraiment en cuisine, et rien d'autre.
@@ -50,16 +129,16 @@ const TOLERANCE = 0.005;
  *  Grocy affichait « ½ » et le stockait tel quel. Ici `amount` vaut `0.5` en
  *  base et c'est le RENDU qui écrit la fraction : un seul nombre stocké,
  *  plusieurs façons de le lire. */
-export function formaterFraction(valeur: number): string {
-  const entier = Math.floor(valeur);
-  const reste = valeur - entier;
-  if (reste < TOLERANCE) return String(entier);
+export function formaterFraction(value: number, locale: string | undefined): string {
+  const entier = Math.floor(value);
+  const reste = value - entier;
+  if (reste < TOLERANCE) return formatNumber(entier, locale);
   for (const [fraction, glyphe] of FRACTIONS) {
     if (Math.abs(reste - fraction) < TOLERANCE) {
-      return entier === 0 ? glyphe : `${entier} ${glyphe}`;
+      return entier === 0 ? glyphe : `${formatNumber(entier, locale)} ${glyphe}`;
     }
   }
-  return formaterNombre(valeur);
+  return formatNumber(value, locale);
 }
 
 /** Le pluriel français d'une mesure ou d'un conditionnement, à partir de deux.
@@ -88,10 +167,11 @@ export function formaterQuantiteRecette(
   unite: 'g' | 'ml' | 'piece',
   mesure: string | null,
   conditionnement: string | null,
+  locale: string | undefined,
 ): string {
   if (quantite === null) return '';
   const nom = conditionnement ?? mesure;
-  if (nom) return `${formaterNombre(quantite)} ${pluriel(nom, quantite)}`;
-  if (unite === 'piece') return formaterFraction(quantite);
-  return `${formaterNombre(quantite)} ${UNITE_LISIBLE[unite]}`.trim();
+  if (nom) return `${formatNumber(quantite, locale)} ${pluriel(nom, quantite)}`;
+  if (unite === 'piece') return formaterFraction(quantite, locale);
+  return `${formatNumber(quantite, locale)} ${UNITE_LISIBLE[unite]}`.trim();
 }

@@ -187,7 +187,7 @@ describe('<home-stock-journal> : corriger une ligne (lot 4)', () => {
   function monterAvec(entrees: unknown[], apercu: unknown = APERCU) {
     const element = document.createElement('home-stock-journal') as any;
     (element as unknown as { money: unknown }).money = { locale: 'fr', currency: 'EUR' };
-    const file = { ajouter: vi.fn().mockReturnValue({ cle: 'k', sort: Promise.resolve('envoyee') }),
+    const file = { add: vi.fn().mockReturnValue({ cle: 'k', sort: Promise.resolve('envoyee') }),
                    rejouer: vi.fn().mockResolvedValue(undefined) };
     element.connexion = { appeler: vi.fn(async (type: string) => {
       if (type === 'home_stock/journal/day') return jourAvec(entrees);
@@ -230,7 +230,7 @@ describe('<home-stock-journal> : corriger une ligne (lot 4)', () => {
     expect(texte).toContain('Annule 200 g de Pâtes');
     expect(texte).toContain('310 kcal');
     expect(texte).toContain('0,42\u00a0€');
-    expect(texte).toContain('2026-08-14');
+    expect(texte).toContain('14 août 2026');
   });
 
   it('demande deux appuis pour corriger', async () => {
@@ -241,10 +241,10 @@ describe('<home-stock-journal> : corriger une ligne (lot 4)', () => {
 
     (element.shadowRoot.querySelector('.corriger') as HTMLButtonElement).click();
     await stabiliser(element);
-    expect(file.ajouter).not.toHaveBeenCalled();
+    expect(file.add).not.toHaveBeenCalled();
 
     (element.shadowRoot.querySelector('.confirmer-correction') as HTMLButtonElement).click();
-    expect(file.ajouter).toHaveBeenCalledWith('home_stock/movement/correct',
+    expect(file.add).toHaveBeenCalledWith('home_stock/movement/correct',
       { movement_id: 1 });
   });
 
@@ -313,7 +313,7 @@ describe('<home-stock-journal> : corriger une ligne (lot 4)', () => {
     await stabiliser(element);
     (element.shadowRoot.querySelector('.confirmer-correction') as HTMLButtonElement).click();
 
-    expect(file.ajouter).toHaveBeenCalledWith('home_stock/meal/correct', { meal_id: 42 });
+    expect(file.add).toHaveBeenCalledWith('home_stock/meal/correct', { meal_id: 42 });
   });
 });
 
@@ -422,14 +422,14 @@ describe('<home-stock-journal> : la vue dense (lot 6)', () => {
     await stabiliserJournal(element);
     expect(barres(element).length).toBe(12);
     expect(detailDuJour(element)).not.toBeNull();
-    expect(element.shadowRoot.querySelector('.deux-colonnes')).not.toBeNull();
+    expect(element.shadowRoot.querySelector('.two-columns')).not.toBeNull();
   });
 
   it('en étroit, les deux vues restent empilées, jamais côte à côte', async () => {
     const { element } = monterJournal({ large: false });
     await stabiliserJournal(element);
     expect(detailDuJour(element)).not.toBeNull();
-    expect(element.shadowRoot.querySelector('.deux-colonnes')).toBeNull();
+    expect(element.shadowRoot.querySelector('.two-columns')).toBeNull();
   });
 
   it('cliquer une barre en large change le détail sans faire disparaître la série', async () => {
@@ -470,7 +470,7 @@ describe('<home-stock-journal> : la vue dense (lot 6)', () => {
     // Chercher une ligne, lire sa contrepartie, confirmer : personne ne fait
     // ça debout. Une correction est une CONTREPASSATION, pas une annulation —
     // le journal garde les deux, et l'écran le dit dans les deux mises en page.
-    const file = { ajouter: vi.fn().mockReturnValue({ cle: 'k', sort: Promise.resolve('envoyee') }),
+    const file = { add: vi.fn().mockReturnValue({ cle: 'k', sort: Promise.resolve('envoyee') }),
                    rejouer: vi.fn().mockResolvedValue(undefined) };
     const element = document.createElement('home-stock-journal') as any;
     (element as unknown as { money: unknown }).money = { locale: 'fr', currency: 'EUR' };
@@ -498,11 +498,26 @@ describe('<home-stock-journal> : la vue dense (lot 6)', () => {
     await stabiliserJournal(element);
     (element.shadowRoot.querySelector('.corriger') as HTMLButtonElement).click();
     await stabiliserJournal(element);
-    expect(file.ajouter).not.toHaveBeenCalled();      // un seul appui n'écrit rien
+    expect(file.add).not.toHaveBeenCalled();      // un seul appui n'écrit rien
 
     (element.shadowRoot.querySelector('.confirmer-correction') as HTMLButtonElement).click();
-    expect(file.ajouter).toHaveBeenCalledWith('home_stock/movement/correct',
+    expect(file.add).toHaveBeenCalledWith('home_stock/movement/correct',
       { movement_id: 1 });
     expect(barres(element).length).toBe(12);          // la série n'a pas bougé
+  });
+});
+
+describe('<home-stock-journal> : the bars on a phone', () => {
+  it('stretches the fill to the row instead of a percentage of an auto height', async () => {
+    // Under 700 px each bar is a full-width row whose height is a min-height
+    // only: `height: 100%` on the fill resolved to 0 px in Chrome, so every
+    // bar was invisible on a phone. jsdom does no layout: the rule itself is
+    // checked, the narrow one being the last `.barre-remplissage` rule.
+    const { feuilleDeLaBalise } = await import('./aides-style');
+    const sheet = feuilleDeLaBalise('home-stock-journal').replace(/\/\*[\s\S]*?\*\//g, '');
+    const media = sheet.slice(sheet.indexOf('@media (max-width: 700px)'));
+    const rule = /\.barre-remplissage\s*\{([^}]*)\}/.exec(media)?.[1] ?? '';
+    expect(rule).toContain('align-self: stretch');
+    expect(rule).not.toContain('height: 100%');
   });
 });

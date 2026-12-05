@@ -19,10 +19,21 @@
  *  `label`; the first control takes the focus on open; Tab and Shift+Tab
  *  cycle inside (no `inert` on Chrome 100, so the trap is ours); Escape and
  *  a tap on the scrim emit `sheet-close`. The owner decides what closing
- *  means and where the focus goes back. */
+ *  means and where the focus goes back.
+ *
+ *  History: on connect the sheet asks the panel for an entry of its own
+ *  (`hs-overlay-open`, answered with `Navigator.pushOverlay`), so the
+ *  system back closes it (`sheet-close` again) instead of leaving the
+ *  screen. Whatever unmounts it (Escape, the scrim, a write, a navigation)
+ *  gives that entry back on disconnect. With no panel above (a test, the
+ *  render checker), nobody answers and the sheet works as before. */
 import { LitElement, html, css } from 'lit';
 import { customElement, property, query } from 'lit/decorators.js';
 import { tokens } from './tokens';
+import type { OverlayHandle } from '../navigation';
+
+/** `hs-overlay-open`'s detail: the panel sets `handle`, the sheet keeps it. */
+export type OverlayRequest = { dismiss: () => void; handle?: OverlayHandle };
 
 const FOCUSABLE = 'button:not([disabled]), input:not([disabled]), select:not([disabled]),'
   + ' textarea:not([disabled]), a[href], [tabindex]:not([tabindex="-1"])';
@@ -41,8 +52,19 @@ export class HsSheet extends LitElement {
 
   @query('slot') private slotElement!: HTMLSlotElement;
 
+  /** The sheet's history entry, while it has one. */
+  private overlay?: OverlayHandle;
+
   connectedCallback(): void {
     super.connectedCallback();
+    const request: OverlayRequest = {
+      // The system back already took the entry: only the sheet is left.
+      dismiss: () => { this.overlay = undefined; this.close(); },
+    };
+    this.dispatchEvent(new CustomEvent<OverlayRequest>('hs-overlay-open', {
+      detail: request, bubbles: true, composed: true,
+    }));
+    this.overlay = request.handle;
     // On the document, not on the sheet: a control that disappears (the
     // first tap of a two-tap gesture replaced by its confirmation) leaves
     // the focus on <body>, and the next Tab must still come back inside.
@@ -52,6 +74,8 @@ export class HsSheet extends LitElement {
   disconnectedCallback(): void {
     super.disconnectedCallback();
     document.removeEventListener('keydown', this.onKeydown);
+    this.overlay?.close();
+    this.overlay = undefined;
   }
 
   protected firstUpdated(): void {

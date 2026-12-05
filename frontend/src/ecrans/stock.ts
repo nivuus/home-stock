@@ -19,9 +19,8 @@
  *  eaten), to the row now at its place, never to the search field while a
  *  row remains (focusing a text field opens the tablet's keyboard).
  *
- *  Tapping a line to put away opens the list of locations inline; choosing
- *  one sends `session/store_line` with `remember_location`, so the next
- *  trip stocks that product there. */
+ *  The put-away card (its lines stored or dismissed, through the queue) is
+ *  `stock-a-ranger.ts`, a controller rendered in this shadow root. */
 import { LitElement, html, css, nothing, type TemplateResult } from 'lit';
 import { customElement, property, state } from 'lit/decorators.js';
 import type { Connexion } from '../connexion';
@@ -30,6 +29,7 @@ import { tokens } from '../shell/ui/tokens';
 import '../shell/ui/hs-card';
 import '../shell/ui/hs-icon';
 import './feuille-lot';
+import { PutAwayCard } from './stock-a-ranger';
 import {
   filterByName, formatQuantity, groupesStock, indexByName, pastilleDate,
   type LigneARanger, type Lot, type NameIndex, type StockGroups, type StockLocation,
@@ -38,8 +38,6 @@ import {
 type ViewSettings = { expiration_alert_days: number; today: string };
 
 const LOAD_ERROR = 'Impossible de lire le stock. Vérifiez la connexion.';
-const STORE_ERROR = 'Cet article n’a pas pu être rangé.';
-const TO_STORE_TITLE = 'À ranger';
 const SOON_TITLE = 'À consommer vite';
 
 @customElement('home-stock-stock')
@@ -57,12 +55,14 @@ export class StockScreen extends LitElement {
   @state() private query = '';
   @state() private error: string | null = null;
   @state() private loaded = false;
-  /** The line to put away whose location choice is open, if any. */
-  @state() private openLine: number | null = null;
-  /** Lines being sent: a second tap is ignored until the outcome is known. */
-  @state() private sending: ReadonlySet<number> = new Set();
   /** The batch whose sheet is open, by id. */
   @state() private openBatch: number | null = null;
+
+  private readonly putAway = new PutAwayCard(this, {
+    locations: () => this.locations,
+    reload: () => { void this.load(); },
+    report: (message) => { this.error = message; },
+  });
 
   private unsubscribe?: () => void;
   private pushes = 0;
@@ -126,6 +126,7 @@ export class StockScreen extends LitElement {
       this.locations = locations?.locations ?? [];
       this.toStore = indexByName(toStore?.lines ?? []);
       this.settings = settings;
+      this.putAway.disarm();
       this.error = null;
       if (this.openBatch !== null && !this.findBatch(this.openBatch)) void this.closeSheet(false);
     } catch {
@@ -151,10 +152,6 @@ export class StockScreen extends LitElement {
       settings, query: this.query, groups,
     };
     return groups;
-  }
-
-  private notifyQueue(): void {
-    this.dispatchEvent(new CustomEvent('file-changee', { bubbles: true, composed: true }));
   }
 
   private findBatch(id: number): Lot | undefined {
@@ -191,39 +188,6 @@ export class StockScreen extends LitElement {
     target?.focus();
   }
 
-  private toggle(line: LigneARanger): void {
-    this.openLine = this.openLine === line.id ? null : line.id;
-  }
-
-  /** No date from the panel: `estimate_best_before` lets the server date
-   *  the batch by the rule « Terminer » uses (today plus the product's shelf
-   *  life, marked estimated, so it shows « ~ » and teaches no shelf life;
-   *  no shelf life, no date). The key is stable per line, so a replay is the
-   *  same action (the server also keys the batch `shopping_line:{id}`). */
-  private store(line: LigneARanger, location: StockLocation): void {
-    if (!this.file || this.sending.has(line.id)) return;
-    const payload: Record<string, unknown> = {
-      line_id: line.id, location_id: location.id, estimate_best_before: true,
-      remember_location: true, idempotency_key: `stock-store-line:${line.id}`,
-    };
-
-    this.sending = new Set(this.sending).add(line.id);
-    const tracked = this.file.ajouter('home_stock/session/store_line', payload); // policy: allow-fr
-    this.notifyQueue();
-    void this.file.rejouer().then(() => this.notifyQueue()); // policy: allow-fr
-    void tracked.sort.then((outcome) => {
-      const rest = new Set(this.sending);
-      rest.delete(line.id);
-      this.sending = rest;
-      if (outcome === 'envoyee') {
-        this.openLine = null;
-        void this.load();
-      } else if (outcome === 'refusee') {
-        this.error = STORE_ERROR;
-      }
-    });
-  }
-
   private renderBatch(lot: Lot, withLocation: boolean): TemplateResult {
     const settings = this.settings!;
     const pill = pastilleDate(lot, settings.today, this.locale, settings.expiration_alert_days);
@@ -239,32 +203,6 @@ export class StockScreen extends LitElement {
       </button>`;
   }
 
-  private renderToStore(lines: LigneARanger[]): TemplateResult | typeof nothing {
-    if (lines.length === 0) return nothing;
-    return html`
-      <hs-card class="card card-to-store">
-        <h2 class="card-title">${TO_STORE_TITLE}</h2>
-        ${lines.map((line) => {
-          const open = this.openLine === line.id;
-          const busy = this.sending.has(line.id);
-          return html`
-            <button class="row" data-line=${line.id} aria-expanded=${open ? 'true' : 'false'}
-              ?disabled=${busy} @click=${() => this.toggle(line)}>
-              <span class="text">
-                <span class="name">${line.product_name}</span>
-                <span class="detail">${formatQuantity(line.quantity, line.base_unit, this.locale)}</span>
-              </span>
-              <span class="pill neutre">${busy ? '…' : 'Ranger'}</span>
-            </button>
-            ${open ? html`
-              <div class="location-choice" role="group" aria-label="Emplacement">
-                ${this.locations.map((l) => html`
-                  <button ?disabled=${busy} @click=${() => this.store(line, l)}>${l.name}</button>`)}
-              </div>` : nothing}`;
-        })}
-      </hs-card>`;
-  }
-
   render() {
     const search = html`
       <input class="search" type="search" placeholder="Chercher dans le stock"
@@ -278,7 +216,7 @@ export class StockScreen extends LitElement {
       && groups.parEmplacement.length === 0;
     return html`
       ${search}${error}
-      ${this.renderToStore(groups.aRanger)}
+      ${this.putAway.render(groups.aRanger)}
       ${groups.vite.length > 0 ? html`
         <hs-card class="card card-soon">
           <h2 class="card-title">${SOON_TITLE}</h2>
@@ -304,7 +242,7 @@ export class StockScreen extends LitElement {
       </home-stock-feuille-lot>`;
   }
 
-  static styles = [tokens, css`
+  static styles = [tokens, PutAwayCard.styles, css`
     :host {
       display: block; box-sizing: border-box;
       max-width: 600px; margin: 0 auto;
@@ -362,18 +300,6 @@ export class StockScreen extends LitElement {
       background: var(--hs-surface); color: var(--hs-text);
       border: 1px dashed var(--hs-text-2);
     }
-    .location-choice {
-      display: flex; flex-wrap: wrap; gap: var(--hs-space-2);
-      padding: 0 var(--hs-space-4) var(--hs-space-3);
-    }
-    .location-choice button {
-      min-height: var(--hs-touch); min-width: var(--hs-touch);
-      padding: 0 var(--hs-space-4); border-radius: var(--hs-radius-s);
-      border: 1px solid var(--hs-divider);
-      background: var(--hs-surface-2); color: var(--hs-text);
-      font-family: var(--hs-font); font-size: 1rem; cursor: pointer;
-    }
-    .location-choice button:disabled { opacity: 0.5; }
     .error {
       color: var(--hs-text); border-inline-start: 3px solid var(--hs-danger);
       padding-inline-start: var(--hs-space-2); margin: 0 0 var(--hs-space-3);

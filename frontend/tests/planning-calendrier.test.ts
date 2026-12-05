@@ -18,7 +18,7 @@ function hassAvec(surcharge: Record<string, unknown> = {}) {
 function monter(hass?: unknown) {
   const element = document.createElement('home-stock-planning') as any;
   element.connexion = { appeler: vi.fn(async () => ({ meals: [] })) };
-  element.file = { ajouter: vi.fn(), rejouer: vi.fn(async () => {}) };
+  element.file = { add: vi.fn(), rejouer: vi.fn(async () => {}) };
   if (hass !== undefined) element.hass = hass;
   document.body.append(element);
   return element;
