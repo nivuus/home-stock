@@ -152,12 +152,13 @@ describe('<home-stock-piles>', () => {
 
     const motif = element.shadowRoot.querySelector('.motif');
     expect(motif).not.toBeNull();
-    const section = element.shadowRoot.querySelector('.section');
-    const rang = (n: Element) => Array.from(section.children).indexOf(n);
     const capteurs = element.shadowRoot.querySelectorAll('.capteur');
-    // Après le capteur visé, et AVANT le suivant.
-    expect(rang(motif)).toBeGreaterThan(rang(capteurs[1]));
-    expect(rang(motif)).toBeLessThan(rang(capteurs[2]));
+    // After the targeted sensor and BEFORE the next one, in document order
+    // (each sensor now sits in its own card).
+    const suit = (a: Node, b: Node) =>
+      Boolean(a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING);
+    expect(suit(capteurs[1], motif)).toBe(true);
+    expect(suit(motif, capteurs[2])).toBe(true);
   });
 
   it('referme le motif d’« Ignorer » sans rien écrire', async () => {

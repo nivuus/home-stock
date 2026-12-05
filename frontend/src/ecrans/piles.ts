@@ -19,6 +19,8 @@ import { customElement, property, state } from 'lit/decorators.js';
 import type { Connexion } from '../connexion';
 import type { FileAttente } from '../file-attente';
 import { tokens } from '../shell/ui/tokens';
+import { controlStyles } from '../shell/ui/control-styles';
+import '../shell/ui/hs-card';
 
 export type Pile = {
   id: number;
@@ -213,57 +215,60 @@ export class EcranPiles extends LitElement {
     await this.charger();
   }
 
-  static styles = [tokens, css`
-    :host { display: block; padding: 12px; color: var(--hs-text); box-sizing: border-box; }
+  static styles = [tokens, controlStyles, css`
+    :host {
+      display: block; max-width: 1200px; margin: 0 auto;
+      padding: var(--hs-space-3); color: var(--hs-text); box-sizing: border-box;
+    }
     * { box-sizing: border-box; max-width: 100%; }
-    /* Un entity_id est long et sans espace (sensor.browser_mod_606bfd06_
-       browser_battery) : sans coupure, il pousse la page au-delà des 412 px
-       de la dalle du téléphone, et le vérificateur de rendu le refuse — à
-       juste titre. Pas de backtick dans ce commentaire : il est DANS un
-       littéral de gabarit, et il le terminerait. */
+    /* An entity_id is long and has no space (sensor.browser_mod_606bfd06_
+       browser_battery): unbroken, it pushes the page past the phone's 412 px
+       and the render checker rightly refuses it. No backtick in this
+       comment: it sits INSIDE a template literal and would end it. */
     .libelle, .detail, .verbe, .lien { overflow-wrap: anywhere; }
-    h2 { font-size: 1rem; margin: 12px 0 8px; }
-    .pile, .capteur {
-      display: block; width: 100%; min-height: var(--hs-touch); text-align: left;
-      margin-bottom: 8px; padding: 10px 12px; border: none; border-radius: 8px;
-      background: var(--hs-surface-2); color: var(--hs-text);
+    h2 {
+      margin: var(--hs-space-4) var(--hs-space-2) var(--hs-space-2);
+      color: var(--hs-text-2); font-size: 0.875rem; font-weight: 500;
+    }
+    hs-card { margin-block-end: var(--hs-space-3); }
+    /* A list row of a card, as in HA's lists. */
+    .pile {
+      display: block; width: 100%; min-height: var(--hs-touch); text-align: start;
+      border: none; border-radius: 0; background: none; font-weight: 400;
       font-size: 0.95rem;
     }
-    .libelle { display: block; font-weight: 600; }
-    .detail { display: block; font-size: 0.85rem; }
-    .verbe { display: block; font-size: 0.85rem; }
-    button.action {
-      min-height: var(--hs-touch); width: 100%; border-radius: 8px; border: none;
-      margin-bottom: 8px; font-size: 0.95rem;
-      background: var(--hs-accent); color: var(--hs-on-accent);
-    }
-    button.ignorer { background: var(--hs-surface-2); color: var(--hs-text); }
-    .motif { width: 100%; min-height: var(--hs-touch); font-size: 1rem; box-sizing: border-box; }
-    .refus, .erreur { margin: 8px 0; font-size: 0.9rem; }
-    .evenement-passe { display: block; font-size: 0.85rem; margin-bottom: 4px; }
+    .pile:hover { background: var(--hs-surface-2); }
+    .capteur { margin-block-end: var(--hs-space-3); }
+    .libelle { display: block; font-weight: 500; }
+    .detail, .verbe { display: block; font-size: 0.875rem; color: var(--hs-text-2); }
+    .verbe { color: var(--hs-text); }
+    button.action { min-height: var(--hs-touch); width: 100%; margin-block-end: var(--hs-space-2); }
+    .motif { width: 100%; min-height: var(--hs-touch); margin-block: var(--hs-space-1) var(--hs-space-2); }
+    .refus, .erreur { margin-block: var(--hs-space-2); font-size: 0.9rem; }
+    .evenement-passe { display: block; font-size: 0.875rem; margin-block-end: var(--hs-space-1); }
 
-    /* --- la vue dense (lot 6), au-delà de 1000 px -------------------------
-       Les classes de libellé, de détail et de verbe sont des blocs en étroit ;
-       dans une cellule de tableau elles redeviennent du contenu de cellule,
-       sans quoi chaque colonne se casse en hauteur. Pas de backtick dans ce
-       commentaire : il est DANS un littéral de gabarit. */
+    /* --- the dense view, above 1000 px ------------------------------------
+       The label, detail and verb classes are blocks when narrow; in a table
+       cell they are cell content again, otherwise every column breaks in
+       height. No backtick in this comment: it is INSIDE a template literal. */
     .tableau { width: 100%; border-collapse: collapse; table-layout: fixed; }
     .tableau th, .tableau td {
-      text-align: left; padding: 4px 8px; border-bottom: 1px solid var(--hs-divider);
+      text-align: start; padding: var(--hs-space-1) var(--hs-space-3);
+      border-block-end: 1px solid var(--hs-divider);
       overflow-wrap: anywhere; font-size: 0.9rem;
     }
-    .tableau th { font-size: 0.85rem; color: var(--hs-text-2); font-weight: 600; }
+    .tableau tr:last-child td { border-block-end: none; }
+    .tableau th { font-size: 0.875rem; color: var(--hs-text-2); font-weight: 500; }
     .tableau .ligne { height: var(--hs-touch); }
-    /* Le bouton d'ouverture garde la classe de la carte étroite : c'est le
-       MÊME geste, et un seul sélecteur le désigne dans les deux mises en page
-       — y compris pour le vérificateur de rendu, qui n'a pas à connaître deux
-       noms pour une seule action. */
+    /* The open button keeps the narrow card's class: it is the SAME gesture,
+       and one selector names it in both layouts, for the render checker
+       too. */
     .tableau .ouvrir {
-      display: block; width: 100%; min-height: var(--hs-touch); text-align: left; border: none;
-      border-radius: 8px; padding: 8px; margin-bottom: 0; font-size: 0.95rem;
-      font-weight: 600;
-      background: var(--hs-surface-2); color: var(--hs-text);
+      display: block; width: 100%; min-height: var(--hs-touch); text-align: start;
+      padding: var(--hs-space-2); font-weight: 500;
+      border: none; background: none; color: var(--hs-text);
     }
+    .tableau .ouvrir:hover { background: var(--hs-surface-2); }
   `];
 
   /** Le second temps d'« Ignorer » : le motif, puis la confirmation.
@@ -275,14 +280,14 @@ export class EcranPiles extends LitElement {
    *  pas visible n'est pas un geste à deux appuis, c'est un bouton mort. */
   private rendreMotif() {
     return html`
-      <label class="detail" for="motif">Motif — pourquoi cette pile n’est pas suivie</label>
+      <label class="detail hs-field" for="motif">Motif — pourquoi cette pile n’est pas suivie</label>
       <input id="motif" class="motif" .value=${this.motif}
         @input=${(e: Event) => { this.motif = (e.target as HTMLInputElement).value; }}>
-      ${this.erreurMotif ? html`<p class="erreur">${this.erreurMotif}</p>` : nothing}
-      <button class="action confirmer-ignorer" @click=${() => this.confirmerIgnorer()}>
+      ${this.erreurMotif ? html`<p class="erreur hs-error">${this.erreurMotif}</p>` : nothing}
+      <button class="action confirmer-ignorer hs-primary" @click=${() => this.confirmerIgnorer()}>
         Confirmer et ignorer
       </button>
-      <button class="action ignorer annuler-ignorer" @click=${() => {
+      <button class="action ignorer annuler-ignorer hs-neutral" @click=${() => {
         this.ignoree = null; this.erreurMotif = null;
       }}>Annuler</button>
     `;
@@ -294,16 +299,18 @@ export class EcranPiles extends LitElement {
       <section class="section">
         <h2>${this.aDeclarer.length} pile(s) à déclarer</h2>
         ${this.aDeclarer.map((capteur) => html`
+          <hs-card class="a-declarer"><div class="hs-card-content">
           <div class="capteur">
             <span class="libelle">${capteur.device_name ?? capteur.entity_id}</span>
             <span class="detail">${capteur.entity_id}${capteur.model ? ` — ${capteur.model}` : ''}</span>
             <span class="detail">${capteur.state !== null ? `${capteur.state} %` : 'sans relevé'}</span>
           </div>
-          <button class="action suivre" @click=${() => this.suivre(capteur)}>Suivre</button>
-          <button class="action ignorer" @click=${() => {
+          <button class="action suivre hs-primary" @click=${() => this.suivre(capteur)}>Suivre</button>
+          <button class="action ignorer hs-neutral" @click=${() => {
             this.ignoree = capteur; this.erreurMotif = null;
           }}>Ignorer</button>
           ${this.ignoree?.entity_id === capteur.entity_id ? this.rendreMotif() : nothing}
+          </div></hs-card>
         `)}
       </section>
     `;
@@ -317,22 +324,26 @@ export class EcranPiles extends LitElement {
     return html`
       <section class="section">
         <h2>${pile.label}</h2>
+        <hs-card><div class="hs-card-content">
         <span class="detail">${pile.verb} — ${niveauLisible(pile)}</span>
         ${rechangeLisible(pile) ? html`<span class="detail">${rechangeLisible(pile)}</span>` : nothing}
         <span class="detail">Seuils : ${pile.low_percent} % / ${pile.keep_percent} %</span>
         ${pile.entity_id ? html`<span class="detail">${pile.entity_id}</span>` : nothing}
-        <button class="action evenement" @click=${() => this.surEvenement(pile)}>
+        <button class="action evenement hs-primary" @click=${() => this.surEvenement(pile)}>
           ${arme ? `Confirmer : je viens ${verbe}` : `Je viens ${verbe}`}
         </button>
-        ${this.refus ? html`<p class="refus">${this.refus}</p>` : nothing}
+        ${this.refus ? html`<p class="refus hs-error">${this.refus}</p>` : nothing}
+        </div></hs-card>
         <h2>Historique</h2>
+        <hs-card><div class="hs-card-content">
         ${this.evenements.length === 0
           ? html`<span class="detail">Aucun événement enregistré.</span>`
           : this.evenements.map((evenement) => html`
               <span class="evenement-passe">
                 ${jour(evenement.occurred_at)} — ${LIBELLE_EVENEMENT[evenement.kind] ?? evenement.kind}
               </span>`)}
-        <button class="action" @click=${() => { this.selection = null; this.refus = null; }}>
+        </div></hs-card>
+        <button class="action retour hs-neutral" @click=${() => { this.selection = null; this.refus = null; }}>
           Retour à la liste
         </button>
       </section>
@@ -348,6 +359,7 @@ export class EcranPiles extends LitElement {
       ${this.rendreADeclarer()}
       <section class="section">
         <h2>${this.piles.length} pile(s) suivie(s)</h2>
+        <hs-card>
         <table class="tableau">
           <thead>
             <tr><th>Pile</th><th>À faire</th><th>Niveau</th><th>Rechange</th></tr>
@@ -365,6 +377,7 @@ export class EcranPiles extends LitElement {
             `)}
           </tbody>
         </table>
+        </hs-card>
       </section>
     `;
   }
@@ -377,14 +390,16 @@ export class EcranPiles extends LitElement {
       ${this.rendreADeclarer()}
       <section class="section">
         <h2>${this.piles.length} pile(s) suivie(s)</h2>
+        <hs-card>
         ${this.piles.map((pile) => html`
-          <button class="pile" @click=${() => this.ouvrir(pile)}>
+          <button class="pile hs-row" @click=${() => this.ouvrir(pile)}>
             <span class="libelle">${pile.label}</span>
             <span class="verbe">${pile.verb}</span>
             <span class="detail">${niveauLisible(pile)}</span>
             ${rechangeLisible(pile) ? html`<span class="detail">${rechangeLisible(pile)}</span>` : nothing}
           </button>
         `)}
+        </hs-card>
       </section>
     `;
   }
