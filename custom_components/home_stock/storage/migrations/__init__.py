@@ -15,6 +15,7 @@ from . import (
     m009_article_active,
     m010_product_name_fold,
     m011_script_neutral_keys,
+    m012_batch_best_before_estimated,
 )
 
 MIGRATIONS = (
@@ -29,6 +30,7 @@ MIGRATIONS = (
     m009_article_active,
     m010_product_name_fold,
     m011_script_neutral_keys,
+    m012_batch_best_before_estimated,
 )
 CURRENT_VERSION = MIGRATIONS[-1].VERSION
 

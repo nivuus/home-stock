@@ -173,3 +173,51 @@ def test_the_warranted_stage(best_before, expected):
 def test_the_restated_stage_is_lowered_never_raised(announced, best_before, expected):
     assert restated_stage(announced, best_before, today=TODAY,
                           expiration_alert_days=DAYS) == expected
+
+
+def _estimated(db, batch_id) -> int:
+    return db.read().execute(
+        "SELECT best_before_estimated FROM batch WHERE id = ?",
+        (batch_id,)).fetchone()["best_before_estimated"]
+
+
+def _estimated_batch(manager, pasta):
+    return manager.add_stock(article_id=pasta["article_id"], quantity=500,
+                             location_id=pasta["location_id"],
+                             best_before="2026-12-10", best_before_estimated=True)
+
+
+def test_a_batch_is_stored_with_its_estimated_flag(manager, pasta):
+    estimated = _estimated_batch(manager, pasta)
+    confirmed = manager.add_stock(article_id=pasta["article_id"], quantity=500,
+                                  location_id=pasta["location_id"],
+                                  best_before="2026-12-10")
+    assert _estimated(manager.db, estimated) == 1
+    assert _estimated(manager.db, confirmed) == 0
+
+
+@pytest.mark.parametrize("new_date", ["2026-12-10", "2026-12-20", None])
+def test_any_call_to_set_best_before_confirms_the_date(manager, pasta, new_date):
+    batch = _estimated_batch(manager, pasta)
+    bystander = _estimated_batch(manager, pasta)
+    _set(manager, batch, new_date)
+    assert _estimated(manager.db, batch) == 0
+    assert _estimated(manager.db, bystander) == 1
+
+
+def test_recent_shelf_lives_ignores_estimated_batches(manager, pasta):
+    from custom_components.home_stock.storage import repositories as repo
+
+    def enter(entered, best_before, estimated):
+        manager.add_stock(
+            article_id=pasta["article_id"], quantity=1,
+            location_id=pasta["location_id"], occurred_at=entered,
+            best_before=best_before, best_before_estimated=estimated)
+
+    enter("2026-09-01T10:00:00+00:00", "2026-09-08", False)   # 7 days
+    enter("2026-09-02T10:00:00+00:00", "2026-09-09", False)   # 7 days
+    enter("2026-09-02T11:00:00+00:00", "2026-10-02", True)    # 30 days, a guess
+    product_id = manager.db.read().execute(
+        "SELECT product_id FROM article WHERE id = ?",
+        (pasta["article_id"],)).fetchone()["product_id"]
+    assert repo.recent_shelf_lives(manager.db.read(), product_id) == [7, 7]

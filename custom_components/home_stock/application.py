@@ -210,7 +210,8 @@ class StockManager:
                   idempotency_key: str | None = None,
                   record_price_observation: bool = True,
                   reason: str = REASON_PURCHASE,
-                  nutrition: Mapping[str, float | None] | None = None) -> int:
+                  nutrition: Mapping[str, float | None] | None = None,
+                  best_before_estimated: bool = False) -> int:
         """Create a batch and its entry movement. Returns the batch id.
 
         `record_price_observation` defaults to True for every existing
@@ -259,7 +260,8 @@ class StockManager:
                 location_id=location_id, moment=moment, best_before=best_before,
                 price_per_base_unit=price_per_base_unit, reason=reason,
                 nutrition=frozen, key=stored_key,
-                record_price_observation=record_price_observation)
+                record_price_observation=record_price_observation,
+                best_before_estimated=best_before_estimated)
 
     def _add_stock_within(self, conn, *, article_id: int, quantity: float,
                           location_id: int, moment: str,
@@ -269,7 +271,8 @@ class StockManager:
                           nutrition: Mapping[str, float | None] | None = None,
                           ref_type: str | None = None, ref_id: int | None = None,
                           key: str | None = None,
-                          record_price_observation: bool = True) -> int:
+                          record_price_observation: bool = True,
+                          best_before_estimated: bool = False) -> int:
         """`add_stock`'s body, on a connection the caller already owns.
 
         Extracted so `validate_meal` can write the cooked dish INSIDE its own
@@ -288,6 +291,7 @@ class StockManager:
             conn, article_id=article_id, location_id=location_id, quantity=quantity,
             entered_at=moment, best_before=best_before,
             price_per_base_unit=price_per_base_unit, nutrition=nutrition,
+            best_before_estimated=best_before_estimated,
         )
         # The entry movement is valued with the SAME cascade a later
         # consumption will read off this batch, so entering a dish and

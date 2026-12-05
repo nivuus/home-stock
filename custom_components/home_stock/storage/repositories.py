@@ -94,7 +94,8 @@ MACRO_RATE_SQL = ", ".join(
 # test forbids `SELECT b.*` across the component so this cannot come back.
 BATCH_COLUMNS_SQL = (
     "b.id, b.article_id, b.location_id, b.remaining, b.initial, b.best_before,"
-    " b.entered_at, b.opened_at, b.price_per_base_unit, b.session_id, b.closed_at"
+    " b.best_before_estimated, b.entered_at, b.opened_at, b.price_per_base_unit,"
+    " b.session_id, b.closed_at"
 )
 
 
@@ -371,7 +372,8 @@ def latest_price(conn, article_id: int) -> float | None:
 def insert_batch(conn, *, article_id: int, location_id: int, quantity: float,
                  entered_at: str, best_before: str | None = None,
                  price_per_base_unit: float | None = None,
-                 nutrition: Mapping[str, float | None] | None = None) -> int:
+                 nutrition: Mapping[str, float | None] | None = None,
+                 best_before_estimated: bool = False) -> int:
     """Open a batch. `nutrition` freezes this batch's own values (lot 3): a pan
     of lasagne knows its calories, and the next pan made from the same recipe
     with different tomatoes will know its own.
@@ -385,6 +387,7 @@ def insert_batch(conn, *, article_id: int, location_id: int, quantity: float,
         "article_id": article_id, "location_id": location_id,
         "remaining": quantity, "initial": quantity, "entered_at": entered_at,
         "best_before": best_before, "price_per_base_unit": price_per_base_unit,
+        "best_before_estimated": int(best_before_estimated),
     }
     if nutrition:
         values.update({
@@ -1010,13 +1013,15 @@ def recent_shelf_lives(conn, product_id: int, limit: int = 3) -> list[int]:
     """Days between entry and best-before on this product's latest batches.
 
     Feeds the default the panel offers as a one-tap button. Batches with no
-    best-before say nothing about shelf life and are left out.
+    best-before say nothing about shelf life and are left out, and so are
+    estimated ones: learning from a guess would only confirm it.
     """
     rows = conn.execute(
         """
         SELECT CAST(julianday(b.best_before) - julianday(date(b.entered_at)) AS INTEGER) AS days
         FROM batch b JOIN article a ON a.id = b.article_id
         WHERE a.product_id = ? AND b.best_before IS NOT NULL
+          AND b.best_before_estimated = 0
         ORDER BY b.entered_at DESC, b.id DESC LIMIT ?
         """,
         (product_id, limit),

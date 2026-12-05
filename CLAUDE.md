@@ -45,7 +45,7 @@ cd frontend && npx vitest run --maxWorkers=4   # never watch mode; bound the wor
 - `domain/` : règles pures sans HA (`stock`, `units`, `conversion`, `nutrition`, `pricing`,
   `matching`, `shoppinglist`, `foodday`, `goals`, `route`, `maintenance`…).
 - `storage/` : SQLite (`database.py` : un écrivain sérialisé + un lecteur WAL),
-  `repositories.py`, `migrations/m001…m011` (schéma, catalogue, lots, journal ; le journal
+  `repositories.py`, `migrations/m001…m012` (schéma, catalogue, lots, journal ; le journal
   `movement` est protégé par des triggers posés par m001). **Jamais de fonction Python
   enregistrée sur une connexion** (`create_function`) : le lecteur est partagé entre threads
   et un rappel Python depuis SQLite interbloque le GIL (gel complet de HA le 2026-10-22) ;
