@@ -1,4 +1,4 @@
-/** The « À ranger » card of the Stock tab: the lines a finished trip could
+/** The Stock tab's put-away card: the lines a finished trip could
  *  not place (their product has no default location).
  *
  *  Tapping a line opens the list of locations inline; choosing one sends

@@ -51,7 +51,7 @@ const PARTS_MAX = 24;
  *  « 4 pièces », « 500 g ». Ne convertit jamais en kg/l ici — contrairement
  *  aux libellés de `raccourcisQuantite`, c'est une quantité brute de lot,
  *  pas un choix parmi plusieurs. */
-function afficherReste(quantite: number, unite: UniteBase, locale: string | undefined): string {
+function formatRemaining(quantite: number, unite: UniteBase, locale: string | undefined): string {
   if (unite === 'piece') return `${formatNumber(quantite, locale)} pièce${quantite >= 2 ? 's' : ''}`;
   return `${formatNumber(quantite, locale)} ${unite}`;
 }
@@ -271,12 +271,13 @@ export class EcranConsommation extends LitElement {
     const raccourcis = raccourcisQuantite(this.lot.remaining, this.produit.base_unit,
                                           this.portion, this.portionSource, this.locale);
     const consigne = this.consigneAffichee();
+    const remaining = formatRemaining(this.lot.remaining, this.produit.base_unit, this.locale);
 
     return html`
       <section class="entete">
         <h2 class="nom">${this.produit.name}</h2>
         <p class="reste">
-          Reste ${afficherReste(this.lot.remaining, this.produit.base_unit, this.locale)} sur le lot visé
+          ${`Reste ${remaining} sur le lot visé`}
           ${this.lot.best_before ? html` — DLC ${formatCivilDate(this.lot.best_before, this.locale, 'short')}` : nothing}
         </p>
       </section>

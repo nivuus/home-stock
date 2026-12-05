@@ -18,7 +18,7 @@ export type Raccourci = { libelle: string; quantite: number };
  *  « Ma portion » et « 1 portion » — on doit voir d'où vient le chiffre. */
 export type SourcePortion = 'manual' | 'learned' | 'serving' | null;
 
-function afficher(quantite: number, unite: UniteBase, locale: string | undefined): string {
+function formatAmount(quantite: number, unite: UniteBase, locale: string | undefined): string {
   const n = (value: number): string => formatNumber(value, locale);
   if (unite === 'piece') return `${n(quantite)} pièce${quantite >= 2 ? 's' : ''}`;
   if (unite === 'g') return quantite >= 1000 ? `${n(quantite / 1000)} kg` : `${n(quantite)} g`;
@@ -34,15 +34,15 @@ export function raccourcisQuantite(restant: number, unite: UniteBase,
 
   const proposes: Raccourci[] = [];
   if (unite === 'piece') {
-    proposes.push({ libelle: afficher(1, unite, locale), quantite: 1 });
+    proposes.push({ libelle: formatAmount(1, unite, locale), quantite: 1 });
   } else if (portion !== null && portion > 0 && portion <= restant) {
     const titre = source === 'manual' ? 'Ma portion' : '1 portion';
-    proposes.push({ libelle: `${titre} (${afficher(portion, unite, locale)})`, quantite: portion });
+    proposes.push({ libelle: `${titre} (${formatAmount(portion, unite, locale)})`, quantite: portion });
   }
   if (unite !== 'piece') {
-    proposes.push({ libelle: `La moitié (${afficher(restant / 2, unite, locale)})`, quantite: restant / 2 });
+    proposes.push({ libelle: `La moitié (${formatAmount(restant / 2, unite, locale)})`, quantite: restant / 2 });
   }
-  proposes.push({ libelle: `Tout le reste (${afficher(restant, unite, locale)})`, quantite: restant });
+  proposes.push({ libelle: `Tout le reste (${formatAmount(restant, unite, locale)})`, quantite: restant });
 
   // Une portion qui vaut exactement la moitié, ou un lot qui n'a plus qu'une
   // pièce : deux boutons identiques valent moins que zéro.

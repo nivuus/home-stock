@@ -14,7 +14,7 @@
  *    dropped silently.
  *  - Any data refresh or other gesture disarms a pending removal: an armed
  *    « Retirer » found two aisles later must not stay a loaded trigger.
- *  - « n hors liste » is a toggle: pressed, only the lines off the list
+ *  - The off-list count is a toggle: pressed, only the lines off the list
  *    show (what invited itself into the cart, checked before the till); the
  *    total and the count stay the whole cart's. */
 import { LitElement, html, css, nothing, type PropertyValues, type TemplateResult } from 'lit';

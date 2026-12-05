@@ -218,9 +218,9 @@ export class EcranValidation extends LitElement {
   }
 
   /** The dish's cost in the household's currency, as the locale writes it. */
-  private rendreCout(valeur: unknown): string {
-    if (typeof valeur !== 'number' || !this.money) return '—';
-    return formatMoney(valeur, this.money);
+  private renderCost(value: unknown): string {
+    if (typeof value !== 'number' || !this.money) return '—';
+    return formatMoney(value, this.money);
   }
 
   private rendrePlat() {
@@ -236,7 +236,7 @@ export class EcranValidation extends LitElement {
                <dd class="plat-dlc">${plat.best_before
                  ? formatCivilDate(plat.best_before, this.money?.locale) : '—'}</dd></div>
           <div><dt>Coût</dt>
-               <dd class="plat-cout">${this.rendreCout(plat.cost)}</dd></div>
+               <dd class="plat-cout">${this.renderCost(plat.cost)}</dd></div>
           <div><dt>Par part</dt>
                <dd class="plat-kcal">${this.rendreValeur(plat.kcal, ' kcal')}</dd></div>
         </dl>
