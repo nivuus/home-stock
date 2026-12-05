@@ -8,9 +8,8 @@ import '../src/ecrans/stock';
 import { groupesStock } from '../src/stock-groupes';
 import type { Connexion } from '../src/connexion';
 import type { StockLocation, LigneARanger, Lot } from '../src/stock-groupes';
-import { tokens } from '../src/shell/ui/tokens';
-import { contraste, meilleureCouleurDeTexte, parseRgb } from '../src/shell/ui/on-color';
-import { feuilleDeLaBalise, regleDe, resolveVar, declarationValue, hostVariables } from './aides-style';
+import { contraste, parseRgb } from '../src/shell/ui/on-color';
+import { feuilleDeLaBalise, regleDe, resolveVar, declarationValue, THEMES, variablesSous } from './aides-style';
 
 const AUJOURDHUI = '2026-12-05';
 
@@ -350,36 +349,6 @@ describe('<home-stock-stock>', () => {
  *  pink error, a pale yellow warning) and under HA's dark theme. The colours
  *  are read from the pill rules and resolved through `tokens.ts`; the
  *  `--hs-computed-on-*` values are what `on-color.ts` would set. */
-const THEMES: Record<string, Record<string, string>> = {
-  'Graphite (orange accent)': {
-    '--secondary-background-color': 'rgb(245, 245, 245)',
-    '--card-background-color': 'rgb(255, 255, 255)',
-    '--primary-text-color': 'rgb(19, 21, 54)',
-    '--secondary-text-color': 'rgba(19, 21, 54, 0.96)',
-    '--primary-color': 'rgb(238, 147, 0)',
-    '--error-color': 'rgb(234, 114, 135)',
-    '--warning-color': 'rgb(255, 219, 117)',
-  },
-  'HA dark': {
-    '--secondary-background-color': '#282828',
-    '--card-background-color': '#1c1c1c',
-    '--primary-text-color': '#e1e1e1',
-    '--secondary-text-color': '#9b9b9b',
-    '--primary-color': '#009ac7',
-    '--error-color': '#db4437',
-    '--warning-color': '#ffa600',
-  },
-};
-
-function variablesSous(theme: Record<string, string>): Record<string, string> {
-  const variables = { ...hostVariables(tokens.cssText), ...theme };
-  for (const [fond, cible] of [['--hs-accent', '--hs-computed-on-accent'],
-                               ['--hs-warning', '--hs-computed-on-warning']]) {
-    variables[cible] = meilleureCouleurDeTexte(parseRgb(resolveVar(`var(${fond})`, variables))!);
-  }
-  return variables;
-}
-
 describe('pill contrast', () => {
   const feuille = feuilleDeLaBalise('home-stock-stock');
   for (const [nom, theme] of Object.entries(THEMES)) {

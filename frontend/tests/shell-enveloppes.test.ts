@@ -2,6 +2,10 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { pendingCountForTests, resetForTests } from '../src/shell/ui/ha-available';
 import '../src/shell/ui/hs-card';
 import '../src/shell/ui/hs-button';
+import '../src/shell/ui/hs-icon-button';
+import '../src/shell/ui/hs-spinner';
+import { ICON_PATHS } from '../src/shell/ui/icons';
+import { declarationValue, feuilleDeLaBalise, regleDe } from './aides-style';
 
 afterEach(() => {
   document.body.innerHTML = '';
@@ -91,9 +95,97 @@ describe('hs-button', () => {
     const el = await monter('hs-button');
     const styles = (el.constructor as typeof HTMLElement & { styles: { cssText: string }[] });
     const texte = styles.styles.map((s) => s.cssText).join('');
-    const regleDanger = /\.danger\s*\{[^}]*\}/.exec(texte)?.[0] ?? '';
+    const regleDanger = /\.hs-danger\s*\{[^}]*\}/.exec(texte)?.[0] ?? '';
     expect(regleDanger).toContain('border-color: var(--hs-danger)');
     expect(regleDanger).toContain('color: var(--hs-text)');
     expect(regleDanger).not.toContain('background: var(--hs-danger)');
+  });
+});
+
+// `ha-icon-button` and `ha-spinner` are loaded by the sidebar on a direct
+// open too, asynchronously (docs/claude/ha-components.md): the fallback shows
+// first, then the wrapper must switch on `whenDefined`. As above, every
+// fallback test runs BEFORE the `customElements.define` of its tag.
+describe('hs-icon-button', () => {
+  it('unsubscribes on unmount', async () => {
+    const before = pendingCountForTests();
+    const el = await monter('hs-icon-button', { icon: 'close', label: 'Fermer' });
+    el.remove();
+    expect(pendingCountForTests()).toBe(before);
+  });
+
+  it('falls back to a named native button with the tablet touch target', async () => {
+    const el = await monter('hs-icon-button', { icon: 'close', label: 'Fermer' });
+    const button = el.shadowRoot!.querySelector('button')!;
+    expect(button.getAttribute('aria-label')).toBe('Fermer');
+    expect(button.querySelector('hs-icon')!.getAttribute('name')).toBe('close');
+    expect(el.shadowRoot!.querySelector('ha-icon-button')).toBeNull();
+    const rule = regleDe(feuilleDeLaBalise('hs-icon-button'), '.icon-button');
+    expect(declarationValue(rule, 'min-height')).toBe('var(--hs-touch)');
+    expect(declarationValue(rule, 'min-width')).toBe('var(--hs-touch)');
+  });
+
+  it('lets one click through, and none when disabled', async () => {
+    const el = await monter('hs-icon-button', { icon: 'check', label: 'Valider' });
+    const onClick = vi.fn();
+    el.addEventListener('click', onClick);
+    el.shadowRoot!.querySelector('button')!.click();
+    expect(onClick).toHaveBeenCalledTimes(1);
+
+    const off = await monter('hs-icon-button', { icon: 'check', label: 'Valider', disabled: '' });
+    const offClick = vi.fn();
+    off.addEventListener('click', offClick);
+    off.shadowRoot!.querySelector('button')!.click();
+    expect(offClick).not.toHaveBeenCalled();
+  });
+
+  it('switches to ha-icon-button once Home Assistant defines it', async () => {
+    const el = await monter('hs-icon-button', { icon: 'close', label: 'Fermer' });
+    expect(el.shadowRoot!.querySelector('button')).not.toBeNull();
+    customElements.define('ha-icon-button', class extends HTMLElement {});
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    await (el as HTMLElement & { updateComplete: Promise<unknown> }).updateComplete;
+    const ha = el.shadowRoot!.querySelector('ha-icon-button') as unknown as
+      { path: string; label: string; disabled: boolean } | null;
+    expect(ha).not.toBeNull();
+    expect(ha!.path).toBe(ICON_PATHS.close);
+    expect(ha!.label).toBe('Fermer');
+    expect(ha!.disabled).toBe(false);
+    expect(el.shadowRoot!.querySelector('button')).toBeNull();
+    // HA sizes it from --ha-icon-button-size (48 px by default): the tablet
+    // needs 62.
+    const rule = regleDe(feuilleDeLaBalise('hs-icon-button'), 'ha-icon-button');
+    expect(declarationValue(rule, '--ha-icon-button-size')).toBe('var(--hs-touch)');
+  });
+});
+
+describe('hs-spinner', () => {
+  it('unsubscribes on unmount', async () => {
+    const before = pendingCountForTests();
+    const el = await monter('hs-spinner');
+    el.remove();
+    expect(pendingCountForTests()).toBe(before);
+  });
+
+  it('falls back to a CSS spinner, named on the host as a progress bar', async () => {
+    const el = await monter('hs-spinner', { label: 'Chargement…' });
+    expect(el.getAttribute('role')).toBe('progressbar');
+    expect(el.getAttribute('aria-label')).toBe('Chargement…');
+    expect(el.shadowRoot!.querySelector('.repli')).not.toBeNull();
+    expect(el.shadowRoot!.querySelector('ha-spinner')).toBeNull();
+  });
+
+  it('switches to ha-spinner once Home Assistant defines it, announced once', async () => {
+    const el = await monter('hs-spinner', { label: 'Chargement…' });
+    customElements.define('ha-spinner', class extends HTMLElement {});
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    await (el as HTMLElement & { updateComplete: Promise<unknown> }).updateComplete;
+    const ha = el.shadowRoot!.querySelector('ha-spinner');
+    expect(ha).not.toBeNull();
+    expect(ha!.getAttribute('size')).toBe('small');
+    // The host already carries the name: HA's own progress bar stays silent.
+    expect(ha!.getAttribute('aria-hidden')).toBe('true');
+    expect(el.getAttribute('role')).toBe('progressbar');
+    expect(el.shadowRoot!.querySelector('.repli')).toBeNull();
   });
 });

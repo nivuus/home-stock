@@ -16,6 +16,7 @@
 import { LitElement, html, css } from 'lit';
 import { customElement, property } from 'lit/decorators.js';
 import { tokens } from './tokens';
+import { controlStyles } from './control-styles';
 
 @customElement('hs-button')
 export class HsButton extends LitElement {
@@ -24,33 +25,15 @@ export class HsButton extends LitElement {
   /** Occupe toute la largeur disponible. */
   @property({ type: Boolean }) full = false;
 
-  static styles = [tokens, css`
+  /** The look is `controlStyles`, the sheet the screens' native buttons
+   *  share: one definition of a panel button, not two copies. */
+  static styles = [tokens, controlStyles, css`
     :host { display: inline-block; }
     :host([disabled]) { pointer-events: none; opacity: 0.5; }
-    button {
-      display: inline-flex; align-items: center; justify-content: center;
-      gap: var(--hs-space-2);
-      min-height: var(--hs-touch);
-      padding: 0 var(--hs-space-4);
-      border-radius: var(--hs-radius-s);
-      border: 1px solid transparent;
-      font-family: var(--hs-font);
-      font-size: 1rem;
-      cursor: pointer;
-    }
-    .full { width: 100%; }
-    .neutral { background: var(--hs-surface-2); color: var(--hs-text);
-               border-color: var(--hs-divider); }
-    .primary { background: var(--hs-accent); color: var(--hs-on-accent); }
-    /* Pas d'aplat : --error-color tombe pile à 4,29:1 des deux côtés (spec
-       § 6.1 ter), donc aucune couleur de texte ne passerait 4,5:1 dessus. Le
-       danger se dit par une bordure, le texte restant --hs-text. */
-    .danger  { background: var(--hs-surface); color: var(--hs-text);
-               border-color: var(--hs-danger); border-width: 2px; }
   `];
 
   render() {
-    const classes = `${this.variant}${this.full ? ' full' : ''}`;
+    const classes = `hs-${this.variant}${this.full ? ' hs-full' : ''}`;
     return html`<button class=${classes} ?disabled=${this.disabled}>
       <slot></slot>
     </button>`;

@@ -14,6 +14,9 @@
  *  ratent une fois sur deux.
  */
 
+import { tokens } from '../src/shell/ui/tokens';
+import { meilleureCouleurDeTexte, parseRgb } from '../src/shell/ui/on-color';
+
 /** La feuille d'un composant, concaténée. `static styles` est un tableau
  *  `[tokens, css\`…\`]` depuis la Task 6 : il n'y a pas de `.cssText` unique à
  *  lire. */
@@ -41,9 +44,27 @@ export function regleDe(feuille: string, selecteur: string): string {
   const sansCommentaires = feuille.replace(/\/\*[\s\S]*?\*\//g, '');
   for (const regle of sansCommentaires.match(/[^{}]+\{[^{}]*\}/g) ?? []) {
     const [tete, corps] = regle.split('{');
-    if (tete.split(',').some((s) => s.trim() === selecteur)) return corps;
+    if (splitSelectorList(tete).some((s) => s.trim() === selecteur)) return corps;
   }
   return '';
+}
+
+/** Splits a selector list at its top-level commas only: the commas inside
+ *  `:where(a, b)` or `:not(a, b)` belong to one selector. */
+function splitSelectorList(list: string): string[] {
+  const parts: string[] = [];
+  let depth = 0;
+  let start = 0;
+  for (let i = 0; i < list.length; i += 1) {
+    if (list[i] === '(') depth += 1;
+    else if (list[i] === ')') depth -= 1;
+    else if (list[i] === ',' && depth === 0) {
+      parts.push(list.slice(start, i));
+      start = i + 1;
+    }
+  }
+  parts.push(list.slice(start));
+  return parts;
 }
 
 /** The value of `property` in a rule body isolated by `regleDe`, or `''`
@@ -92,4 +113,40 @@ export function resolveVar(value: string, variables: Record<string, string>, dep
   if (name in variables) return resolveVar(variables[name], variables, depth + 1);
   if (comma < 0) return '';
   return resolveVar(text.slice(comma + 1, end), variables, depth + 1);
+}
+
+/** The themes a colour pair must survive: Graphite, the theme in service in
+ *  the house (an ORANGE primary, a pale pink error, a pale yellow warning),
+ *  and HA's dark theme. HA's light defaults are the fallbacks `tokens.ts`
+ *  already carries: an empty override reads them. */
+export const THEMES: Record<string, Record<string, string>> = {
+  'Graphite (orange accent)': {
+    '--secondary-background-color': 'rgb(245, 245, 245)',
+    '--card-background-color': 'rgb(255, 255, 255)',
+    '--primary-text-color': 'rgb(19, 21, 54)',
+    '--secondary-text-color': 'rgba(19, 21, 54, 0.96)',
+    '--primary-color': 'rgb(238, 147, 0)',
+    '--error-color': 'rgb(234, 114, 135)',
+    '--warning-color': 'rgb(255, 219, 117)',
+  },
+  'HA dark': {
+    '--secondary-background-color': '#282828',
+    '--card-background-color': '#1c1c1c',
+    '--primary-text-color': '#e1e1e1',
+    '--secondary-text-color': '#9b9b9b',
+    '--primary-color': '#009ac7',
+    '--error-color': '#db4437',
+    '--warning-color': '#ffa600',
+  },
+};
+
+/** Every `tokens.ts` variable under `theme`, with the `--hs-computed-on-*`
+ *  values `on-color.ts` would set at mount. */
+export function variablesSous(theme: Record<string, string>): Record<string, string> {
+  const variables = { ...hostVariables(tokens.cssText), ...theme };
+  for (const [fond, cible] of [['--hs-accent', '--hs-computed-on-accent'],
+                               ['--hs-warning', '--hs-computed-on-warning']]) {
+    variables[cible] = meilleureCouleurDeTexte(parseRgb(resolveVar(`var(${fond})`, variables))!);
+  }
+  return variables;
 }
