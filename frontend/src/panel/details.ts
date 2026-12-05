@@ -4,9 +4,12 @@
  *  same data from its parameter (`applyRouteParam`).
  *
  *  The events are listened to on the panel itself, not on each child:
- *  `recette-ouverte` comes from the list and the planner, `manger-produit`
- *  from the item sheet, the catalogue and the Stock tab's batch sheet, and
- *  `ticket-ouvert` from Courses. They all bubble and are composed. */
+ *  `recette-ouverte` comes from the recipe list (Plus → Recettes) and from
+ *  the planner, which also names the meal; `valider-repas` from the planner
+ *  and the recipe; `manger-produit` from the item sheet, the catalogue and
+ *  the Stock tab's batch sheet; `ticket-ouvert` and `aller-liste` from
+ *  Courses. The recipe and the validation are contextual screens: ← goes
+ *  back to whichever opened them. They all bubble and are composed. */
 import type { ReactiveController, ReactiveControllerHost } from 'lit';
 import type { Ecran } from '../shell/destinations';
 import type { Navigator } from '../shell/navigation';

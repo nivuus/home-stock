@@ -18,8 +18,10 @@ Index dans `CLAUDE.md`. Refonte de décembre 2026 (spec
   `location-changed` (convention du frontend HA), puis HA rend `route` au panneau.
 - `NavState` (dans `history.state`, survit au rechargement) : `parentPath`, `depth` (entrées
   poussées au-dessus de l'onglet), `parents` (écrans en dessous).
-- **Détails contextuels** (scanner, fiche, manger, ticket) : pas de parent fixe, celui qui
-  les ouvre devient leur parent (`parents`), ← y revient et l'onglet surligné reste le sien.
+- **Détails contextuels** (scanner, fiche, manger, ticket, recette, validation du repas) : pas
+  de parent fixe, celui qui les ouvre devient leur parent (`parents`), ← y revient et l'onglet
+  surligné reste le sien. Le `parent` de la table ne sert qu'à l'ouverture directe (planning →
+  recette → ← = planning ; recette → validation → ← = recette).
 - **Feuilles** (`hs-sheet`) : une entrée d'historique à elles, même URL, état de l'écran marqué
   `overlay` (`Navigator.pushOverlay`, demandé par l'événement `hs-overlay-open` que le panneau
   écoute). Le retour système ferme la feuille sans quitter l'écran ; toute fermeture (Échap, voile,

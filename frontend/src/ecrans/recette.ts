@@ -132,21 +132,18 @@ export class EcranRecette extends LitElement {
     if (this.mealId === undefined) await this.chercherRepasPlanifie();
   }
 
-  /** Le repas que valider, quand on n'est pas arrivé par le planning.
+  /** The meal to validate, when the recipe was not opened from the planner.
    *
-   *  Depuis que le planning est la carte calendrier de Home Assistant, plus
-   *  rien n'émet `recette-ouverte` avec un `meal_id` : on ouvre une recette
-   *  depuis la liste des recettes, qui n'en connaît aucun. Sans cette
-   *  recherche, « J'ai cuisiné » ne s'afficherait jamais et le décrément de
-   *  stock deviendrait injoignable — c'est-à-dire tout ce que le planning
-   *  sert à faire.
+   *  The planner names its meal (`recette-ouverte` carries `meal_id`); the
+   *  recipe list knows none. Without this lookup, a recipe opened from the
+   *  list would never offer « J'ai cuisiné », and the stock decrement would be
+   *  out of reach from there.
    *
-   *  Fenêtre courte et volontairement asymétrique : deux jours en arrière
-   *  (on valide souvent le lendemain matin), une semaine en avant. On retient
-   *  le plus PROCHE dans le futur, à défaut le plus récent dans le passé —
-   *  jamais un repas du mois prochain, qu'on n'a pas cuisiné.
+   *  A short, deliberately lopsided window: two days back (a meal is often
+   *  validated the next morning), a week ahead. The NEAREST future meal wins,
+   *  else the latest past one; never a meal next month, not cooked yet.
    *
-   *  Une lecture qui échoue ne dit rien de plus qu'avant : pas de bouton. */
+   *  A failed read says nothing more than before: no button. */
   private async chercherRepasPlanifie(): Promise<void> {
     if (!this.connexion || this.recipeId === undefined) return;
     const decale = (delta: number): string => {

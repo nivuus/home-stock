@@ -70,13 +70,17 @@ describe('hiérarchie des écrans', () => {
 
   it('laisse les détails ouverts de partout sans parent fixe : un défaut, pour une ouverture directe', () => {
     expect(DESTINATIONS.filter((d) => d.contextual).map((d) => d.screen).sort())
-      .toEqual(['consommation', 'fiche', 'scanner', 'ticket']);
+      .toEqual(['consommation', 'fiche', 'recette', 'scanner', 'ticket', 'validation']);
     for (const s of ['scanner', 'fiche', 'consommation'] as Ecran[]) {
       expect(isContextual(s)).toBe(true);
       expect(parentOf(s), s).toBe('stock');
     }
     expect(parentOf('ticket')).toBe('tickets');
-    expect(isContextual('recette')).toBe(false);
+    // A recipe opens from the list and from the planner; a meal to validate
+    // from the planner and from its recipe: ← returns to whichever it was.
+    expect(isContextual('recette')).toBe(true);
+    expect(isContextual('validation')).toBe(true);
+    expect(isContextual('recettes')).toBe(false);
   });
 
   it('a exactement huit sous-pages sous Plus', () => {

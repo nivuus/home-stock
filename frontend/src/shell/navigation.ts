@@ -4,8 +4,8 @@
  *  button) then walks up the screen hierarchy instead of replaying every tab
  *  the user ever touched.
  *
- *  Contextual screens (scanner, item sheet, « manger », receipt) have no
- *  fixed parent: whoever opens one is its parent. The entry records the
+ *  Contextual screens (scanner, item sheet, « manger », receipt, recipe, meal
+ *  validation) have no fixed parent: whoever opens one is its parent. The entry records the
  *  screens beneath it, so ← returns to the opener and the tab bar keeps
  *  highlighting the opener's tab.
  *
