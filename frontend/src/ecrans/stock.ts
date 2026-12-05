@@ -15,8 +15,9 @@
  *  Tapping a batch opens the batch sheet (`feuille-lot.ts`) over the tab. The
  *  open batch is held by id and read from the current list, so a reload
  *  refreshes what the sheet shows, and closes it when the batch is gone.
- *  On close the focus goes back to the row, or to the search field when the
- *  row left (thrown away, eaten). Tapping a line to put away opens
+ *  On close the focus goes back to the row; when the row left (thrown away,
+ *  eaten), to the row now at its place, never to the search field while a
+ *  row remains (focusing a text field opens the tablet's keyboard). Tapping a line to put away opens
  *  the list of locations inline; choosing one sends `session/store_line`
  *  with `remember_location`, so the next trip stocks that product there. */
 import { LitElement, html, css, nothing, type TemplateResult } from 'lit';
@@ -164,17 +165,26 @@ export class StockScreen extends LitElement {
     const id = this.openBatch;
     this.openBatch = null;
     if (id === null) return;
+    const position = this.batchRows().findIndex((row) => row.dataset.batch === String(id));
     await this.updateComplete;
-    this.focusRow(id);
+    this.focusRow(id, position);
     if (!changed) return;
     await this.load();
     await this.updateComplete;
     // Another sheet opened meanwhile owns the focus now.
-    if (this.openBatch === null) this.focusRow(id);
+    if (this.openBatch === null) this.focusRow(id, position);
   }
 
-  private focusRow(id: number): void {
-    const target = this.renderRoot.querySelector<HTMLElement>(`[data-batch="${id}"]`)
+  private batchRows(): HTMLElement[] {
+    return Array.from(this.renderRoot.querySelectorAll<HTMLElement>('[data-batch]'));
+  }
+
+  /** The row of `id`; when it left, the row now at `position` (or the last
+   *  one); the search field only when no row is left. */
+  private focusRow(id: number, position: number): void {
+    const rows = this.batchRows();
+    const target = rows.find((row) => row.dataset.batch === String(id))
+      ?? (rows.length > 0 ? rows[Math.min(Math.max(position, 0), rows.length - 1)] : null)
       ?? this.renderRoot.querySelector<HTMLElement>('input.search');
     target?.focus();
   }

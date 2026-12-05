@@ -159,7 +159,7 @@ describe('<home-stock-stock>', () => {
     expect(el.shadowRoot!.activeElement).toBe(el.shadowRoot!.querySelector('[data-batch="2"]'));
   });
 
-  it('reloads after a write and, when the batch is gone, puts the focus on the search field', async () => {
+  it('reloads after a write and, when the batch is gone, focuses the row now at its place', async () => {
     const reponses: Record<string, unknown> = {
       'home_stock/batches/list': { batches: LOTS },
       'home_stock/locations/list': { locations: EMPLACEMENTS },
@@ -178,7 +178,9 @@ describe('<home-stock-stock>', () => {
     await el.updateComplete;
     await new Promise((resolve) => setTimeout(resolve, 0));
     expect(el.shadowRoot!.querySelector('[data-batch="2"]')).toBeNull();
-    expect(el.shadowRoot!.activeElement).toBe(el.shadowRoot!.querySelector('input.search'));
+    // Rows: Crème fraîche (soon card), Beurre (gone), Pâtes. Never the search
+    // field while a row remains: it would open the tablet's keyboard.
+    expect(el.shadowRoot!.activeElement).toBe(el.shadowRoot!.querySelector('[data-batch="3"]'));
   });
 
   it('closes the sheet by itself when a reload no longer lists its batch', async () => {

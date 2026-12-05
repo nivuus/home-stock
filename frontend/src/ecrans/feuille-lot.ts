@@ -116,8 +116,12 @@ export class BatchSheet extends LitElement {
     this.send('home_stock/batch/set_best_before', { batch_id: lot.id, best_before: bestBefore });
   }
 
+  /** The input stays empty: `change` does not fire for the value already
+   *  there, so a preset (today, or the current date) could never be picked. */
   private pickDate(lot: Lot, event: Event): void {
-    const value = (event.target as HTMLInputElement).value;
+    const input = event.target as HTMLInputElement;
+    const value = input.value;
+    input.value = '';
     if (value) this.setDate(lot, value);
   }
 
@@ -167,7 +171,6 @@ export class BatchSheet extends LitElement {
         <label class="chip date-choose">
           <span>${CHOOSE_LABEL}</span>
           <input type="date" aria-label=${CHOOSE_INPUT_LABEL} ?disabled=${busy}
-            .value=${current ?? today}
             @click=${(e: Event) => (e.target as HTMLInputElement).showPicker?.()}
             @change=${(e: Event) => this.pickDate(lot, e)} />
         </label>

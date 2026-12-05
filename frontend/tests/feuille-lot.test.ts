@@ -144,6 +144,19 @@ describe('<home-stock-feuille-lot>', () => {
     });
   });
 
+  it('an undated batch can be given today\'s date from the picker', async () => {
+    const { el, send } = await mount(batch({ best_before: null, best_before_estimated: 0 }));
+    const input = root(el).querySelector('input[type="date"]') as HTMLInputElement;
+    expect(input.value).toBe('');
+    input.value = TODAY;
+    input.dispatchEvent(new Event('change'));
+    await settle(el);
+    expect(send).toHaveBeenCalledWith('home_stock/batch/set_best_before', {
+      batch_id: 7, best_before: TODAY, idempotency_key: expect.any(String),
+    });
+    expect(input.value).toBe('');
+  });
+
   it('« J’en mange » opens the eat screen for the product and writes nothing', async () => {
     const { el, send, closed } = await mount();
     const eat = vi.fn();
