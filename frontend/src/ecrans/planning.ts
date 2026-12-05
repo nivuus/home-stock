@@ -24,7 +24,9 @@ import { customElement, property, state } from 'lit/decorators.js';
 import type { Connexion } from '../connexion';
 import type { FileAttente } from '../file-attente';
 import { tokens } from '../shell/ui/tokens';
-import '../shell/ui/hs-icon';
+import { controlStyles } from '../shell/ui/control-styles';
+import '../shell/ui/hs-card';
+import '../shell/ui/hs-icon-button';
 import { creerCarteCalendrier, entiteCalendrierRepas,
          type HassCalendrier } from '../shell/ui/carte-calendrier';
 
@@ -222,15 +224,12 @@ export class EcranPlanning extends LitElement {
         ${repas.state === 'done'
           ? html`<span class="valide">validé</span>`
           : html`
-            <button class="valider-repas" aria-label="Valider ${nom}"
-                    @click=${() => this.ouvrirValidation(repas)}>
-              <hs-icon name="check"></hs-icon>
-            </button>
-            <button class="annuler-repas ${confirmation ? 'arme' : ''}"
-                    aria-label="${confirmation ? `Confirmer le retrait de ${nom}` : `Retirer ${nom} du planning`}"
-                    @click=${() => this.annuler(repas)}>
-              <hs-icon name=${confirmation ? 'alert' : 'close'}></hs-icon>
-            </button>`}
+            <hs-icon-button class="valider-repas" icon="check" label="Valider ${nom}"
+                    @click=${() => this.ouvrirValidation(repas)}></hs-icon-button>
+            <hs-icon-button class="annuler-repas ${confirmation ? 'arme' : ''}"
+                    icon=${confirmation ? 'alert' : 'close'}
+                    label="${confirmation ? `Confirmer le retrait de ${nom}` : `Retirer ${nom} du planning`}"
+                    @click=${() => this.annuler(repas)}></hs-icon-button>`}
       </div>
     `;
   }
@@ -267,12 +266,13 @@ export class EcranPlanning extends LitElement {
         <button class="suivant-jour" @click=${() => this.allerA(1)}>Suivant</button>
       </div>
 
-      ${this.message ? html`<p class="message">${this.message}</p>` : nothing}
+      ${this.message ? html`<p class="message hs-error">${this.message}</p>` : nothing}
       ${this.manquants.length
-        ? html`<p class="manquants">${this.manquants.length} produit${
+        ? html`<p class="manquants hs-secondary">${this.manquants.length} produit${
             this.manquants.length > 1 ? 's' : ''} à acheter</p>`
         : nothing}
 
+      <hs-card>
       <div class="grille ${this.large ? 'large' : 'etroit'}">
         ${this.large
           ? html`<div class="ligne-jours">
@@ -286,11 +286,12 @@ export class EcranPlanning extends LitElement {
             ${jours.map((j) => this.rendreCase(j, cle))}
           </div>`)}
       </div>
+      </hs-card>
     `;
   }
 
-  static styles = [tokens, css`
-    :host { display: block; padding: 12px; color: var(--hs-text); }
+  static styles = [tokens, controlStyles, css`
+    :host { display: block; padding: var(--hs-space-3); color: var(--hs-text); }
     /* ha-full-calendar se dimensionne sur son parent (height: "parent") :
        sans hauteur ici, il se replierait à zéro. 78 vh laisse la barre de
        navigation et l'en-tête visibles sur les trois tailles ; pas de dvh,
@@ -302,49 +303,35 @@ export class EcranPlanning extends LitElement {
        pas de hauteur. Sans cette ligne, la chaîne casse au premier maillon et
        le calendrier se replie sur sa hauteur de contenu. */
     .calendrier > * { display: block; height: 100%; }
-    .entete { display: flex; align-items: center; gap: 8px; margin-bottom: 12px; }
-    .periode { flex: 1; text-align: center; font-weight: 600; }
-    .entete button, .poser, .repas-nom {
-      min-height: var(--hs-touch); padding: 0 12px; border-radius: 8px; cursor: pointer;
-      border: 1px solid var(--hs-divider); font-size: 1rem;
-      background: var(--hs-surface); color: var(--hs-text);
-    }
-    .valider-repas, .annuler-repas {
-      display: inline-flex; align-items: center; justify-content: center;
-      min-height: var(--hs-touch); min-width: var(--hs-touch);
-      padding: 0; border-radius: var(--hs-radius-s);
-      border: 1px solid var(--hs-divider);
-      background: var(--hs-surface); color: var(--hs-text);
-      cursor: pointer;
-    }
-    /* Deuxième appui d'une action destructive : le danger se dit par la
-       bordure (jamais un aplat sous du texte/icône) — le tracé change aussi
-       (close → alert) pour un repère qui ne dépend pas de la couleur seule. */
-    .annuler-repas.arme { border-color: var(--hs-danger); }
-    .grille { display: flex; flex-direction: column; gap: 8px; }
-    .ligne-jours, .ligne-creneau { display: flex; gap: 8px; align-items: stretch; }
-    .creneau, .coin { flex: 0 0 7em; display: flex; align-items: center;
-                      font-weight: 600; }
-    .jour { flex: 1; text-align: center; font-weight: 600; }
+    .entete { display: flex; align-items: center; gap: var(--hs-space-2); margin-block-end: var(--hs-space-3); }
+    .periode { flex: 1; text-align: center; font-weight: 500; }
+    /* The shared button already gives these the touch target; repeated here
+       so each tappable rule states it (tests/planning.test.ts). */
+    .entete button, .poser, .repas-nom { min-height: var(--hs-touch); padding: 0 var(--hs-space-3); }
+    .poser, .repas-nom { background: var(--hs-surface); }
+    /* Second tap of a destructive action: the danger is a ring, never a fill
+       under the icon, and the icon itself changes (close → alert), a cue
+       that does not rely on colour alone. */
+    .annuler-repas.arme { border-radius: 50%; box-shadow: inset 0 0 0 2px var(--hs-danger); }
+    .grille { display: flex; flex-direction: column; gap: var(--hs-space-2); padding: var(--hs-space-3); }
+    .ligne-jours, .ligne-creneau { display: flex; gap: var(--hs-space-2); align-items: stretch; }
+    .creneau, .coin { flex: 0 0 7em; display: flex; align-items: center; font-weight: 500; }
+    .jour { flex: 1; text-align: center; font-weight: 500; }
     .case {
-      /* Zone de dépôt, pas une cible tactile : 48px reste volontairement en dur. */
+      /* A drop zone, not a touch target: 48px stays hard-coded on purpose. */
       flex: 1; display: flex; flex-direction: column; gap: 6px; padding: 6px;
-      border: 1px dashed var(--hs-divider); border-radius: 8px;
+      border: 1px dashed var(--hs-divider); border-radius: var(--hs-radius-s);
       min-height: 48px;
     }
-    .repas { display: flex; flex-wrap: wrap; gap: 4px; align-items: center; }
-    .repas-nom { flex: 1; text-align: left; }
+    .repas { display: flex; flex-wrap: wrap; gap: var(--hs-space-1); align-items: center; }
+    .repas-nom { flex: 1; justify-content: flex-start; text-align: start; }
     .etat-done .repas-nom { text-decoration: line-through; opacity: 0.7; }
-    .valide { opacity: 0.75; font-size: 0.85rem; }
+    .valide { color: var(--hs-text-2); font-size: 0.875rem; }
     .poser { align-self: stretch; }
-    .message, .manquants { margin: 4px 0; }
+    .message, .manquants { margin-block: var(--hs-space-1); }
     .etroit .creneau { flex: 0 0 6em; }
     @media (max-width: 700px) {
       .creneau, .coin { flex: 0 0 5.5em; }
-      /* Les deux icônes de 62 px tiennent à côté du nom sur un seul jour
-         affiché (comportement existant) : plus besoin de les empiler en
-         pleine largeur, une mise en page pensée pour les anciens libellés
-         texte « Valider »/« Annuler ». */
     }
   `];
 }

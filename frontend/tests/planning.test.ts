@@ -114,14 +114,15 @@ describe('<home-stock-planning>', () => {
 
   it('annule un repas planifié en deux appuis', async () => {
     // Les boutons sont passés en icônes (Task 14) : plus de texte
-    // « Confirmer » à lire, le second appui se lit dans l'aria-label.
+    // « Confirmer » à lire, le second appui se lit dans le nom accessible
+    // (`label` de `hs-icon-button`, porté par le bouton qu'il rend).
     const element = monter();
     await stabiliser(element);
     const bouton = element.shadowRoot.querySelector('.annuler-repas');
     bouton.click();
     await stabiliser(element);
     expect(element.file.ajouter).not.toHaveBeenCalled();
-    expect(element.shadowRoot.querySelector('.annuler-repas').getAttribute('aria-label'))
+    expect(element.shadowRoot.querySelector('.annuler-repas').getAttribute('label'))
       .toMatch(/^Confirmer /);
 
     element.shadowRoot.querySelector('.annuler-repas').click();
@@ -203,10 +204,13 @@ describe('<home-stock-planning>', () => {
       '.entete button',
       '.poser',
       '.repas-nom',
-      '.valider-repas',
-      '.annuler-repas',
     ]) {
       expect(regleDe(feuille, selecteur), selecteur).toContain('min-height: var(--hs-touch)');
+    }
+    // The two icon actions are `hs-icon-button`s, whose 62 px target is
+    // tested on the wrapper itself (tests/shell-enveloppes.test.ts).
+    for (const selecteur of ['.valider-repas', '.annuler-repas']) {
+      expect(element.shadowRoot.querySelector(selecteur).tagName, selecteur).toBe('HS-ICON-BUTTON');
     }
   });
 });
@@ -225,7 +229,8 @@ describe('planning : des actions qui ne noient pas la grille', () => {
     const el = await monter({ repas: [REPAS[0]] });
     await stabiliser(el);
     const valider = el.shadowRoot!.querySelector('.valider-repas')!;
-    expect(valider.querySelector('hs-icon')).not.toBeNull();
+    expect(valider.getAttribute('icon')).toBe('check');
+    expect(valider.shadowRoot!.querySelector('hs-icon')).not.toBeNull();
     expect(valider.textContent!.trim()).toBe('');
   });
 
@@ -235,8 +240,9 @@ describe('planning : des actions qui ne noient pas la grille', () => {
     const el = await monter({ repas: [REPAS[0]] });
     await stabiliser(el);
     const valider = el.shadowRoot!.querySelector('.valider-repas')!;
-    expect(valider.getAttribute('aria-label')).toMatch(/^Valider /);
-    expect(valider.getAttribute('aria-label')!.length).toBeGreaterThan('Valider '.length);
+    const nom = valider.shadowRoot!.querySelector('button')!.getAttribute('aria-label')!;
+    expect(nom).toMatch(/^Valider /);
+    expect(nom.length).toBeGreaterThan('Valider '.length);
   });
 
   // Pas de test de cible tactile ici : la Task 14 en avait recopié un, mot
