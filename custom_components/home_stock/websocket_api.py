@@ -387,13 +387,14 @@ async def batches_list(hass, connection, msg) -> None:
 @websocket_api.websocket_command({
     vol.Required("type"): "home_stock/product/get",
     vol.Required("product_id"): _bounded_int,
+    vol.Optional("batch_id"): _bounded_int,
 })
 @websocket_api.async_response
 async def product_get(hass, connection, msg) -> None:
     """The product, plus what the panel's "manger" screen needs in the same
     round trip: the suggested portion (learned beats Open Food Facts' own
     serving, per repo.learned_portion's docstring) and the batch FIFO would
-    pick next.
+    pick next; with `batch_id` (the batch sheet), that batch, or none if gone.
     """
     runtime = _runtime(hass)
     if runtime is None:
@@ -409,7 +410,10 @@ async def product_get(hass, connection, msg) -> None:
     learned = await _read(hass, partial(repo.learned_portion, conn, msg["product_id"]))
     batches = await _read(hass, partial(
         repo.list_batches_for_product, conn, msg["product_id"]))
-    next_batch = next(iter(sort_batches([as_batch_view(row) for row in batches])), None)
+    views = sort_batches([as_batch_view(row) for row in batches])
+    if "batch_id" in msg:
+        views = [view for view in views if view.id == msg["batch_id"]]
+    next_batch = next(iter(views), None)
     serving = None
     if next_batch is not None:
         serving = next(row["serving_quantity"] for row in batches

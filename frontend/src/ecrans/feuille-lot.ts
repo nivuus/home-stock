@@ -2,11 +2,13 @@
  *
  *  Four gestures, every write through the offline queue (`FileAttente`):
  *  - the date: confirm the one shown (sent unchanged, which clears the
- *    « ~ » of an estimate), +7 or +31 days counted from the household's
- *    civil date (`today`, from `stock/view_settings`, never the device
- *    clock), or any date from the native picker → `batch/set_best_before`;
- *  - « J'en mange »: the existing eat screen for the product, through the
- *    panel's `manger-produit`; nothing is written here;
+ *    « ~ » of an estimate), « +1 sem » / « +1 mois » (7 and 31 days)
+ *    from the household's civil date (`today`, from `stock/view_settings`,
+ *    never the device clock), or any date from the native picker →
+ *    `batch/set_best_before`;
+ *  - « J'en mange »: the existing eat screen, aimed at THIS batch, through
+ *    the panel's `manger-produit` `{product_id, batch_id}`; nothing is
+ *    written here;
  *  - « Jeter »: two taps, as every destructive gesture of the panel, then
  *    the whole remaining quantity as waste → `stock/consume`;
  *  - move: the other locations inline, then `batch/transfer`.
@@ -15,7 +17,8 @@
  *  close: after a write the server accepted (`changed: true`), or on
  *  Escape, a tap on the scrim, or « J'en mange » (`changed: false`). The
  *  owner unmounts it and puts the focus back. A refused or queued write
- *  keeps it open, with a message. */
+ *  keeps it open, with a message: for a refusal, the server's own reason,
+ *  since the panel's banner that also gets it is behind the scrim. */
 import { LitElement, html, css, nothing, type TemplateResult } from 'lit';
 import { customElement, property, state } from 'lit/decorators.js';
 import type { FileAttente } from '../file-attente';
@@ -27,7 +30,8 @@ import {
 
 /** `const.REASON_WASTE` on the server. */
 const REASON_WASTE = 'waste';
-const SHORTCUT_DAYS = [7, 31] as const;
+/** Labelled as the spec and mockup say; counted in days from `today`. */
+const SHORTCUTS = [{ days: 7, label: '+1 sem' }, { days: 31, label: '+1 mois' }] as const;
 
 const CONFIRM_LABEL = 'Confirmer';
 const NO_DATE = 'Sans date';
@@ -42,7 +46,6 @@ const DISCARD_CONFIRM_PREFIX = 'Tout jeter';
 const CANCEL_LABEL = 'Annuler';
 const MOVE_LABEL = 'Déplacer';
 const MOVE_GROUP = 'Déplacer vers';
-const REFUSED = 'Ce geste a été refusé par le serveur.';
 const QUEUED = 'Pas de réseau : le geste est en file et partira au retour de la connexion.';
 
 const absoluteFormats = new Map<string, Intl.DateTimeFormat>();
@@ -99,12 +102,13 @@ export class BatchSheet extends LitElement {
     const tracked = this.file.ajouter(type, payload); // policy: allow-fr (FileAttente's API)
     this.notifyQueue();
     void this.file.rejouer().then(() => this.notifyQueue()); // policy: allow-fr
-    void tracked.sort.then((outcome) => {
+    void Promise.all([tracked.sort, tracked.refusal]).then(([outcome, reason]) => {
       this.sending = false;
       if (outcome === 'envoyee') {
         this.close(true);
       } else if (outcome === 'refusee') {
-        this.error = REFUSED;
+        // The banner that also gets it sits behind the scrim.
+        this.error = reason;
       } else {
         this.queued = true;
         this.error = QUEUED;
@@ -127,7 +131,7 @@ export class BatchSheet extends LitElement {
 
   private eat(lot: Lot): void {
     this.dispatchEvent(new CustomEvent('manger-produit', {
-      detail: { product_id: lot.product_id }, bubbles: true, composed: true,
+      detail: { product_id: lot.product_id, batch_id: lot.id }, bubbles: true, composed: true,
     }));
     this.close(false);
   }
@@ -159,12 +163,12 @@ export class BatchSheet extends LitElement {
             aria-pressed=${estimated ? 'false' : 'true'} @click=${() => this.setDate(lot, current)}>
             ${estimated ? `${CONFIRM_LABEL} ` : ''}${pastilleDate(lot, today, this.locale, 0).texte}
           </button>` : nothing}
-        ${SHORTCUT_DAYS.map((days) => {
+        ${SHORTCUTS.map(({ days, label }) => {
           const target = addDays(today, days);
           return html`
             <button class="chip date-plus-${days}" ?disabled=${busy}
               @click=${() => this.setDate(lot, target)}>
-              <span>+${days} j</span>
+              <span>${label}</span>
               <span class="sub">${formatDate(target, this.locale, true)}</span>
             </button>`;
         })}

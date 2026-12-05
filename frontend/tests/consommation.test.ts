@@ -61,6 +61,32 @@ describe('<home-stock-consommation>', () => {
     expect(libelles[0]).toContain('1 portion (80 g)');
   });
 
+  it('vise le lot qu’on lui désigne (feuille de lot) et le consomme, lui', async () => {
+    const envoi = vi.fn();
+    const element = document.createElement('home-stock-consommation') as any;
+    const autreLot = { ...PRODUIT_G, next_batch: { id: 9, remaining: 250, best_before: '2026-10-01' } };
+    element.connexion = { appeler: vi.fn(async () => autreLot) };
+    element.file = fileEspionne(envoi);
+    element.productId = 1;
+    element.batchId = 9;
+    document.body.append(element);
+    await element.updateComplete;
+    await element.updateComplete;
+    expect(element.connexion.appeler).toHaveBeenCalledWith('home_stock/product/get',
+                                                           { product_id: 1, batch_id: 9 });
+    element.quantite = 80;
+    await element.enregistrer();
+    expect(envoi).toHaveBeenCalledWith('home_stock/stock/consume', expect.objectContaining({
+      product_id: 1, batch_id: 9, quantity: 80,
+    }));
+  });
+
+  it('sans lot désigné, demande le lot FIFO (aucun batch_id à la lecture)', async () => {
+    const element = monter(PRODUIT_G);
+    await element.updateComplete;
+    expect(element.connexion.appeler).toHaveBeenCalledWith('home_stock/product/get', { product_id: 1 });
+  });
+
   it('envoie la quantité, le motif et rien d’autre par défaut', async () => {
     const envoi = vi.fn();
     const element = monter(PRODUIT_G);

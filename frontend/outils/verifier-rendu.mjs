@@ -1921,7 +1921,11 @@ function aDesDefauts(resultat) {
  *  mesure. Aucun filtre : la page ne monte plus rien d'elle-même (voir
  *  `pageHtml`), donc tout ce qui en sort vient du panneau mesuré. */
 async function ouvrirPage(navigateur, url, viewport) {
-  const contexte = await navigateur.newContext({ viewport });
+  // Reduced motion: what is measured is the settled layout. The batch sheet
+  // rises in 200 ms; measured mid-flight, its fractional translateY made a
+  // 62 px chip read 61.99… px (float error on top/bottom), a flaky false
+  // positive about a layout that never stays that way.
+  const contexte = await navigateur.newContext({ viewport, reducedMotion: 'reduce' });
   const page = await contexte.newPage();
   const erreursPage = [];
   page.on('pageerror', (erreur) => { erreursPage.push(erreur.message || String(erreur)); });

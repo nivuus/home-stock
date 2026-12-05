@@ -339,3 +339,50 @@ async def test_no_batch_or_no_packaging_answers_null_without_an_error(
                  '{"product_name": "Riz"}')
     await client.send_json_auto_id({"type": "home_stock/product/get", "product_id": 1})
     assert (await client.receive_json())["result"]["packaging"] is None
+
+
+async def test_product_get_targets_the_batch_named(hass, hass_ws_client, setup_entry):
+    """The Stock tab's batch sheet eats THIS batch: with `batch_id`, the
+    targeted batch is that one, not the one FIFO would pick."""
+    entry = await setup_entry(with_article=True)
+    manager = entry.runtime_data.manager
+
+    def _two_batches():
+        older = manager.add_stock(article_id=1, quantity=500.0, location_id=1,
+                                  best_before="2030-01-01")
+        newer = manager.add_stock(article_id=1, quantity=250.0, location_id=1,
+                                  best_before="2030-06-01")
+        return older, newer
+    older, newer = await hass.async_add_executor_job(_two_batches)
+    client = await hass_ws_client(hass)
+
+    await client.send_json_auto_id({"type": "home_stock/product/get", "product_id": 1})
+    assert (await client.receive_json())["result"]["next_batch"]["id"] == older
+
+    await client.send_json_auto_id(
+        {"type": "home_stock/product/get", "product_id": 1, "batch_id": newer})
+    result = (await client.receive_json())["result"]
+    assert result["next_batch"] == {"id": newer, "remaining": 250.0,
+                                    "best_before": "2030-06-01"}
+
+
+async def test_product_get_names_no_batch_when_the_one_named_is_gone(
+        hass, hass_ws_client, setup_entry):
+    """Closed meanwhile (or of another product): nothing is targeted, rather
+    than silently eating another batch than the one the person tapped."""
+    entry = await setup_entry(with_article=True)
+    manager = entry.runtime_data.manager
+
+    def _one_closed():
+        gone = manager.add_stock(article_id=1, quantity=100.0, location_id=1)
+        manager.consume_batch(gone, quantity=100.0)
+        manager.add_stock(article_id=1, quantity=500.0, location_id=1)
+        return gone
+    gone = await hass.async_add_executor_job(_one_closed)
+    client = await hass_ws_client(hass)
+
+    await client.send_json_auto_id(
+        {"type": "home_stock/product/get", "product_id": 1, "batch_id": gone})
+    message = await client.receive_json()
+    assert message["success"], message
+    assert message["result"]["next_batch"] is None

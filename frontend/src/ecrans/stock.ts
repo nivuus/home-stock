@@ -17,9 +17,11 @@
  *  refreshes what the sheet shows, and closes it when the batch is gone.
  *  On close the focus goes back to the row; when the row left (thrown away,
  *  eaten), to the row now at its place, never to the search field while a
- *  row remains (focusing a text field opens the tablet's keyboard). Tapping a line to put away opens
- *  the list of locations inline; choosing one sends `session/store_line`
- *  with `remember_location`, so the next trip stocks that product there. */
+ *  row remains (focusing a text field opens the tablet's keyboard).
+ *
+ *  Tapping a line to put away opens the list of locations inline; choosing
+ *  one sends `session/store_line` with `remember_location`, so the next
+ *  trip stocks that product there. */
 import { LitElement, html, css, nothing, type TemplateResult } from 'lit';
 import { customElement, property, state } from 'lit/decorators.js';
 import type { Connexion } from '../connexion';

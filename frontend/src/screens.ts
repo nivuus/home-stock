@@ -49,6 +49,8 @@ export type ScreenContext = {
   lastSheet: ResumeDerniereFiche | null;
   linesToStore: LigneRangement[];
   productToEat: number | null;
+  /** The batch the batch sheet named, or `null` for FIFO's. */
+  batchToEat: number | null;
   recipe: number | null;
   recipeMeal: number | null;
   mealToValidate: number | null;
@@ -109,7 +111,7 @@ export function renderScreen(c: ScreenContext): TemplateResult | typeof nothing 
     case 'consommation':
       return html`
         <home-stock-consommation .connexion=${c.connexion} .file=${c.file}
-          .productId=${c.productToEat}>
+          .productId=${c.productToEat} .batchId=${c.batchToEat}>
         </home-stock-consommation>`;
     case 'journal':
       return html`

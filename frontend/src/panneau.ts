@@ -1,4 +1,4 @@
-// policy: allow-long-file -- 706 lines (893 before the shell and the screen switch moved
+// policy: allow-long-file -- 713 lines (893 before the shell and the screen switch moved
 // to shell/layout.ts and screens.ts). What is left is one controller: route ⇄ state, the
 // offline queue, the session and the put-away guard; splitting it further is Task 10's job.
 import { LitElement, nothing, type PropertyValues } from 'lit';
@@ -87,6 +87,10 @@ export class PanneauGardeManger extends LitElement {
    *  catalogue through `manger-produit`; `null` until one is named, which
    *  the screen then says. */
   @state() private produitAManger: number | null = null;
+  /** The batch named with it by the Stock tab's batch sheet; `null` lets
+   *  the screen aim at FIFO's. Never in the URL: `/eat/<id>` names the
+   *  product only, so a route clears it. */
+  @state() private batchToEat: number | null = null;
 
   private connexion?: Connexion;
   private file?: FileAttente;
@@ -186,12 +190,12 @@ export class PanneauGardeManger extends LitElement {
       // Opened bare from its URL (`/more/receipt`, `/more/eat`): whatever a
       // previous gesture left there is not what this URL names.
       if (ecran === 'ticket') { this.ticketOuvert = null; this.agentTicketConfigure = true; }
-      else if (ecran === 'consommation') this.produitAManger = null;
+      else if (ecran === 'consommation') { this.produitAManger = null; this.batchToEat = null; }
       return;
     }
     if (ecran === 'recette') this.recetteOuverte = Number(param);
     else if (ecran === 'validation') this.repasAValider = Number(param);
-    else if (ecran === 'consommation') this.produitAManger = Number(param);
+    else if (ecran === 'consommation') { this.produitAManger = Number(param); this.batchToEat = null; }
     else if (ecran === 'ticket') void this.chargerTicket(Number(param));
     else if (ecran === 'fiche') void this.chargerFiche(param, false);
   }
@@ -384,17 +388,19 @@ export class PanneauGardeManger extends LitElement {
   /** La fiche ou le catalogue désignent un produit à manger : on le retient
    *  et on bascule dessus — via `demanderNavigation`, pour que quitter un
    *  rangement en attente prévienne d'abord, comme pour toute autre cible. */
-  private surMangerProduit = (evenement: CustomEvent<{ product_id: number }>): void => {
+  private surMangerProduit = (evenement: CustomEvent<{ product_id: number; batch_id?: number }>): void => {
     this.produitAManger = evenement.detail.product_id;
+    this.batchToEat = evenement.detail.batch_id ?? null;
     this.demanderNavigation('consommation', evenement.detail.product_id);
   };
 
-  /** La déclaration est enregistrée (ou en file, hors ligne) : l'écran
-   *  « manger » l'a déjà dit lui-même, il ne reste qu'à revenir au scanner —
-   *  comme l'ajout au panier depuis la fiche. */
+  /** Saved (or queued, offline): the eat screen has said so itself. Back to
+   *  whoever opened it, the way the header ← goes: Stock from the batch
+   *  sheet, the item sheet or the catalogue from theirs. */
   private surConsommationEnregistree = (): void => {
     this.produitAManger = null;
-    this.nav.go('scanner');
+    this.batchToEat = null;
+    this.goUp();
   };
 
   private surLigneAutonomeRangee = (evenement: CustomEvent<{ id: string }>): void => {
@@ -640,6 +646,7 @@ export class PanneauGardeManger extends LitElement {
         pending: this.pendingCount, large: this.large, session: this.session,
         lookup: this.currentLookup, lastSheet: this.lastSheet,
         linesToStore: this.lignesARanger, productToEat: this.produitAManger,
+        batchToEat: this.batchToEat,
         recipe: this.recetteOuverte, recipeMeal: this.repasDeLaRecette,
         mealToValidate: this.repasAValider,
         receipt: this.ticketOuvert, receiptAgentConfigured: this.agentTicketConfigure,

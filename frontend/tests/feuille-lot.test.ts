@@ -105,15 +105,15 @@ describe('<home-stock-feuille-lot>', () => {
       expect(root(el).textContent).toContain('Sans date');
     });
 
-    it('counts +7 j and +31 j from the household date, not from the batch date', async () => {
+    it('counts « +1 sem » and « +1 mois » as 7 and 31 days from the household date', async () => {
       const { el, send } = await mount();
-      expect(button(el, '.date-plus-7').textContent).toContain('+7 j');
+      expect(button(el, '.date-plus-7').textContent).toContain('+1 sem');
       button(el, '.date-plus-7').click();
       await settle(el);
       expect(send.mock.calls[0][1]).toMatchObject({ batch_id: 7, best_before: '2026-12-12' });
 
       const second = await mount();
-      expect(button(second.el, '.date-plus-31').textContent).toContain('+31 j');
+      expect(button(second.el, '.date-plus-31').textContent).toContain('+1 mois');
       button(second.el, '.date-plus-31').click();
       await settle(second.el);
       expect(second.send.mock.calls[0][1]).toMatchObject({ batch_id: 7, best_before: '2027-01-05' });
@@ -157,13 +157,13 @@ describe('<home-stock-feuille-lot>', () => {
     expect(input.value).toBe('');
   });
 
-  it('« J’en mange » opens the eat screen for the product and writes nothing', async () => {
+  it('« J’en mange » opens the eat screen on THIS batch and writes nothing', async () => {
     const { el, send, closed } = await mount();
     const eat = vi.fn();
     document.body.addEventListener('manger-produit', (e) => eat((e as CustomEvent).detail));
     button(el, '.eat').click();
     await settle(el);
-    expect(eat).toHaveBeenCalledWith({ product_id: 42 });
+    expect(eat).toHaveBeenCalledWith({ product_id: 42, batch_id: 7 });
     expect(send).not.toHaveBeenCalled();
     expect(closed).toHaveBeenCalledWith({ changed: false });
   });
@@ -224,7 +224,9 @@ describe('<home-stock-feuille-lot>', () => {
     refuse({ code: 'not_found', message: 'Ce lot n’est plus en stock.' });
     await settle(el);
     expect(closed).not.toHaveBeenCalled();
-    expect(root(el).querySelector('[role="alert"]')!.textContent).toContain('refusé');
+    // The server's own reason, the one the panel banner (hidden behind the
+    // scrim) receives — not a generic line.
+    expect(root(el).querySelector('[role="alert"]')!.textContent?.trim()).toBe('Ce lot n’est plus en stock.');
   });
 
   it('keeps the action queued and says so when the network is down', async () => {

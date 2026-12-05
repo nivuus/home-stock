@@ -883,7 +883,7 @@ describe('panneau : le journal et l’écran « manger »', () => {
     expect(panneau.shadowRoot.querySelector('home-stock-consommation').productId).toBe(42);
   });
 
-  it('revient au scanner quand une consommation est enregistrée', async () => {
+  it('remonte à son parent (le Stock, ouvert directement) quand une consommation est enregistrée', async () => {
     const panneau = await monterPanneau();
     panneau.ecran = 'consommation';
     await panneau.updateComplete;
@@ -891,7 +891,7 @@ describe('panneau : le journal et l’écran « manger »', () => {
       ?.dispatchEvent(new CustomEvent('consommation-enregistree',
                                       { bubbles: true, composed: true }));
     await panneau.updateComplete;
-    expect(panneau.ecran).toBe('scanner');
+    expect(panneau.ecran).toBe('stock');
   });
 
   it('l’URL /log mène à <home-stock-journal>, avec connexion', async () => {
