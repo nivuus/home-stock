@@ -68,7 +68,8 @@ export class HsNavList extends LitElement {
       return html`
         <ha-list-nav aria-label=${this.label ?? nothing}>
           ${this.items.map((item) => html`
-            <ha-list-item-button headline=${item.label} @click=${() => this.select(item.id)}>
+            <ha-list-item-button data-id=${item.id} headline=${item.label}
+              @click=${() => this.select(item.id)}>
               ${item.icon ? html`<hs-icon slot="start" name=${item.icon}></hs-icon>` : nothing}
               <hs-icon slot="end" name="chevron"></hs-icon>
             </ha-list-item-button>`)}
@@ -79,7 +80,7 @@ export class HsNavList extends LitElement {
         <ul>
           ${this.items.map((item) => html`
             <li>
-              <button class="row" @click=${() => this.select(item.id)}>
+              <button class="row" data-id=${item.id} @click=${() => this.select(item.id)}>
                 ${item.icon ? html`<hs-icon name=${item.icon}></hs-icon>` : nothing}
                 <span class="label">${item.label}</span>
                 <hs-icon name="chevron"></hs-icon>

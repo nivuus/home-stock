@@ -130,25 +130,37 @@ async function chargerDestinations() {
   return import(`data:text/javascript;base64,${base64}`);
 }
 
-/** Traduit les actions d'un scénario en gestes que la page sait exécuter.
- *  La navigation ne se fait plus par un bouton texte par écran, mais par
- *  FAMILLE : le scénario nomme l'ÉCRAN voulu, et le harnais trouve sa famille
- *  dans la table, comme le ferait un utilisateur qui sait où ranger les
- *  choses. Un écran absent de la table est une faute d'écriture du scénario,
- *  pas un défaut de rendu : on lève ici, en Node, avant même d'ouvrir la page.
+/** Turns a scenario's actions into gestures the page can perform. A
+ *  scenario names the SCREEN it wants; the harness finds the way a user
+ *  would: the tab whose root it is, or the Plus tab then the screen's row.
+ *  A screen that is neither is a scenario typo, not a rendering defect: it
+ *  throws here, in Node, before the page opens.
  *
- *  (Ce qui reste SILENCIEUX, volontairement, c'est un bouton de famille
- *  introuvable dans la barre : c'est le contrôle « écran jamais atteint » qui
- *  doit l'attraper, et l'auto-vérification en fait la preuve.) */
-function preparerActions(actions, familleParEcran) {
-  return actions.map((action) => {
-    if (action.type !== 'click-nav' || action.famille) return action;
-    const famille = familleParEcran.get(action.ecran);
-    if (!famille) {
-      throw new Error(`Scénario : écran hors de la table des destinations — ${action.ecran}`);
+ *  (What stays SILENT, on purpose, is a tab or row missing from the page:
+ *  the "screen never reached" check must catch it, and the self-check
+ *  proves it does.) */
+function preparerActions(actions, cheminParEcran) {
+  return actions.flatMap((action) => {
+    if (action.type !== 'click-nav' || action.onglet) return [action];
+    const chemin = cheminParEcran.get(action.ecran);
+    if (!chemin) {
+      throw new Error(`Scenario: screen reached by no tab nor Plus row — ${action.ecran}`);
     }
-    return { ...action, famille };
+    return chemin;
   });
+}
+
+/** Screen → the clicks that reach it: its tab, or Plus then its row. */
+function cheminsDeNavigation({ TABS, DESTINATIONS }) {
+  const chemins = new Map();
+  for (const tab of TABS) chemins.set(tab.root, [{ type: 'click-nav', onglet: tab.id }]);
+  const plus = TABS.find((t) => t.root === 'plus');
+  for (const d of DESTINATIONS) {
+    if (d.parent === 'plus') {
+      chemins.set(d.screen, [{ type: 'click-nav', onglet: plus.id }, { type: 'click-plus', ecran: d.screen }]);
+    }
+  }
+  return chemins;
 }
 
 // --- palettes RÉELLES ---------------------------------------------------
@@ -940,7 +952,7 @@ const SCENARIOS = [
     // cible de « Quitter quand même », donc l'en-tête y rend son bouton de
     // retour. C'est cette SORTIE qu'on exige ici, mesurée pour de vrai : sans
     // elle, on entre sur cet écran sans plus pouvoir en sortir.
-    elementAttendu: { enfant: 'hs-header', selector: '.retour' },
+    elementAttendu: { enfant: 'hs-header', selector: 'hs-back-button' },
     elementAbsent: { enfant: null, selector: 'hs-nav-bar' },
   },
   {
@@ -950,6 +962,7 @@ const SCENARIOS = [
         'home_stock/session/current': sessionOuverte('shopping', 'Carrefour', LIGNES_PANIER),
       },
     },
+    // The old URL: Courses now shows the cart while shopping.
     actions: [{ type: 'route', path: '/cart' }],
     ecranAttendu: 'home-stock-panier',
   },
@@ -1088,8 +1101,8 @@ const SCENARIOS = [
         },
       },
     },
-    // Pas de navigation ici : « manger » n'a ni bouton de famille ni URL
-    // sans identifiant, il s'ouvre sur un produit désigné (tâche 15). Le
+    // No tab gesture here: this scenario measures « manger » on a designated
+    // product (task 15), the way the item sheet and the catalogue open it. The
     // brief décrivait un type d'action `click` inexistant — corrigé en
     // `click-in-child`, le vocabulaire déjà utilisé pour cliquer dans un
     // écran monté sous le panneau (voir Catalogue et Réglages ci-dessus).
@@ -1286,10 +1299,9 @@ const SCENARIOS = [
     actions: [{ type: 'click-nav', ecran: 'liste' }],
     ecranAttendu: 'home-stock-liste',
     elementAttendu: { enfant: 'hs-nav-bar', selector: '.destination.active' },
-    // Une racine n'a nulle part où remonter : pas de bouton Retour. Sans ce
-    // contrôle en négatif, un en-tête qui en afficherait toujours un
-    // passerait pour irréprochable.
-    elementAbsent: { enfant: 'hs-header', selector: '.retour' },
+    // A root has nowhere to go up: no ←, the sidebar menu instead. Without
+    // the negative check, a header always showing a ← would look flawless.
+    elementAbsent: { enfant: 'hs-header', selector: 'hs-back-button' },
   },
   {
     nom: 'Coquille : en-tête avec retour (sous-écran)',
@@ -1302,7 +1314,7 @@ const SCENARIOS = [
     },
     actions: [{ type: 'route', path: '/log' }],
     ecranAttendu: 'home-stock-journal',
-    elementAttendu: { enfant: 'hs-header', selector: '.retour' },
+    elementAttendu: { enfant: 'hs-header hs-back-button', selector: 'button' },
   },
   {
     // La surcouche de confirmation n'était mesurée par RIEN : ni sa cible
@@ -1356,11 +1368,11 @@ const SCENARIOS = [
       { type: 'click-in-child', enfant: null, selector: '.confirmer-quitter' },
     ],
     ecranAttendu: 'home-stock-fiche',
-    // Le cas qui a motivé F6 : on ARRIVE ici par « Quitter quand même », sans
-    // être passé par le scanner. Pas de barre — mais la ligne secondaire de
-    // l'en-tête est masquée elle aussi (`compact`), la caméra garde l'écran.
-    elementAbsent: { enfant: 'hs-header', selector: '.sous-nav' },
-    elementAttendu: { enfant: 'hs-header', selector: '.retour' },
+    // The case behind F6: we ARRIVE here through « Quitter quand même »,
+    // without the scanner. No tab bar — the camera keeps the screen — but
+    // the header's ← is the way out.
+    elementAbsent: { enfant: null, selector: 'hs-nav-bar' },
+    elementAttendu: { enfant: 'hs-header', selector: 'hs-back-button' },
   },
   {
     nom: 'Coquille : pastille de compte sur Courses',
@@ -1373,18 +1385,35 @@ const SCENARIOS = [
     ecranAttendu: 'home-stock-scanner',
     elementAttendu: { enfant: 'hs-nav-bar', selector: '.badge' },
   },
-  // --- lot 16 : la sous-navigation de famille (Task 16) ---------------------
-  //
-  // Réglages n'avait plus aucun point d'entrée dans l'application : ce
-  // scénario prouve que la ligne secondaire de l'en-tête l'y ramène, avec sa
-  // marque d'actif. La famille Courses (cinq écrans, la plus fournie) est
-  // déjà rendue par « Coquille : barre basse, en-tête sans retour (racine) »
-  // ci-dessus — les mesures de cible tactile et de débordement, communes à
-  // tout scénario, y couvrent donc déjà les cinq boutons sur 412 px : la
-  // ligne a `flex-wrap`, elle passe à la ligne plutôt que de rétrécir sous
-  // 62 px.
+  // --- Task 7: the four tabs, the HA header, the Plus page -----------------
   {
-    nom: 'Coquille : ligne secondaire de la famille Maison, Réglages actif',
+    nom: 'Coquille : en-tête HA à la racine, bouton de menu (repli)',
+    fixture: {
+      reponses: {
+        'home_stock/session/current': null,
+        'home_stock/list/items': LISTE_CHARGEE,
+      },
+    },
+    actions: [{ type: 'click-nav', ecran: 'liste' }],
+    ecranAttendu: 'home-stock-liste',
+    // Narrow (the harness sets it like HA, up to 870 px): the sidebar toggle
+    // must be there, measured for target size and contrast like the rest.
+    // Wider, HA's sidebar is on screen and the toggle must NOT be: the same
+    // rule ha-menu-button applies.
+    elementAttendu: (format) => (format.width <= 870
+      ? { enfant: 'hs-header hs-menu-button', selector: 'button' } : null),
+    elementAbsent: (format) => (format.width > 870
+      ? { enfant: 'hs-header hs-menu-button', selector: 'button' } : null),
+  },
+  {
+    nom: 'Plus : neuf lignes en trois groupes, puis Réglages',
+    fixture: { reponses: { 'home_stock/session/current': null } },
+    actions: [{ type: 'click-nav', ecran: 'plus' }],
+    ecranAttendu: 'home-stock-plus',
+    elementAttendu: { enfant: 'home-stock-plus', selector: '.groupe-titre' },
+  },
+  {
+    nom: 'Plus → Réglages : sous-page avec ←',
     fixture: {
       reponses: {
         'home_stock/session/current': null,
@@ -1392,9 +1421,9 @@ const SCENARIOS = [
         'home_stock/locations/list': { locations: EMPLACEMENTS },
       },
     },
-    actions: [{ type: 'route', path: '/settings' }],
+    actions: [{ type: 'click-nav', ecran: 'reglages' }],
     ecranAttendu: 'home-stock-reglages',
-    elementAttendu: { enfant: 'hs-header', selector: '.sous-lien.actif' },
+    elementAttendu: { enfant: 'hs-header', selector: 'hs-back-button' },
   },
 ];
 
@@ -1448,6 +1477,8 @@ async function monterEtMesurer({ fixture, actions, cibleMinPx, contrasteMin, sty
 
   const panneau = document.createElement('home-stock-panel');
   panneau.hass = hass;
+  // What Home Assistant passes: narrow under 870 px (its own media query).
+  panneau.narrow = window.innerWidth <= 870;
   document.body.appendChild(panneau);
 
   // L'auto-vérification casse volontairement le rendu en injectant une
@@ -1491,12 +1522,13 @@ async function monterEtMesurer({ fixture, actions, cibleMinPx, contrasteMin, sty
       'home-stock-reglages', 'home-stock-consommation', 'home-stock-journal',
       'home-stock-recettes', 'home-stock-recette', 'home-stock-validation',
       'home-stock-planning', 'home-stock-piles', 'home-stock-equipements',
-      'home-stock-liste', 'home-stock-ticket'];
+      'home-stock-liste', 'home-stock-ticket', 'home-stock-plus'];
     for (const nom of enfants) {
       const enfant = panneau.shadowRoot.querySelector(nom);
       if (enfant && enfant.updateComplete) await enfant.updateComplete;
       if (enfant && enfant.shadowRoot) {
-        for (const petit of enfant.shadowRoot.querySelectorAll('hs-icon, hs-card, hs-button')) {
+        for (const petit of enfant.shadowRoot.querySelectorAll(
+          'hs-icon, hs-card, hs-button, hs-nav-list, hs-menu-button, hs-back-button')) {
           if (petit.updateComplete) await petit.updateComplete;
         }
       }
@@ -1508,20 +1540,33 @@ async function monterEtMesurer({ fixture, actions, cibleMinPx, contrasteMin, sty
   await attendre(20);
   await reglerAttente();
 
-  // Un bouton de FAMILLE, dans la barre de la coquille. Rend `null` quand il
-  // n'existe pas — un no-op silencieux, exactement comme avant : c'est le
-  // contrôle « écran jamais atteint » plus bas qui doit l'attraper, et
-  // l'auto-vérification en fait la preuve à chaque exécution.
-  function boutonFamille(famille) {
+  // A TAB button, in the shell's bar. `null` when missing — a silent no-op:
+  // the "screen never reached" check below must catch it, and the
+  // self-check proves it on every run.
+  function boutonOnglet(onglet) {
     const barre = panneau.shadowRoot.querySelector('hs-nav-bar');
     if (!barre || !barre.shadowRoot) return null;
-    return barre.shadowRoot.querySelector(`[data-family="${famille}"]`);
+    return barre.shadowRoot.querySelector(`[data-tab="${onglet}"]`);
+  }
+
+  // A row of the Plus page, whichever branch hs-nav-list rendered.
+  function lignePlus(ecran) {
+    const plus = panneau.shadowRoot.querySelector('home-stock-plus');
+    if (!plus || !plus.shadowRoot) return null;
+    for (const liste of plus.shadowRoot.querySelectorAll('hs-nav-list')) {
+      const ligne = liste.shadowRoot && liste.shadowRoot.querySelector(`[data-id="${ecran}"]`);
+      if (ligne) return ligne;
+    }
+    return null;
   }
 
   for (const action of actions) {
     if (action.type === 'click-nav') {
-      const bouton = boutonFamille(action.famille);
+      const bouton = boutonOnglet(action.onglet);
       if (bouton) bouton.click();
+    } else if (action.type === 'click-plus') {
+      const ligne = lignePlus(action.ecran);
+      if (ligne) ligne.click();
     } else if (action.type === 'route') {
       // Ce que Home Assistant repasse au panneau quand l'URL change — donc
       // aussi ce que fait le bouton Retour du navigateur.
@@ -1827,7 +1872,14 @@ async function lancerNavigateur() {
   }
 }
 
-async function executerScenarios(navigateur, urlHarnais, familleParEcran) {
+/** An expectation that depends on the viewport (the menu button exists only
+ *  where HA's sidebar is hidden) is written as a function of the format. */
+function selonFormat(attente, format) {
+  if (typeof attente === 'function') return attente(format) ?? null;
+  return attente ?? null;
+}
+
+async function executerScenarios(navigateur, urlHarnais, cheminParEcran) {
   let fautes = 0;
   let total = 0;
   for (const format of FORMATS) {
@@ -1837,10 +1889,11 @@ async function executerScenarios(navigateur, urlHarnais, familleParEcran) {
       const { contexte, page, erreursPage } = await ouvrirPage(
         navigateur, urlHarnais, { width: format.width, height: format.height });
       const resultat = await page.evaluate(monterEtMesurer, {
-        fixture: scenario.fixture, actions: preparerActions(scenario.actions, familleParEcran),
+        fixture: scenario.fixture, actions: preparerActions(scenario.actions, cheminParEcran),
         cibleMinPx: CIBLE_MIN_PX, contrasteMin: CONTRASTE_MIN,
-        ecranAttendu: scenario.ecranAttendu ?? null, elementAttendu: scenario.elementAttendu ?? null,
-        elementAbsent: scenario.elementAbsent ?? null,
+        ecranAttendu: scenario.ecranAttendu ?? null,
+        elementAttendu: selonFormat(scenario.elementAttendu, format),
+        elementAbsent: selonFormat(scenario.elementAbsent, format),
         sansScannerNatif: scenario.sansScannerNatif ?? false,
       });
       // Ce que la page a jeté pendant la mesure compte comme un défaut du
@@ -1920,14 +1973,14 @@ const SCENARIOS_LARGES = [
   },
 ];
 
-async function executerScenariosLarges(navigateur, urlHarnais, familleParEcran) {
+async function executerScenariosLarges(navigateur, urlHarnais, cheminParEcran) {
   console.log(`\n=== Vue dense (${FORMAT_LARGE.nom}) ===`);
   let fautes = 0;
   for (const scenario of SCENARIOS_LARGES) {
     const { contexte, page, erreursPage } = await ouvrirPage(
       navigateur, urlHarnais, { width: FORMAT_LARGE.width, height: FORMAT_LARGE.height });
     const resultat = await page.evaluate(monterEtMesurer, {
-      fixture: scenario.fixture, actions: preparerActions(scenario.actions, familleParEcran),
+      fixture: scenario.fixture, actions: preparerActions(scenario.actions, cheminParEcran),
       cibleMinPx: CIBLE_MIN_PX, contrasteMin: CONTRASTE_MIN,
       ecranAttendu: scenario.ecranAttendu ?? null,
       elementAttendu: scenario.elementAttendu ?? null,
@@ -1963,7 +2016,7 @@ const NOMS_BALAYAGE = [
   'Bannière de refus (écriture rejetée par le serveur)',
 ];
 
-async function executerBalayagePalettes(navigateur, urlsParPalette, familleParEcran) {
+async function executerBalayagePalettes(navigateur, urlsParPalette, cheminParEcran) {
   let fautes = 0;
   let total = 0;
   for (let i = 1; i < PALETTES.length; i += 1) {
@@ -1972,7 +2025,7 @@ async function executerBalayagePalettes(navigateur, urlsParPalette, familleParEc
       total += 1;
       const { contexte, page, erreursPage } = await ouvrirPage(navigateur, urlsParPalette[i], { width: 412, height: 915 });
       const resultat = await page.evaluate(monterEtMesurer, {
-        fixture: scenario.fixture, actions: preparerActions(scenario.actions, familleParEcran),
+        fixture: scenario.fixture, actions: preparerActions(scenario.actions, cheminParEcran),
         cibleMinPx: CIBLE_MIN_PX, contrasteMin: CONTRASTE_MIN,
         ecranAttendu: scenario.ecranAttendu ?? null,
         elementAttendu: scenario.elementAttendu ?? null,
@@ -2042,13 +2095,13 @@ const SCENARIOS_MINIFIES = [
   },
 ];
 
-async function verifierBundleMinifie(navigateur, urlMinifie, familleParEcran) {
+async function verifierBundleMinifie(navigateur, urlMinifie, cheminParEcran) {
   console.log('\n=== Bundle minifié (celui qui part en production) ===');
   let fautes = 0;
   for (const scenario of SCENARIOS_MINIFIES) {
     const { contexte, page, erreursPage } = await ouvrirPage(navigateur, urlMinifie, { width: 412, height: 915 });
     const resultat = await page.evaluate(monterEtMesurer, {
-      fixture: scenario.fixture, actions: preparerActions(scenario.actions, familleParEcran),
+      fixture: scenario.fixture, actions: preparerActions(scenario.actions, cheminParEcran),
       cibleMinPx: CIBLE_MIN_PX, contrasteMin: CONTRASTE_MIN,
       ecranAttendu: scenario.ecranAttendu, elementAttendu: scenario.elementAttendu,
       elementAbsent: scenario.elementAbsent ?? null,
@@ -2130,14 +2183,14 @@ const SCENARIOS_HA_CHARGE = [
   },
 ];
 
-async function executerScenariosHaCharge(navigateur, urlHa, urlHaCal, familleParEcran) {
+async function executerScenariosHaCharge(navigateur, urlHa, urlHaCal, cheminParEcran) {
   console.log('\n=== Éléments Home Assistant chargés (arrivée depuis Lovelace) ===');
   let fautes = 0;
   for (const scenario of SCENARIOS_HA_CHARGE) {
     const url = scenario.page === 'cal' ? urlHaCal : urlHa;
     const { contexte, page, erreursPage } = await ouvrirPage(navigateur, url, { width: 412, height: 915 });
     const resultat = await page.evaluate(monterEtMesurer, {
-      fixture: scenario.fixture, actions: preparerActions(scenario.actions, familleParEcran),
+      fixture: scenario.fixture, actions: preparerActions(scenario.actions, cheminParEcran),
       cibleMinPx: CIBLE_MIN_PX, contrasteMin: CONTRASTE_MIN,
       ecranAttendu: scenario.ecranAttendu ?? null,
       elementAttendu: scenario.elementAttendu ?? null,
@@ -2240,11 +2293,11 @@ async function autoVerification(navigateur, urlHarnais) {
     const { contexte, page, erreursPage } = await ouvrirPage(navigateur, urlHarnais, { width: 412, height: 915 });
     const resultat = await page.evaluate(monterEtMesurer, {
       fixture: { reponses: { 'home_stock/session/current': null } },
-      // Une FAMILLE qui n'existe pas dans la barre : `boutonFamille` rend
-      // `null`, le clic ne part jamais, et l'écran reste celui d'avant sous
-      // le nom d'un autre. (Un ÉCRAN inconnu, lui, lève en Node dans
-      // `preparerActions` — c'est une faute d'écriture, pas une régression.)
-      actions: [{ type: 'click-nav', famille: 'famille-introuvable-expres' }],
+      // A TAB missing from the bar: `boutonOnglet` returns `null`, the click
+      // never fires, and the screen stays the previous one under another's
+      // name. (An unknown SCREEN throws in Node in `preparerActions`: a
+      // scenario typo, not a regression.)
+      actions: [{ type: 'click-nav', onglet: 'onglet-introuvable-expres' }],
       cibleMinPx: CIBLE_MIN_PX, contrasteMin: CONTRASTE_MIN, ecranAttendu: 'home-stock-catalogue',
     });
     // Ce que la page a jeté pendant la mesure compte comme un défaut du
@@ -2321,8 +2374,7 @@ async function main() {
   // injecte après coup (fixture, actions, cassure) varie. Voir
   // `servirPagesStatiques` pour pourquoi `page.setContent()` seul ne suffit
   // pas.
-  const { DESTINATIONS } = await chargerDestinations();
-  const familleParEcran = new Map(DESTINATIONS.map((d) => [d.screen, d.family]));
+  const cheminParEcran = cheminsDeNavigation(await chargerDestinations());
 
   // Construit depuis PALETTES, jamais énuméré à la main : une palette ajoutée
   // sans sa page serait servie par le repli sur `'/'` — donc mesurée sous la
@@ -2350,22 +2402,22 @@ async function main() {
 
   const navigateur = await lancerNavigateur();
   try {
-    let { fautes, total } = await executerScenarios(navigateur, urlHarnais, familleParEcran);
+    let { fautes, total } = await executerScenarios(navigateur, urlHarnais, cheminParEcran);
     // Le compte porte sur des EXÉCUTIONS, pas sur des scénarios : chaque
     // scénario de `SCENARIOS` tourne dans les trois formats. Les scénarios
     // denses, eux, n'en connaissent qu'un — et ils comptent quand même, sans
     // quoi le chiffre affiché mentirait.
-    fautes += await executerScenariosLarges(navigateur, urlHarnais, familleParEcran);
+    fautes += await executerScenariosLarges(navigateur, urlHarnais, cheminParEcran);
     total += SCENARIOS_LARGES.length;
-    const fautesMinifie = await verifierBundleMinifie(navigateur, urlMinifie, familleParEcran);
+    const fautesMinifie = await verifierBundleMinifie(navigateur, urlMinifie, cheminParEcran);
     fautes += fautesMinifie;
     total += SCENARIOS_MINIFIES.length;
     // Le chemin réellement servi à qui arrive depuis Lovelace.
-    fautes += await executerScenariosHaCharge(navigateur, urlHa, urlHaCal, familleParEcran);
+    fautes += await executerScenariosHaCharge(navigateur, urlHa, urlHaCal, cheminParEcran);
     total += SCENARIOS_HA_CHARGE.length;
     // Le balayage : trois scénarios représentatifs, sous toutes les palettes
     // qu'aucun autre passage ne mesure jamais (voir NOMS_BALAYAGE).
-    const balayage = await executerBalayagePalettes(navigateur, urlsParPalette, familleParEcran);
+    const balayage = await executerBalayagePalettes(navigateur, urlsParPalette, cheminParEcran);
     fautes += balayage.fautes;
     total += balayage.total;
 
