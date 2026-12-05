@@ -180,7 +180,8 @@ describe('shopping tab: the cart card', () => {
     const text = $(el, '.breakdown').textContent!;
     expect(text).toContain('dont 2,50');
     expect(text).toContain('2 lignes sans prix');
-    expect(text).toContain('1 hors liste');
+    // The off-list count is the filter's own toggle, not a breakdown fact.
+    expect($(el, '.off-list').textContent!.trim()).toBe('1 hors liste');
     expect(text).toContain('3 / 5 de la liste');
   });
 
@@ -189,5 +190,44 @@ describe('shopping tab: the cart card', () => {
     await el.updateComplete;
     expect($(el, '.breakdown')).toBeNull();
     expect($(el, '.total').textContent).toContain('10,00');
+  });
+});
+
+describe('shopping tab: the « hors liste » filter', () => {
+  const cart = () => session([
+    line({ id: 1, product_name: 'Lait', off_list: 0 }),
+    line({ id: 2, product_name: 'Chocolat', off_list: 1 }),
+    line({ id: 3, product_name: 'Bonbons', off_list: 1 }),
+  ], 7, { off_list_lines: 2 });
+
+  it('a toggle shows only the lines off the list, and a second tap shows them all', async () => {
+    const el = mount(cart());
+    await el.updateComplete;
+    const toggle = $(el, '.off-list') as HTMLButtonElement;
+    expect(toggle.textContent!.trim()).toBe('2 hors liste');
+    expect(toggle.getAttribute('aria-pressed')).toBe('false');
+
+    toggle.click();
+    await el.updateComplete;
+    expect(toggle.getAttribute('aria-pressed')).toBe('true');
+    expect($$(el, '.name').map((n) => n.textContent)).toEqual(['Chocolat', 'Bonbons']);
+
+    toggle.click();
+    await el.updateComplete;
+    expect($$(el, '.name').map((n) => n.textContent)).toEqual(['Lait', 'Chocolat', 'Bonbons']);
+  });
+
+  it('offers no toggle when every line is on the list', async () => {
+    const el = mount(session([line({ id: 1, off_list: 0 })], 2.5, { off_list_lines: 0 }));
+    await el.updateComplete;
+    expect($(el, '.off-list')).toBeNull();
+  });
+
+  it('keeps the total and the count of the whole cart while filtering', async () => {
+    const el = mount(cart());
+    await el.updateComplete;
+    ($(el, '.off-list') as HTMLButtonElement).click();
+    await el.updateComplete;
+    expect($(el, '.total').textContent).toContain('3 articles');
   });
 });

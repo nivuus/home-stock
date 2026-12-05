@@ -939,8 +939,18 @@ def count_pending_lines_for_product(conn, product_id: int) -> int:
 # `sa.position` d'abord : l'ordre appris DE CE MAGASIN. `ai.position`
 # ensuite — on sait où est le rayon en général, on ne sait juste pas où il
 # est ici. 999 enfin, pour un produit sans rayon du tout.
-_LINE_SELECT_SQL = """
+# A cart line off the list. On the list by its PRODUCT, never by `line_id`
+# (partial scans, 2/8, and repeats included): a non-removed item that is open,
+# ticked by this trip, or ticked by hand since it started (« Lait », then scan).
+_OFF_LIST_SQL = """NOT EXISTS (SELECT 1 FROM shopping_list_item sl
+    WHERE sl.product_id = a.product_id AND sl.removed_at IS NULL
+      AND (sl.checked_at IS NULL OR sl.session_id = l.session_id
+           OR (sl.session_id IS NULL AND sl.checked_at >= (
+               SELECT started_at FROM shopping_session WHERE id = l.session_id))))"""
+
+_LINE_SELECT_SQL = f"""
 SELECT l.*, p.id AS product_id, p.name AS product_name, p.base_unit,
+       CASE WHEN {_OFF_LIST_SQL} THEN 1 ELSE 0 END AS off_list,
        p.default_location_id, p.default_shelf_life_days, p.days_after_opening,
        a.label AS article_label, a.brand, a.image, a.net_quantity,
        ai.name AS aisle_name,
@@ -1014,19 +1024,7 @@ def session_totals(conn, session_id: int) -> dict[str, Any]:
                             THEN quantity * unit_price END), 0) AS estimated,
                COALESCE(SUM(CASE WHEN unit_price IS NULL THEN 1 END), 0)
                  AS unpriced_lines,
-               COALESCE(SUM(CASE WHEN NOT EXISTS (
-                   -- On the list by its PRODUCT, never by `line_id`: every
-                   -- scan of a listed product, the partial ones (2/8) and
-                   -- the repeats included. Listed = a non-removed item that
-                   -- is open, ticked by this trip, or ticked by hand since
-                   -- this trip started (« Lait » ticked, then scanned).
-                   SELECT 1 FROM shopping_list_item sl
-                   WHERE sl.product_id = a.product_id AND sl.removed_at IS NULL
-                     AND (sl.checked_at IS NULL
-                          OR sl.session_id = l.session_id
-                          OR (sl.session_id IS NULL
-                              AND sl.checked_at >= s.started_at))
-               ) THEN 1 END), 0) AS off_list_lines
+               COALESCE(SUM(CASE WHEN {_OFF_LIST_SQL} THEN 1 END), 0) AS off_list_lines
         FROM shopping_line l JOIN article a ON a.id = l.article_id
         JOIN shopping_session s ON s.id = l.session_id
         WHERE l.session_id = ?

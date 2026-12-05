@@ -32,6 +32,9 @@ export type CartLine = {
   net_quantity: number | null;
   aisle_name: string | null;
   aisle_position: number;
+  /** 1 when the line is off the shopping list (`repo._OFF_LIST_SQL`, the
+   *  rule `totals.off_list_lines` counts). Absent from an older server. */
+  off_list?: number;
 };
 
 /** The trip itself (not a line). */
