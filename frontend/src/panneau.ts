@@ -142,7 +142,7 @@ export class PanneauGardeManger extends LitElement {
     const path = this.route?.path ?? '';
     // The pop of an unwind lands on an entry about to be replaced: showing
     // it would mount a screen (or arm the put-away guard) for nothing.
-    if (this.nav.isUnwindEcho(path)) return;
+    if (this.nav.consumeUnwindEcho(path)) return;
     if (path === this.lastAppliedPath) return;
     this.lastAppliedPath = path;
     this.appliquerChemin(path);

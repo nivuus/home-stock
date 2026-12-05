@@ -92,9 +92,9 @@ describe('Navigator', () => {
     expect(announced).toEqual([{ replace: true }, { replace: true }, { replace: true }]);
   });
 
-  it('empile la recette, et la ← la dépile sans jamais pousser', () => {
+  it('empile la recette, et la ← la dépile sans jamais pousser', async () => {
     arriveAt('/recipes');
-    const { nav } = newNavigator('recettes');
+    const { nav, shown } = newNavigator('recettes');
     const pushState = vi.spyOn(window.history, 'pushState');
 
     nav.go('recette', 12);
@@ -104,26 +104,31 @@ describe('Navigator', () => {
     expect(announced).toEqual([{ replace: false }]);
 
     pushState.mockClear();
-    // A real jsdom traversal is asynchronous and would leak into the next test.
-    const back = vi.spyOn(window.history, 'back').mockImplementation(() => {});
+    const historyGo = vi.spyOn(window.history, 'go');
     const replaceState = vi.spyOn(window.history, 'replaceState');
+    const landed = popped();
     nav.back('recette');
+    // Nothing is shown until the pop has landed.
+    expect(shown).toEqual([['recette', '/recipe/12']]);
+    await landed;
 
-    expect(back).toHaveBeenCalledTimes(1);
+    expect(historyGo).toHaveBeenCalledWith(-1);
     expect(pushState).not.toHaveBeenCalled();
     expect(replaceState).not.toHaveBeenCalled();
+    expect(window.location.pathname).toBe('/home-stock/recipes');
+    expect(shown[shown.length - 1]).toEqual(['recettes', '/recipes']);
   });
 
   it('remplace par le parent quand l’URL a été ouverte directement (pas de `hs`)', () => {
     arriveAt('/recipe/42');
     const { nav, shown } = newNavigator('recette');
-    const back = vi.spyOn(window.history, 'back').mockImplementation(() => {});
+    const historyGo = vi.spyOn(window.history, 'go');
     const pushState = vi.spyOn(window.history, 'pushState');
     const replaceState = vi.spyOn(window.history, 'replaceState');
 
     nav.back('recette');
 
-    expect(back).not.toHaveBeenCalled();
+    expect(historyGo).not.toHaveBeenCalled();
     expect(pushState).not.toHaveBeenCalled();
     expect(replaceState).toHaveBeenCalledTimes(1);
     expect(window.location.pathname).toBe('/home-stock/recipes');
@@ -131,29 +136,32 @@ describe('Navigator', () => {
     expect(announced).toEqual([{ replace: true }]);
   });
 
-  it('remplace aussi quand l’entrée du dessous n’est pas le parent', () => {
+  it('remplace aussi quand l’entrée du dessous n’est pas le parent', async () => {
     // Planning → recipe pushes over the planner, not over the recipe list.
     arriveAt('/planner');
     const { nav } = newNavigator('planning');
     nav.go('recette', 7);
-    const back = vi.spyOn(window.history, 'back').mockImplementation(() => {});
+    const historyGo = vi.spyOn(window.history, 'go');
 
     nav.back('recette');
-    expect(back).not.toHaveBeenCalled();
+    expect(historyGo).not.toHaveBeenCalled();
     expect(window.location.pathname).toBe('/home-stock/recipes');
     // The entry beneath is still the planner: one more ← goes back to it.
     expect(window.history.state).toEqual({ hs: 1, screen: 'recettes', parentPath: '/planner', depth: 1 });
+    const landed = popped();
     nav.back('recettes');
-    expect(back).toHaveBeenCalledTimes(1);
+    await landed;
+    expect(historyGo).toHaveBeenCalledWith(-1);
+    expect(window.location.pathname).toBe('/home-stock/planner');
   });
 
   it('ne se fie pas à un état laissé par un autre écran', () => {
     arriveAt('/item/123', { hs: 1, screen: 'recette', parentPath: '/list', depth: 0 });
     const { nav } = newNavigator('fiche');
-    const back = vi.spyOn(window.history, 'back').mockImplementation(() => {});
+    const historyGo = vi.spyOn(window.history, 'go');
 
     nav.back('fiche');
-    expect(back).not.toHaveBeenCalled();
+    expect(historyGo).not.toHaveBeenCalled();
     expect(window.location.pathname).toBe('/home-stock/list');
   });
 
@@ -169,33 +177,38 @@ describe('Navigator', () => {
     expect(window.location.pathname).toBe('/home-stock/item/3229820129488');
     expect(window.history.state)
       .toEqual({ hs: 1, screen: 'fiche', parentPath: '/list', depth: 1 });
-    const back = vi.spyOn(window.history, 'back').mockImplementation(() => {});
 
+    const back = popped();
     nav.back('fiche');
-    expect(back).toHaveBeenCalledTimes(1);
+    await back;
+    expect(window.location.pathname).toBe('/home-stock/list');
   });
 
-  it('aller au parent, c’est revenir : jamais un doublon du parent', () => {
+  it('aller au parent, c’est revenir : jamais un doublon du parent', async () => {
     arriveAt('/recipes');
     const { nav, shown } = newNavigator('recettes');
     nav.go('recette', 12);
-    const back = vi.spyOn(window.history, 'back').mockImplementation(() => {});
+    const historyGo = vi.spyOn(window.history, 'go');
     const pushState = vi.spyOn(window.history, 'pushState');
+    const replaceState = vi.spyOn(window.history, 'replaceState');
 
+    const landed = popped();
     nav.go('recettes');
-    expect(back).toHaveBeenCalledTimes(1);
+    await landed;
+    expect(historyGo).toHaveBeenCalledWith(-1);
     expect(pushState).not.toHaveBeenCalled();
+    expect(replaceState).not.toHaveBeenCalled();
     expect(shown[shown.length - 1]).toEqual(['recettes', '/recipes']);
   });
 
   it('ne fait rien sur une racine d’onglet', () => {
     arriveAt('/catalog');
     const { nav, shown } = newNavigator('catalogue');
-    const back = vi.spyOn(window.history, 'back').mockImplementation(() => {});
+    const historyGo = vi.spyOn(window.history, 'go');
     const replaceState = vi.spyOn(window.history, 'replaceState');
 
     nav.back('catalogue');
-    expect(back).not.toHaveBeenCalled();
+    expect(historyGo).not.toHaveBeenCalled();
     expect(replaceState).not.toHaveBeenCalled();
     expect(shown).toEqual([]);
     expect(announced).toEqual([]);
@@ -285,14 +298,59 @@ describe('Navigator', () => {
 
   it('pendant le dépilement, la dernière demande gagne et ← attend', async () => {
     arriveAt('/recipes');
-    const { nav } = newNavigator('recettes');
+    const { nav, shown } = newNavigator('recettes');
     nav.go('recette', 12);
     const landed = popped();
     nav.go('liste');
+    const back = vi.spyOn(window.history, 'back');
+    const historyGo = vi.spyOn(window.history, 'go');
     nav.go('catalogue');
     nav.back('recette');
+    expect(back).not.toHaveBeenCalled();
+    expect(historyGo).not.toHaveBeenCalled();
+    expect(shown).toEqual([['recette', '/recipe/12']]);
     await landed;
     expect(window.location.pathname).toBe('/home-stock/catalog');
+    expect(shown.slice(1)).toEqual([['catalogue', '/catalog']]);
+  });
+
+  it('← puis un geste de côté avant le popstate : la cible, sans quitter le panneau', async () => {
+    window.history.replaceState(null, '', '/lovelace/0');
+    window.history.pushState(null, '', `${PREFIX}/recipes`);   // HA opens the panel
+    const { nav } = newNavigator('recettes');
+    nav.go('recette', 12);
+    const historyGo = vi.spyOn(window.history, 'go');
+    const historyBack = vi.spyOn(window.history, 'back');
+
+    const landed = popped();
+    nav.back('recette');
+    nav.go('liste');               // the family bar, tapped right after ←
+    await landed;
+
+    // jsdom collapses two queued traversals, a browser may not: count what
+    // was REQUESTED. A second -1 on top of the in-flight pop nets -2 and
+    // leaves the panel.
+    const requested = historyGo.mock.calls.reduce((sum, [delta]) => sum + (delta ?? 0), 0)
+      - historyBack.mock.calls.length;
+    expect(requested).toBe(-1);
+    expect(window.location.pathname).toBe('/home-stock/list');
+    expect(window.history.state).toEqual({ hs: 1, screen: 'liste', parentPath: null, depth: 0 });
+
+    const left = popped();
+    window.history.back();
+    await left;
+    expect(window.location.pathname).toBe('/lovelace/0');   // the initial entry is intact
+  });
+
+  it('une profondeur que l’historique ne peut contenir n’est pas dépilée', () => {
+    arriveAt('/recipe/12', { hs: 1, screen: 'recette', parentPath: '/recipes', depth: 999 });
+    const { nav, shown } = newNavigator('recette');
+    const historyGo = vi.spyOn(window.history, 'go');
+    nav.go('liste');
+    expect(historyGo).not.toHaveBeenCalled();
+    expect(window.location.pathname).toBe('/home-stock/list');
+    expect(window.history.state).toEqual({ hs: 1, screen: 'liste', parentPath: '/recipes', depth: 0 });
+    expect(shown).toEqual([['liste', '/list']]);
   });
 
   it('reconnaît l’écho de l’entrée intermédiaire, une seule fois', async () => {
@@ -301,9 +359,9 @@ describe('Navigator', () => {
     nav.go('recette', 12);
     const landed = popped();
     nav.go('liste');
-    expect(nav.isUnwindEcho('/recipe/12')).toBe(true);   // still popping
+    expect(nav.consumeUnwindEcho('/recipe/12')).toBe(true);   // still popping
     await landed;
-    expect(nav.isUnwindEcho('/recipes')).toBe(true);
-    expect(nav.isUnwindEcho('/recipes')).toBe(false);
+    expect(nav.consumeUnwindEcho('/recipes')).toBe(true);
+    expect(nav.consumeUnwindEcho('/recipes')).toBe(false);
   });
 });

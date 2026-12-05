@@ -156,12 +156,16 @@ describe('panneau : routes d’URL', () => {
     expect(pushState).toHaveBeenCalledWith(
       { hs: 1, screen: 'recette', parentPath: '/recipes', depth: 1 }, '', '/home-stock/recipe/12');
 
-    const back = vi.spyOn(window.history, 'back').mockImplementation(() => {});
+    const historyGo = vi.spyOn(window.history, 'go');
+    const landed = new Promise((resolve) => window.addEventListener('popstate',
+      () => setTimeout(resolve, 0), { once: true }));
     el.shadowRoot!.querySelector('hs-header')!.dispatchEvent(
       new CustomEvent('retour-demande', { bubbles: true, composed: true }));
+    await landed;
     await el.updateComplete;
-    expect(back).toHaveBeenCalledTimes(1);
+    expect(historyGo).toHaveBeenCalledWith(-1);
     expect(pushState).toHaveBeenCalledTimes(1);
+    expect(window.location.pathname).toBe('/home-stock/recipes');
     expect(el.ecran).toBe('recettes');
     // The pop's echo: HA re-passes the parent's route, which changes nothing.
     el.route = { prefix: '/home-stock', path: '/recipes' };
@@ -381,7 +385,7 @@ describe('panneau : routes d’URL', () => {
   it('la ← de l’en-tête passe AUSSI par le garde-fou, sans toucher à l’historique',
      async () => {
     const el = await monterSurUnRangementInacheve();
-    const back = vi.spyOn(window.history, 'back').mockImplementation(() => {});
+    const historyGo = vi.spyOn(window.history, 'go');
     const replaceState = vi.spyOn(window.history, 'replaceState');
     el.shadowRoot!.querySelector('hs-header')!.dispatchEvent(
       new CustomEvent('retour-demande', { bubbles: true, composed: true }));
@@ -389,7 +393,7 @@ describe('panneau : routes d’URL', () => {
 
     expect(el.ecran).toBe('rangement');
     expect((el as any).navigationArmee).toBe('liste');
-    expect(back).not.toHaveBeenCalled();
+    expect(historyGo).not.toHaveBeenCalled();
     expect(replaceState).not.toHaveBeenCalled();
 
     (el.shadowRoot!.querySelector('.confirmer-quitter') as HTMLButtonElement).click();
