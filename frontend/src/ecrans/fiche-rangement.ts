@@ -22,6 +22,7 @@ import type { FileAttente } from '../file-attente';
 import type { ReadyItem } from './fiche';
 import type { StockLocation } from '../stock-groupes';
 import { tokens } from '../shell/ui/tokens';
+import { controlStyles } from '../shell/ui/control-styles';
 
 /** What the panel receives once the item is sent or queued. */
 export type PutAwayDone = { queued: boolean; offDroppedFields: string[] };
@@ -101,11 +102,11 @@ export class PutAwayStep extends LitElement {
     const locations = this.locations ?? [];
     return html`
       ${this.busy ? html`<p class="status" role="status">${LABELS.sending}</p>` : nothing}
-      ${this.error ? html`<p class="error" role="alert">${this.error}</p>` : nothing}
+      ${this.error ? html`<p class="error hs-error" role="alert">${this.error}</p>` : nothing}
       ${this.asking ? html`
         <p class="question">${LABELS.choose}</p>
         ${this.locations !== null && locations.length === 0
-          ? html`<p class="error">${LABELS.noLocation}</p>` : nothing}
+          ? html`<p class="error hs-error">${LABELS.noLocation}</p>` : nothing}
         <div class="location-choice" role="group" aria-label=${LABELS.choose}>
           ${locations.map((l) => html`
             <button ?disabled=${this.busy} @click=${() => { void this.store(l.id, true); }}>
@@ -114,22 +115,12 @@ export class PutAwayStep extends LitElement {
         </div>` : nothing}`;
   }
 
-  static styles = [tokens, css`
-    :host { display: block; margin-top: var(--hs-space-3); }
+  static styles = [tokens, controlStyles, css`
+    :host { display: block; margin-block-start: var(--hs-space-3); }
     .question { margin: 0 0 var(--hs-space-2); font-weight: 500; }
     .status { margin: 0 0 var(--hs-space-2); color: var(--hs-text-2); }
     .location-choice { display: flex; flex-wrap: wrap; gap: var(--hs-space-2); }
-    .location-choice button {
-      min-height: var(--hs-touch); min-width: var(--hs-touch);
-      padding: 0 var(--hs-space-4); border-radius: var(--hs-radius-s);
-      border: 1px solid var(--hs-divider);
-      background: var(--hs-surface-2); color: var(--hs-text);
-      font-family: var(--hs-font); font-size: 1rem; cursor: pointer;
-    }
-    .location-choice button:disabled { opacity: 0.5; }
-    .error {
-      color: var(--hs-text); border-inline-start: 3px solid var(--hs-danger);
-      padding-inline-start: var(--hs-space-2); margin: 0 0 var(--hs-space-2);
-    }
+    .location-choice button { min-width: var(--hs-touch); }
+    .error { margin: 0 0 var(--hs-space-2); }
   `];
 }
