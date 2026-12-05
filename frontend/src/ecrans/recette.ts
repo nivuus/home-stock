@@ -335,7 +335,7 @@ export class EcranRecette extends LitElement {
   private rendreCouverture() {
     const recette = this.vue!.recipe;
     return html`
-      <hs-card class="couverture">
+      <hs-card class="couverture"><div class="hs-card-content">
         ${recette.image_url
           ? html`<img class="image" src=${recette.image_url} alt="" />`
           : nothing}
@@ -351,7 +351,7 @@ export class EcranRecette extends LitElement {
             : nothing}
         </p>
         ${recette.summary ? html`<p class="accroche">${recette.summary}</p>` : nothing}
-      </hs-card>
+      </div></hs-card>
     `;
   }
 
@@ -373,13 +373,13 @@ export class EcranRecette extends LitElement {
 
   private rendreEtape(etape: EtapeRecette) {
     return html`
-      <hs-card class="etape">
+      <hs-card class="etape"><div class="hs-card-content">
         ${etape.image_url
           ? html`<img class="image" src=${etape.image_url} alt="" />`
           : nothing}
         <h2>${etape.title ?? `Étape ${etape.position}`}</h2>
         <ol class="puces">${etape.instructions.map((p) => this.rendrePuce(p))}</ol>
-      </hs-card>
+      </div></hs-card>
     `;
   }
 
@@ -419,7 +419,6 @@ export class EcranRecette extends LitElement {
       color: var(--hs-text);
     }
     .chargement { display: flex; justify-content: center; padding: var(--hs-space-6) 0; }
-    .couverture, .etape { padding: var(--hs-space-4); }
     .image { width: 100%; max-height: 40vh; object-fit: cover; border-radius: var(--hs-radius-m); }
     h1 { font-size: 1.8rem; font-weight: 400; margin: var(--hs-space-3) 0 var(--hs-space-1); }
     h2 { font-size: 1.5rem; font-weight: 400; margin: var(--hs-space-3) 0 var(--hs-space-2); }
