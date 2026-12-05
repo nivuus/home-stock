@@ -202,31 +202,32 @@ class StockManager:
 
     # --- writes -------------------------------------------------------------
 
-    def add_stock(self, *, article_id: int, quantity: float, location_id: int,
-                  best_before: str | None = None,
-                  price_per_base_unit: float | None = None,
-                  packaging_base_quantity: float | None = None,
-                  occurred_at: str | None = None,
-                  idempotency_key: str | None = None,
-                  record_price_observation: bool = True,
-                  reason: str = REASON_PURCHASE,
-                  nutrition: Mapping[str, float | None] | None = None,
-                  best_before_estimated: bool = False) -> int:
-        """Create a batch and its entry movement. Returns the batch id.
+    def add_stock(self, **fields: Any) -> int:
+        """`add_stock_within` in its own transaction. Returns the batch id."""
+        with self.db.write() as conn:
+            return self.add_stock_within(conn, **fields)
 
-        `record_price_observation` defaults to True for every existing
-        caller. The one caller that must pass False is the shopping session
-        (shopping.store_line): a price observed in the aisle is recorded at
-        the moment of the scan, with the shop it was seen in — put-away time
-        is not a second observation, so add_stock must not write it again.
+    def add_stock_within(self, conn, *, article_id: int, quantity: float,
+                         location_id: int, best_before: str | None = None,
+                         price_per_base_unit: float | None = None,
+                         packaging_base_quantity: float | None = None,
+                         occurred_at: str | None = None,
+                         idempotency_key: str | None = None,
+                         record_price_observation: bool = True,
+                         reason: str = REASON_PURCHASE,
+                         nutrition: Mapping[str, float | None] | None = None,
+                         best_before_estimated: bool = False) -> int:
+        """Create a batch and its entry movement, on a transaction the caller
+        holds. Returns the batch id; a replayed `idempotency_key` returns the
+        batch the first call made. It owns the key's namespace and lookup.
 
-        `reason` and `nutrition` are lot 3 (amendment A3), and both default to
-        exactly what every existing caller already did. A cooked dish enters
-        the stock through THIS method, with `reason="cooked"` and the
-        nutrition computed from the ingredients it consumed — rather than
-        through a second entry path. `add_stock` is the only way into the
-        stock, and opening a second one would mean maintaining two entry
-        behaviours forever: the same debt lot 0 refused on the way out.
+        `record_price_observation=False` is for the shopping session only: a
+        price seen in the aisle was recorded at scan time, with its shop.
+
+        `reason` and `nutrition` are lot 3 (amendment A3). A cooked dish
+        enters the stock through THIS method, with `reason="cooked"`, rather
+        than through a second entry path: `add_stock` is the only way into
+        the stock, and a second one would mean two entry behaviours forever.
 
         `nutrition` freezes on the batch. It is a per-column freeze, not a
         per-row one: what the dish knows about itself wins, and what it does
@@ -242,26 +243,24 @@ class StockManager:
         # A full nine-column row, not the caller's partial dict: the two
         # cascade helpers below index every column rather than probing for it,
         # so an absent key must arrive as an explicit None. Filtering on
-        # NUTRITION_COLUMNS also stops an invented key from reaching the
-        # INSERT — `nutrition` is computed from a recipe, not typed in a form,
-        # but a stray "remaining" would overwrite the quantity.
+        # NUTRITION_COLUMNS also stops an invented key (a stray "remaining"
+        # would overwrite the quantity) from reaching the INSERT.
         frozen = None if nutrition is None else {
             column: nutrition.get(column) for column in NUTRITION_COLUMNS
         }
-        with self.db.write() as conn:
-            if stored_key and repo.movement_exists(conn, stored_key):
-                row = conn.execute(
-                    "SELECT batch_id FROM movement WHERE idempotency_key = ?",
-                    (stored_key,),
-                ).fetchone()
-                return int(row["batch_id"])
-            return self._add_stock_within(
-                conn, article_id=article_id, quantity=amount,
-                location_id=location_id, moment=moment, best_before=best_before,
-                price_per_base_unit=price_per_base_unit, reason=reason,
-                nutrition=frozen, key=stored_key,
-                record_price_observation=record_price_observation,
-                best_before_estimated=best_before_estimated)
+        if stored_key and repo.movement_exists(conn, stored_key):
+            row = conn.execute(
+                "SELECT batch_id FROM movement WHERE idempotency_key = ?",
+                (stored_key,),
+            ).fetchone()
+            return int(row["batch_id"])
+        return self._add_stock_within(
+            conn, article_id=article_id, quantity=amount,
+            location_id=location_id, moment=moment, best_before=best_before,
+            price_per_base_unit=price_per_base_unit, reason=reason,
+            nutrition=frozen, key=stored_key,
+            record_price_observation=record_price_observation,
+            best_before_estimated=best_before_estimated)
 
     def _add_stock_within(self, conn, *, article_id: int, quantity: float,
                           location_id: int, moment: str,
@@ -280,9 +279,9 @@ class StockManager:
         reentrant one: calling `add_stock` from inside another `db.write()`
         blocks the process forever, with no exception and no traceback.
 
-        `quantity` is already in base units here — the public wrapper does the
-        packaging conversion, the idempotency check and the validation before
-        it ever takes the lock, and none of that may quietly move in here.
+        `quantity` is already in base units here — `add_stock_within` does the
+        packaging conversion, the idempotency check and the validation, and
+        none of that may quietly move in here.
         """
         article = repo.get_article(conn, article_id)
         if article is None:

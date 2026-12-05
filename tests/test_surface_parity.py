@@ -82,13 +82,28 @@ CAS_LIMITES = [
      {"batch_id": 1, "best_before": "21/08/2026"}, "refusé"),
     ("home_stock/batch/set_best_before", "set_best_before",
      {"batch_id": 1, "best_before": "2026-02-30"}, "refusé"),
-    # Finir les courses : aucune session ouverte ici, donc refus des deux
-    # côtés, avec ou sans clé (une clé ne rejoue que ce qui a déjà été fini).
+    # Finir les courses : la session est NOMMÉE. Absente, inconnue, mal
+    # formée : refus des deux côtés.
     ("home_stock/session/finish", "finish_shopping", {}, "refusé"),
     ("home_stock/session/finish", "finish_shopping",
      {"idempotency_key": "finish-1"}, "refusé"),
+    ("home_stock/session/finish", "finish_shopping", {"session_id": 4242}, "refusé"),
+    ("home_stock/session/finish", "finish_shopping", {"session_id": 0}, "refusé"),
+    ("home_stock/session/finish", "finish_shopping", {"session_id": True}, "refusé"),
     ("home_stock/session/finish", "finish_shopping",
-     {"idempotency_key": "x" * 300}, "refusé"),
+     {"session_id": 1, "idempotency_key": "x" * 300}, "refusé"),
+    # Ranger une ligne : mêmes champs des deux côtés. Les cas acceptés
+    # dépendent d'une ligne achetée : ils vivent dans tests/test_finish_shopping.py.
+    ("home_stock/session/store_line", "store_shopping_line",
+     {"line_id": 4242, "location_id": 1}, "refusé"),
+    ("home_stock/session/store_line", "store_shopping_line",
+     {"line_id": 1}, "refusé"),
+    ("home_stock/session/store_line", "store_shopping_line",
+     {"line_id": 0, "location_id": 1}, "refusé"),
+    ("home_stock/session/store_line", "store_shopping_line",
+     {"line_id": 1, "location_id": 1, "remember_location": "oui"}, "refusé"),
+    ("home_stock/session/store_line", "store_shopping_line",
+     {"line_id": 1, "location_id": 1, "best_before": "2026-02-30"}, "refusé"),
 ]
 
 

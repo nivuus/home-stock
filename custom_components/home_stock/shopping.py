@@ -13,8 +13,7 @@ from collections.abc import Callable
 from datetime import UTC, date, datetime
 from typing import Any
 
-from .application import StockManager, _namespaced_key
-from .domain.units import to_base_quantity
+from .application import StockManager
 from .storage import repositories as repo
 from .storage.database import savepoint
 
@@ -141,13 +140,28 @@ class ShoppingService:
     def close_within(self, conn, session: dict[str, Any]) -> dict[str, Any]:
         """The one way a trip becomes `done`, on a transaction the caller holds.
 
-        `close()`, the finish and `store_line`'s own close all come through
-        here, so none of them skips the learning of the store's route.
+        A trip that has not left the shop yet (`closed_at` unset) leaves it
+        here, and its store's route is learned. One that already left it —
+        a finish that kept leftovers « À ranger » — keeps its `closed_at` and
+        is not learned from again: the route was learned at the finish.
+        """
+        if session["closed_at"] is None:
+            self.leave_shop_within(conn, session, state="done")
+        else:
+            repo.set_session_state(conn, session["id"], "done")
+        return repo.get_session(conn, session["id"])
+
+    def leave_shop_within(self, conn, session: dict[str, Any], *,
+                          state: str) -> None:
+        """Stamp the moment the trip left the shop, and learn its route.
+
+        `closed_at` says the trip left the shop; `recent_session_aisle_sequences`
+        learns from every trip that has one, `to_store` included.
         """
         moment = _now()
-        repo.set_session_state(conn, session["id"], "done", closed_at=moment)
-        # L'apprentissage a lieu ICI, dans la transaction de clôture, et
-        # pas à chaque scan : on n'apprend pas d'un parcours en cours.
+        repo.set_session_state(conn, session["id"], state, closed_at=moment)
+        # L'apprentissage a lieu ICI, à la sortie du magasin, et pas à
+        # chaque scan : on n'apprend pas d'un parcours en cours.
         # `_learn_store_route_within` et non la méthode publique —
         # `Database._lock` n'est pas réentrant, et un second `db.write()`
         # figerait la clôture d'une session en plein magasin.
@@ -165,7 +179,13 @@ class ShoppingService:
                     "Store route not learned for store %s; the session is "
                     "closed and the previous route is kept",
                     session["store_id"], exc_info=True)
-        return repo.get_session(conn, session["id"])
+
+    def clear_ticked_within(self, conn, session_id: int, *,
+                            hand_ticked: bool) -> None:
+        """Ticked items leave the list at the end of a trip: those this trip
+        scanned and, when `hand_ticked`, those ticked by hand."""
+        repo.remove_checked_items(conn, session_id, at=_now(),
+                                  hand_ticked=hand_ticked)
 
     # --- lines --------------------------------------------------------------
 
@@ -304,16 +324,19 @@ class ShoppingService:
 
     def store_line(self, line_id: int, *, location_id: int,
                    best_before: str | None,
-                   best_before_estimated: bool = False) -> dict[str, Any]:
+                   best_before_estimated: bool = False,
+                   remember_location: bool = False) -> dict[str, Any]:
         """Turn a bought line into a real batch. This is where stock is created.
 
-        Any line not yet stored, whatever its trip's state: a finished trip
-        leaves the lines it could not place in the « À ranger » card, and
-        they are put away from there.
+        Any line not yet stored, whatever its trip's state: a finish leaves
+        the lines it could not place in the « À ranger » card, and they are
+        put away from there. `remember_location` makes `location_id` the
+        product's default location, in the same transaction: the next trip
+        stocks it there on its own.
 
         One transaction: the line is read, stocked and marked under the
         write lock, so two concurrent calls cannot both stock it. The
-        batch is still keyed `shopping_line:{line_id}`, the key the offline
+        batch is keyed `shopping_line:{line_id}`, the key the offline
         queue's replays and `finish_shopping` rely on.
         """
         with self.manager.db.write() as conn:
@@ -321,11 +344,14 @@ class ShoppingService:
             result = self.store_line_within(
                 conn, line, location_id=location_id, best_before=best_before,
                 best_before_estimated=best_before_estimated)
+            if remember_location:
+                repo.update_product_fields(
+                    conn, line["product_id"], {"default_location_id": location_id})
             if result["already_stored"]:
                 return result
-            # A trip checked out with `session/checkout` closes when its last
-            # line is put away — through close_within, so the store's route
-            # is learned. A `done` trip is never closed a second time.
+            # A trip that left the shop with lines still to put away becomes
+            # `done` when the last one is stored — through close_within, which
+            # learns the route only if the trip has not already done so.
             session = repo.get_session(conn, line["session_id"])
             if (session["state"] == "to_store"
                     and repo.session_totals(conn, session["id"])["pending"] == 0):
@@ -342,29 +368,23 @@ class ShoppingService:
         """
         if best_before is None and best_before_estimated:
             raise ValueError("an estimated best-before date needs a date")
+        if conn.execute("SELECT 1 FROM location WHERE id = ?",
+                        (location_id,)).fetchone() is None:
+            raise ShoppingError("Cet emplacement n'existe pas.")
         line_id = int(line["id"])
         if line["stored_at"]:
             return {"line_id": line_id, "batch_id": line["batch_id"],
                     "already_stored": True}
-        # The same stored key add_stock() writes for this idempotency key:
-        # a batch made by an earlier call is found, never made twice.
-        key = _namespaced_key("add_stock", f"shopping_line:{line_id}")
-        existing = conn.execute(
-            "SELECT batch_id FROM movement WHERE idempotency_key = ?", (key,)
-        ).fetchone()
-        if existing is not None:
-            batch_id = int(existing["batch_id"])
-        else:
-            # record_price_observation=False: the price was already
-            # recorded, with its shop, at scan time in add_line() — put-away
-            # is not a second observation.
-            batch_id = self.manager._add_stock_within(
-                conn, article_id=line["article_id"],
-                quantity=to_base_quantity(line["quantity"]),
-                location_id=location_id, moment=_now(), best_before=best_before,
-                price_per_base_unit=line["unit_price"], key=key,
-                record_price_observation=False,
-                best_before_estimated=best_before_estimated)
+        # record_price_observation=False: the price was already recorded,
+        # with its shop, at scan time in add_line() — put-away is not a
+        # second observation.
+        batch_id = self.manager.add_stock_within(
+            conn, article_id=line["article_id"], quantity=line["quantity"],
+            location_id=location_id, best_before=best_before,
+            price_per_base_unit=line["unit_price"],
+            idempotency_key=f"shopping_line:{line_id}",
+            record_price_observation=False,
+            best_before_estimated=best_before_estimated)
         repo.mark_line_stored(conn, line_id, batch_id=batch_id, stored_at=_now())
         self._learn_shelf_life(conn, line["product_id"])
         return {"line_id": line_id, "batch_id": batch_id, "already_stored": False}

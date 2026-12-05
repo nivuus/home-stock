@@ -222,11 +222,41 @@
     },
     "finish_shopping": {
       "name": "Terminer les courses",
-      "description": "Met en stock toutes les lignes de la session de courses ouverte, chacune à l'emplacement par défaut de son produit, avec une date limite estimée (aujourd'hui plus la durée de conservation apprise, ou sans date). Les lignes dont le produit n'a pas d'emplacement par défaut restent « à ranger » sans rien bloquer. Les articles cochés quittent la liste ; un article coché sans avoir été scanné ne crée aucun stock. La session est ensuite close.",
+      "description": "Met en stock toutes les lignes de la session de courses donnée, chacune à l'emplacement par défaut de son produit, avec une date limite estimée (aujourd'hui plus la durée de conservation apprise, ou sans date). Les lignes dont le produit n'a pas d'emplacement par défaut restent « à ranger » sans rien bloquer : la session est close quand la dernière est rangée. Les articles cochés quittent la liste ; un article coché sans avoir été scanné ne crée aucun stock.",
       "fields": {
+        "session_id": {
+          "name": "Session",
+          "description": "L'identifiant de la session de courses à terminer. Une session déjà terminée rend ce qui a été fait, sans rien recréer."
+        },
         "idempotency_key": {
           "name": "Clé d'idempotence",
-          "description": "Facultative. Rejouée une fois la session close, la même demande rend ce qui a été fait sans rien recréer."
+          "description": "Facultative, acceptée et ignorée."
+        }
+      }
+    },
+    "store_shopping_line": {
+      "name": "Ranger une ligne de courses",
+      "description": "Met en stock une ligne de courses pas encore rangée, à l'emplacement choisi. Une ligne laissée « à ranger » par « Terminer les courses » se range ainsi ; la dernière rangée termine sa session.",
+      "fields": {
+        "line_id": {
+          "name": "Ligne",
+          "description": "L'identifiant de la ligne de courses."
+        },
+        "location_id": {
+          "name": "Emplacement",
+          "description": "L'identifiant de l'emplacement où ranger."
+        },
+        "best_before": {
+          "name": "Date limite",
+          "description": "Facultative."
+        },
+        "remember_location": {
+          "name": "Retenir l'emplacement",
+          "description": "Fait de cet emplacement l'emplacement par défaut du produit : les prochaines courses le rangeront là d'elles-mêmes."
+        },
+        "idempotency_key": {
+          "name": "Clé d'idempotence",
+          "description": "Facultative, acceptée et ignorée."
         }
       }
     }

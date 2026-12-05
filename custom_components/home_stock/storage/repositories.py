@@ -798,20 +798,14 @@ def unclosed_session(conn) -> dict[str, Any] | None:
     ).fetchone())
 
 
-def last_closed_session(conn) -> dict[str, Any] | None:
-    """The trip closed most recently, or None."""
-    return _row(conn.execute(
-        "SELECT * FROM shopping_session WHERE state = 'done'"
-        " ORDER BY closed_at DESC, id DESC LIMIT 1").fetchone())
-
-
 def unstored_lines(conn) -> list[dict[str, Any]]:
-    """Bought lines that never became a batch, across every trip that has
-    left the shop (`to_store` or `done`): the « À ranger » card.
+    """Bought lines that never became a batch, across every `to_store`
+    trip: the « À ranger » card.
 
-    A finished trip leaves here the lines whose product has no default
-    location. They wait without blocking anything; `store_line` takes them
-    whatever the state of their session.
+    A finish leaves its trip `to_store` while lines whose product has no
+    default location wait; the trip becomes `done` when the last one is
+    stored. They block no new trip. Lines of a `done` trip (abandoned with
+    `session/close`) never come back here.
     """
     return _rows(conn.execute(
         """
@@ -822,7 +816,7 @@ def unstored_lines(conn) -> list[dict[str, Any]]:
         JOIN shopping_session s ON s.id = l.session_id
         JOIN article a ON a.id = l.article_id
         JOIN product p ON p.id = a.product_id
-        WHERE l.stored_at IS NULL AND s.state <> 'shopping'
+        WHERE l.stored_at IS NULL AND s.state = 'to_store'
         ORDER BY l.scanned_at, l.id
         """))
 
@@ -1197,11 +1191,14 @@ def recent_session_aisle_sequences(conn, store_id: int,
     qu'on apprend, et deux lignes peuvent être écrites dans un ordre que le
     chariot n'a pas suivi (rejeu de la file hors ligne).
 
-    Seules les sessions closes : on n'apprend pas d'un parcours en cours.
+    Seules les sessions sorties du magasin (`closed_at` posé : closes, ou
+    finies avec des lignes encore à ranger) : on n'apprend pas d'un parcours
+    en cours.
     """
     sessions = _rows(conn.execute(
         "SELECT s.id FROM shopping_session s"
-        " WHERE s.store_id = ? AND s.state = 'done'"
+        " WHERE s.store_id = ? AND s.state <> 'shopping'"
+        "   AND s.closed_at IS NOT NULL"
         " ORDER BY COALESCE(s.closed_at, s.started_at) DESC, s.id DESC"
         " LIMIT ?", (store_id, limit)))
     sequences: list[list[int]] = []
@@ -1938,20 +1935,22 @@ def uncheck_list_item(conn, item_id: int) -> None:
         " line_id = NULL WHERE id = ?", (item_id,))
 
 
-def remove_checked_items(conn, session_id: int, *, at: str) -> None:
-    """At the end of a trip, every ticked item leaves the list.
+def remove_checked_items(conn, session_id: int, *, at: str,
+                         hand_ticked: bool) -> None:
+    """At the end of a trip, ticked items leave the list.
 
-    Those ticked by a scan of this trip, and those ticked by hand (no
-    `line_id`): ticking is only a mark, and a hand-ticked item creates no
-    stock. A hand-ticked item is stamped with the trip that removed it, so
-    the finish can be told again from the data alone.
+    Those ticked by a scan of this trip and, with `hand_ticked`, those ticked
+    by hand (no `line_id`): ticking is only a mark, and a hand-ticked item
+    creates no stock. A hand-ticked item is stamped with the trip that
+    removed it, so the finish can be told again from the data alone.
     """
     conn.execute(
         "UPDATE shopping_list_item SET removed_at = ?,"
         " session_id = COALESCE(session_id, ?)"
         " WHERE checked_at IS NOT NULL AND removed_at IS NULL"
-        "   AND (session_id = ? OR (line_id IS NULL AND session_id IS NULL))",
-        (at, session_id, session_id))
+        "   AND (session_id = ?"
+        "        OR (? AND line_id IS NULL AND session_id IS NULL))",
+        (at, session_id, session_id, int(hand_ticked)))
 
 
 def count_hand_ticked_removed(conn, session_id: int) -> int:

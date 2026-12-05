@@ -972,9 +972,8 @@ def _shopping_error(connection: websocket_api.ActiveConnection, msg: dict[str, A
     # start is a SECOND start, refused in French rather than answering the
     # session the first call opened. ShoppingService.start refuses only
     # while a trip is still open (`shopping`); lines a previous trip left
-    # unstored no longer block a new one — see its docstring and
-    # session/finish (finish_shopping_surfaces.py), which does honour
-    # its key.
+    # unstored no longer block a new one — see its docstring. A replayed
+    # session/finish names its trip (finish_shopping_surfaces.py).
     vol.Optional("idempotency_key"): _bounded_text,
     # Depuis le lot 4 le magasin est une LIGNE (amendement A4) : le panneau
     # envoie une pastille, pas une chaîne. Le nom reste accepté — il crée le
@@ -1122,46 +1121,6 @@ async def session_checkout(hass, connection, msg) -> None:
 
 
 @websocket_api.websocket_command({
-    vol.Required("type"): "home_stock/session/store_line",
-    vol.Required("line_id"): _bounded_int,
-    vol.Required("location_id"): _bounded_int,
-    vol.Optional("best_before"): _iso_date,
-    # Accepted and ignored: store_line already derives its own key internally
-    # (f"shopping_line:{line_id}", see ShoppingService.store_line) — see
-    # session/update_line for why the schema still accepts one uniformly.
-    vol.Optional("idempotency_key"): _bounded_text,
-})
-@websocket_api.async_response
-async def session_store_line(hass, connection, msg) -> None:
-    runtime = _runtime(hass)
-    if runtime is None:
-        _send_not_loaded(connection, msg)
-        return
-    try:
-        result = await hass.async_add_executor_job(partial(
-            runtime.shopping.store_line, msg["line_id"],
-            location_id=msg["location_id"], best_before=msg.get("best_before")))
-    except ShoppingError as err:
-        _shopping_error(connection, msg, err)
-        return
-    except (LookupError, UnitError, ValueError, OverflowError) as err:
-        # Backstop: _bounded_int already bounds line_id/location_id at the
-        # schema level, so this should be unreachable — caught anyway so a
-        # gap there answers a French refusal instead of "Unknown error".
-        _send_domain_error(connection, msg["id"], err)
-        return
-    except sqlite3.IntegrityError as err:
-        # store_line calls the very same manager.add_stock as
-        # home_stock/stock/add: an unknown location_id reaches SQLite as a
-        # FOREIGN KEY violation the same way there, and deserves the same
-        # translation here.
-        _send_integrity_error(connection, msg["id"], err)
-        return
-    await runtime.coordinator.async_request_refresh()
-    connection.send_result(msg["id"], result)
-
-
-@websocket_api.websocket_command({
     vol.Required("type"): "home_stock/session/close",
     # See session/start: the queue stamps this key on every action, closing
     # a session included. Accepted and ignored — closing an already closed
@@ -1302,7 +1261,8 @@ def async_register_websocket(hass: HomeAssistant) -> None:
                     journal_series, aisles_reorder,
                     session_start, session_current, session_add_line,
                     session_update_line, session_remove_line, session_checkout,
-                    session_store_line, session_close,
+                    # session/store_line: finish_shopping_surfaces.py.
+                    session_close,
                     # Lot 4 : ajoutées EN FIN, jamais au milieu.
                     list_items, list_add, list_check, list_uncheck, list_remove,
                     list_refresh, recurring_list, recurring_save, recurring_delete,

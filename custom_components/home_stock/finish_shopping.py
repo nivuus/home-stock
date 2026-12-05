@@ -3,49 +3,50 @@
 Each line goes to its product's default location, dated today plus the
 product's learned shelf life and marked estimated (no shelf life, no date).
 A line whose product has no default location cannot become a batch
-(`batch.location_id` is NOT NULL): it is left unstored, listed by
-`repo.unstored_lines`, and put away later with `store_line`. Items ticked
-on the list leave it, scanned or not; a hand-ticked item creates no stock.
-Then the trip is closed through `ShoppingService.close_within`, which
-learns the store's route.
+(`batch.location_id` is NOT NULL): it is left unstored and the trip stays
+`to_store`, listed by `repo.unstored_lines`, until `store_line` puts the
+last one away. Items ticked on the list leave it, scanned or not; a
+hand-ticked item creates no stock.
 
-All of it is ONE transaction. Once `current_session` only shows an open
-trip, a finish interrupted half-way would leave a checked-out trip no
-screen shows; rolled back whole, the trip stays open and the finish can be
-sent again.
+All of it is ONE transaction: interrupted half-way, it rolls back whole,
+the trip is as it was, and the finish can be sent again.
 """
 from __future__ import annotations
 
 from datetime import date, timedelta
 from typing import Any
 
-from .shopping import ShoppingError, ShoppingService, _now
+from .shopping import ShoppingError, ShoppingService
 from .storage import repositories as repo
 
 
-def finish_shopping(shopping: ShoppingService, *, today: date,
-                    idempotency_key: str | None = None) -> dict[str, Any]:
-    """Finish the open trip and say what was done.
+def finish_shopping(shopping: ShoppingService, session_id: int, *,
+                    today: date) -> dict[str, Any]:
+    """Finish trip `session_id` and say what was done.
 
-    `today` is the household's civil date. Replayed with an
-    `idempotency_key` once no trip is open, it answers for the trip closed
-    last, recomputed from that trip's lines, and writes nothing. Without a
-    key, finishing with no open trip is refused.
+    `today` is the household's civil date. The trip is named, never guessed:
+    a finish replayed by the offline queue after its trip was done must not
+    land on whatever trip is open by then.
 
-    Only the OPEN trip, never one `session/checkout` left `to_store`: a
-    replay arriving after its trip was finished would otherwise pick such a
-    trip up and stock it. That one closes through `session/close` or its
-    last `store_line`, and its lines are in `unstored_lines` meanwhile.
+    - `shopping`: every line is stocked when its product has a default
+      location; ticked items leave the list, hand-ticked ones included.
+      With nothing left to put away the trip is `done`; otherwise it stays
+      `to_store`, out of anyone's way, until its last line is stored.
+    - `to_store` (a finish replayed while leftovers wait, or a trip left by
+      the old `session/checkout`): the same, for its lines still unstored.
+      Only what this trip scanned leaves the list: items ticked by hand
+      since then belong to whatever trip is open now.
+    - `done`: nothing is written; the answer is read back from its lines.
+
+    Leaving the shop learns the store's route, once (`leave_shop_within`).
     """
     with shopping.manager.db.write() as conn:
-        session = repo.current_session(conn)
+        session = repo.get_session(conn, session_id)
         if session is None:
-            closed = repo.last_closed_session(conn) if idempotency_key else None
-            if closed is None:
-                raise ShoppingError("Aucune session de courses en cours.")
-            return _outcome(conn, int(closed["id"]))
+            raise ShoppingError("Cette session de courses n'existe pas.")
+        if session["state"] == "done":
+            return _outcome(conn, session_id)
 
-        session_id = int(session["id"])
         for line in repo.list_lines(conn, session_id, pending_only=True):
             location_id = line["default_location_id"]
             if location_id is None:
@@ -56,8 +57,12 @@ def finish_shopping(shopping: ShoppingService, *, today: date,
             shopping.store_line_within(
                 conn, line, location_id=int(location_id), best_before=best_before,
                 best_before_estimated=shelf_life is not None)
-        repo.remove_checked_items(conn, session_id, at=_now())
-        shopping.close_within(conn, session)
+        shopping.clear_ticked_within(conn, session_id,
+                                     hand_ticked=session["state"] == "shopping")
+        if repo.session_totals(conn, session_id)["pending"] == 0:
+            shopping.close_within(conn, session)
+        elif session["closed_at"] is None:
+            shopping.leave_shop_within(conn, session, state="to_store")
         return _outcome(conn, session_id)
 
 
