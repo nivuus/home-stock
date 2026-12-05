@@ -10,6 +10,7 @@ const RECU: ReceiptSummary = {
 
 const REPONSES: Record<string, unknown> = {
   'home_stock/session/current': null,
+  'home_stock/session/last_finished': null,
   'home_stock/stores/list': { stores: [] },
   'home_stock/list/items': { items: [], store_id: null, store_name: null,
                              estimate: { amount: 0, confidence: 0, priced: 0, total: 0 } },

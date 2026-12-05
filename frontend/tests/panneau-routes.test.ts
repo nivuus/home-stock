@@ -8,6 +8,7 @@ import type { Hass } from '../src/connexion';
  *  échouer le run entier sur un bruit qui n'a rien à voir avec les routes. */
 const REPONSES_VIDES: Record<string, unknown> = {
   'home_stock/session/current': null,
+  'home_stock/session/last_finished': null,
   'home_stock/products/list': { products: [] },
   'home_stock/aisles/list': { aisles: [] },
   'home_stock/locations/list': { locations: [] },

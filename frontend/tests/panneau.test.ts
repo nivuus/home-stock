@@ -864,6 +864,7 @@ const REPONSES_VIDES: Record<string, unknown> = {
   'home_stock/session/unstored': { lines: [] },
   'home_stock/stock/view_settings': { expiration_alert_days: 3, today: '2026-08-21' },
   'home_stock/session/current': null,
+  'home_stock/session/last_finished': null,
   'home_stock/products/list': { products: [] },
   'home_stock/aisles/list': { aisles: [] },
   'home_stock/locations/list': { locations: [] },
