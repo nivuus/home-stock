@@ -137,6 +137,10 @@ describe('hs-icon-button', () => {
     off.addEventListener('click', offClick);
     off.shadowRoot!.querySelector('button')!.click();
     expect(offClick).not.toHaveBeenCalled();
+    // The ha-icon-button branch disables its own inner button; the host
+    // itself must not take the tap either, in both branches.
+    const hostRule = regleDe(feuilleDeLaBalise('hs-icon-button'), ':host([disabled])');
+    expect(declarationValue(hostRule, 'pointer-events')).toBe('none');
   });
 
   it('switches to ha-icon-button once Home Assistant defines it', async () => {

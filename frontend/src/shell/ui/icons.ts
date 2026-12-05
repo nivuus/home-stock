@@ -13,7 +13,7 @@ export type IconName =
   | 'back' | 'scan' | 'plus' | 'check' | 'close'
   | 'search' | 'settings' | 'battery' | 'menu' | 'alert' | 'clock'
   | 'list' | 'more' | 'chevron' | 'calendar' | 'recipe' | 'eat' | 'tools'
-  | 'history' | 'receipt' | 'catalog';
+  | 'history' | 'receipt' | 'catalog' | 'up' | 'down';
 
 export const ICON_PATHS: Record<IconName, string> = {
   // mdi:cart
@@ -69,4 +69,8 @@ export const ICON_PATHS: Record<IconName, string> = {
   receipt: 'M19.5 3.5L18 2L16.5 3.5L15 2L13.5 3.5L12 2L10.5 3.5L9 2L7.5 3.5L6 2L4.5 3.5L3 2V22L4.5 20.5L6 22L7.5 20.5L9 22L10.5 20.5L12 22L13.5 20.5L15 22L16.5 20.5L18 22L19.5 20.5L21 22V2L19.5 3.5M19 19H5V5H19V19M6 15H18V17H6M6 11H18V13H6M6 7H18V9H6V7Z',
   // mdi:archive-outline
   catalog: 'M20 21H4V10H6V19H18V10H20V21M3 3H21V9H3V3M9.5 11H14.5C14.78 11 15 11.22 15 11.5V13H9V11.5C9 11.22 9.22 11 9.5 11M5 5V7H19V5H5Z',
+  // mdi:arrow-up and mdi:arrow-down, the reorder arrows of HA's own lists
+  // (both paths found verbatim in the frontend 20261028.8 bundle).
+  up: 'M13,20H11V8L5.5,13.5L4.08,12.08L12,4.16L19.92,12.08L18.5,13.5L13,8V20Z',
+  down: 'M11,4H13V16L18.5,10.5L19.92,11.92L12,19.84L4.08,11.92L5.5,10.5L11,16V4Z',
 };

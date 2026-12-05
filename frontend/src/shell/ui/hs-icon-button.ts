@@ -43,6 +43,8 @@ export class HsIconButton extends LitElement {
 
   static styles = [tokens, iconButtonStyles, css`
     :host { display: inline-flex; color: var(--hs-text); }
+    /* As hs-button: a disabled host lets no tap through to its listeners. */
+    :host([disabled]) { pointer-events: none; }
     ha-icon-button { --ha-icon-button-size: var(--hs-touch); }
     .icon-button:hover { background: var(--hs-surface-2); }
     .icon-button:disabled { opacity: 0.5; cursor: default; }
