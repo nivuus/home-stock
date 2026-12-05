@@ -74,6 +74,15 @@ async function child(el: Panel, tag: string): Promise<any> {
 
 describe('panel: one trip, from the Courses tab to its receipt', () => {
   let onPop: () => void;
+  // A trip is a phone in a shop: the scan is the floating button of the
+  // bottom bar. jsdom's 1024 px would be desktop, where it is in the header.
+  const initialWidth = window.innerWidth;
+  beforeEach(() => {
+    Object.defineProperty(window, 'innerWidth', { value: 412, configurable: true, writable: true });
+  });
+  afterEach(() => {
+    Object.defineProperty(window, 'innerWidth', { value: initialWidth, configurable: true, writable: true });
+  });
   beforeEach(() => { window.localStorage.clear(); });
   afterEach(() => {
     window.removeEventListener('popstate', onPop);

@@ -1,5 +1,7 @@
-/** The four tabs, at the bottom on phone and tablet, as a rail on the left
- *  on desktop. ALWAYS the four: the old bar hid the current screen's button,
+/** The four tabs: at the bottom on phone and tablet, and in the header on
+ *  desktop, like Home Assistant's own tabbed pages (`hass-tabs-subpage`,
+ *  e.g. Settings > Automations): text tabs in the toolbar, the active one
+ *  underlined. ALWAYS the four: the old bar hid the current screen's button,
  *  which shifted all the others at each navigation. */
 import { LitElement, html, css, nothing } from 'lit';
 import { customElement, property } from 'lit/decorators.js';
@@ -14,7 +16,9 @@ export class HsNavBar extends LitElement {
   /** The tab to highlight, when it is not the table's tab of `current`: a
    *  contextual screen belongs to the tab it was opened from. */
   @property({ attribute: false }) tab: TabId | null = null;
-  @property({ type: Boolean }) rail = false;
+  /** In the header (desktop): text tabs, no icons, no floating action —
+   *  the header carries the scan as an icon button. */
+  @property({ type: Boolean }) top = false;
   @property({ attribute: false }) badges: Partial<Record<TabId, number>> = {};
   /** The current tab's primary action — the scan, on Liste, Stock and
    *  Courses. `null` elsewhere. `text` is what is SHOWN; `label` stays the
@@ -29,10 +33,9 @@ export class HsNavBar extends LitElement {
       display: flex; background: var(--hs-surface);
       border-top: 1px solid var(--hs-divider);
     }
-    .barre.rail {
-      flex-direction: column;
-      border-top: none; border-right: 1px solid var(--hs-divider);
-      height: 100%;
+    .barre.top {
+      height: 100%; align-items: stretch;
+      border-top: none; background: none;
     }
     /* Un bouton flottant NOMMÉ, pas un rond muet. La version ronde ne portait
        son libellé que dans son aria-label : à l'œil, c'était une pastille de
@@ -54,10 +57,6 @@ export class HsNavBar extends LitElement {
       box-shadow: 0 2px 6px rgba(0, 0, 0, 0.3);
       cursor: pointer;
     }
-    /* En rail, l'action reprend le flux, en tête de colonne. */
-    .barre.rail .action {
-      position: static; margin: var(--hs-space-3) auto 0;
-    }
     .destination {
       flex: 1 1 0; position: relative;
       display: flex; flex-direction: column; align-items: center; justify-content: center;
@@ -68,7 +67,21 @@ export class HsNavBar extends LitElement {
       font-family: var(--hs-font); font-size: 0.75rem;
       color: var(--hs-text-2);
     }
-    .barre.rail .destination { flex: 0 0 auto; }
+    /* HA's toolbar tab: the label alone, the active one carried by a bar
+       under it. The bar is a fill (no text on it), so the accent needs only
+       the 3:1 of a graphical object; the label keeps the plain text colour
+       and goes bold, as at the bottom. */
+    .barre.top .destination {
+      flex: 0 0 auto; flex-direction: row;
+      padding: 0 var(--hs-space-4);
+      font-size: 0.875rem; font-weight: 500; text-transform: uppercase;
+      letter-spacing: 0.06em;
+      border-bottom: 2px solid transparent; border-top: 2px solid transparent;
+    }
+    .barre.top .destination.active {
+      font-weight: 600; border-bottom-color: var(--hs-accent);
+    }
+    .barre.top .badge { position: static; }
     /* L'accent NE PEUT PAS servir de couleur de texte ici : posé sur
        --hs-surface, il donne 3,26:1 sous le thème HA par défaut et 2,38:1
        sous Graphite (en service dans la maison) — les deux sous le seuil de
@@ -107,8 +120,8 @@ export class HsNavBar extends LitElement {
   render() {
     const currentTab = this.tab ?? tabOf(this.current);
     return html`
-      <nav class="barre ${this.rail ? 'rail' : ''}">
-        ${this.action ? html`
+      <nav class="barre ${this.top ? 'top' : ''}">
+        ${this.action && !this.top ? html`
           <button class="action" aria-label=${this.action.label}
                   @click=${() => this.dispatchEvent(new CustomEvent('action-primaire',
                     { bubbles: true, composed: true }))}>
@@ -126,7 +139,7 @@ export class HsNavBar extends LitElement {
                     aria-current=${active ? 'page' : nothing}
                     aria-label=${count > 0 ? `${tab.label}, ${count} en attente` : tab.label}
                     @click=${() => this.choose(tab.id)}>
-              <hs-icon name=${tab.icon}></hs-icon>
+              ${this.top ? nothing : html`<hs-icon name=${tab.icon}></hs-icon>`}
               <span>${tab.label}</span>
               ${count > 0 ? html`<span class="badge">${count}</span>` : nothing}
             </button>`;

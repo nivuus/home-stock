@@ -1,12 +1,19 @@
 /** The Home Assistant style header: the sidebar menu button at a tab root,
  *  the ← on a sub-page, the title, and the two indicators — writes waiting
- *  in the offline queue, and the server's last refusal. */
+ *  in the offline queue, and the server's last refusal.
+ *
+ *  On desktop (`wide`) it is laid out like HA's `hass-tabs-subpage`: the
+ *  tabs (slotted `tabs`) sit in the toolbar, the title is dropped at a tab
+ *  root (the active tab already names the page) and kept on a sub-page,
+ *  and the scan is an icon button at the end, where HA puts its actions. */
 import { LitElement, html, css, nothing } from 'lit';
 import { customElement, property } from 'lit/decorators.js';
 import { tokens } from './ui/tokens';
 import './ui/hs-icon';
 import './ui/hs-menu-button';
 import './ui/hs-back-button';
+import './ui/hs-icon-button';
+import type { IconName } from './ui/icons';
 import { destinationOf, type Ecran } from './destinations';
 import type { Hass } from '../connexion';
 
@@ -16,6 +23,10 @@ export class HsHeader extends LitElement {
   /** Passed through to the menu button, which reads the sidebar mode. */
   @property({ attribute: false }) hass?: Hass;
   @property({ type: Boolean }) narrow = false;
+  /** Desktop: the tabs go in this toolbar (see the class comment). */
+  @property({ type: Boolean }) wide = false;
+  /** The current tab's primary action, shown as an icon button when wide. */
+  @property({ attribute: false }) action: { icon: IconName; label: string } | null = null;
   @property({ type: Number }) pending = 0;
   /** The server's message, already in French: never reworded. */
   @property({ attribute: false }) error: string | null = null;
@@ -33,10 +44,13 @@ export class HsHeader extends LitElement {
       border-bottom: var(--app-header-border-bottom, 1px solid var(--hs-divider));
     }
     .titre {
-      flex: 1; margin-inline-start: var(--hs-space-3);
+      flex: 1 1 auto; margin-inline-start: var(--hs-space-3);
       font-size: 1.25rem; font-weight: 400;
       white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
     }
+    .barre.wide .titre { flex: 0 1 auto; margin-inline-end: var(--hs-space-4); }
+    .onglets { display: flex; align-self: stretch; min-width: 0; }
+    .espace { flex: 1 1 auto; }
     .attente {
       display: inline-flex; align-items: center; gap: var(--hs-space-1);
       padding-inline-end: var(--hs-space-3);
@@ -72,15 +86,22 @@ export class HsHeader extends LitElement {
   render() {
     const destination = destinationOf(this.current);
     return html`
-      <div class="barre">
+      <div class="barre ${this.wide ? 'wide' : ''}">
         ${destination.root
           ? html`<hs-menu-button .hass=${this.hass} .narrow=${this.narrow}></hs-menu-button>`
           : html`<hs-back-button label="Retour" @click=${this.back}></hs-back-button>`}
-        <span class="titre">${destination.label}</span>
+        ${this.wide && destination.root ? nothing : html`<span class="titre">${destination.label}</span>`}
+        ${this.wide ? html`<div class="onglets"><slot name="tabs"></slot></div>
+          <span class="espace"></span>` : nothing}
         ${this.pending > 0 ? html`
           <span class="attente">
             <hs-icon name="clock"></hs-icon>${this.pending} en attente
           </span>` : nothing}
+        ${this.wide && this.action ? html`
+          <hs-icon-button class="action" .icon=${this.action.icon} .label=${this.action.label}
+            title=${this.action.label}
+            @click=${() => this.dispatchEvent(new CustomEvent('action-primaire',
+              { bubbles: true, composed: true }))}></hs-icon-button>` : nothing}
       </div>
       ${this.error ? html`
         <p class="erreur" role="alert">

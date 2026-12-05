@@ -2029,10 +2029,9 @@ const SCENARIOS_LARGES = [
     elementAttendu: { enfant: 'home-stock-catalogue', selector: '.dense .volet-edition' },
   },
   {
-    // La coquille bascule en rail à gauche au-delà de 1000 px. C'est le seul
-    // format où ça se mesure, et le seul endroit où `flex-direction: row`
-    // remplace `column-reverse` sans que l'ordre du DOM ne bouge.
-    nom: 'Coquille : rail à gauche, en-tête et contenu à droite',
+    // Au-delà de 1000 px les onglets montent dans l'en-tête, comme dans les
+    // pages à onglets de Home Assistant. C'est le seul format où ça se mesure.
+    nom: 'Coquille : onglets dans l’en-tête, pas de barre basse',
     fixture: {
       reponses: {
         'home_stock/session/current': null,
@@ -2044,7 +2043,7 @@ const SCENARIOS_LARGES = [
     },
     actions: [{ type: 'click-nav', ecran: 'catalogue' }],
     ecranAttendu: 'home-stock-catalogue',
-    elementAttendu: { enfant: 'hs-nav-bar', selector: '.barre.rail' },
+    elementAttendu: { enfant: 'hs-nav-bar', selector: '.barre.top' },
   },
 ];
 

@@ -37,7 +37,7 @@ export class EcranJournal extends LitElement {
    *  le panneau, qui la MESURE (`window.innerWidth`) et laisse un hôte étroit
    *  la refuser. Faux par défaut : l'écran étroit reste la mise en page de
    *  référence, et c'est la large qui doit se justifier. */
-  @property({ type: Boolean }) large = false;
+  @property({ type: Boolean, reflect: true }) large = false;
 
   @state() jour: JourJournal | null = null;
   @state() serie: SerieJournal | null = null;
@@ -335,10 +335,10 @@ export class EcranJournal extends LitElement {
     }
     .objectif-semaine { font-size: 0.9rem; color: var(--hs-text-2); }
     /* The touch target of .barre is fixed (a full-height column here, a
-       full-width row under 700 px), never the size of the bucket, which
+       full-width row when the panel is not wide), never the size of the bucket, which
        would only grow the big days and shrink the small ones below 62 px.
        Fourteen buckets on 412 px do not fit as 62 px columns, so under
-       700 px the graph becomes a list of stacked rows, each full width,
+       the dense width the graph becomes a list of stacked rows, each full width,
        where the width of the fill carries the value. */
     .carte-barres { display: block; margin-block: var(--hs-space-2) var(--hs-space-4); }
     .barres { display: flex; gap: var(--hs-space-1); padding: var(--hs-space-3); box-sizing: border-box; }
@@ -356,17 +356,20 @@ export class EcranJournal extends LitElement {
       display: block; width: 100%; height: var(--part); min-height: 4px;
       border-radius: 4px 4px 0 0; background: var(--hs-accent); pointer-events: none;
     }
-    @media (max-width: 700px) {
-      .barres { flex-direction: column; }
-      .barre { flex: none; width: 100%; height: auto; min-height: var(--hs-touch); align-items: stretch; }
-      /* Stretched, not height: 100%: the button's height is auto (a
-         min-height only), so a percentage resolves to nothing and the fill
-         collapsed to 0 px, every bar invisible on a phone. */
-      .barre-remplissage {
-        width: var(--part); height: auto; align-self: stretch; min-width: 4px; min-height: 0;
-        border-start-start-radius: 0; border-end-start-radius: 0;
-        border-start-end-radius: 4px; border-end-end-radius: 4px;
-      }
+    /* Stacked rows whenever the PANEL is not wide, not under a 700 px
+       window: with HA's sidebar docked, a 1100 px window leaves the panel
+       about 850 px, and fourteen 62 px columns overflowed it. */
+    :host(:not([large])) .barres { flex-direction: column; }
+    :host(:not([large])) .barre {
+      flex: none; width: 100%; height: auto; min-height: var(--hs-touch); align-items: stretch;
+    }
+    /* Stretched, not height: 100%: the button's height is auto (a
+       min-height only), so a percentage resolves to nothing and the fill
+       collapsed to 0 px, every bar invisible on a phone. */
+    :host(:not([large])) .barre-remplissage {
+      width: var(--part); height: auto; align-self: stretch; min-width: 4px; min-height: 0;
+      border-start-start-radius: 0; border-end-start-radius: 0;
+      border-start-end-radius: 4px; border-end-end-radius: 4px;
     }
     .titre-jour {
       margin: var(--hs-space-4) var(--hs-space-2) var(--hs-space-2);

@@ -276,6 +276,15 @@ describe('panneau : le scan devient une fiche, avec le bon mode', () => {
 });
 
 describe('panel: out of a trip, the item sheet puts the item away itself', () => {
+  // A trip is a phone in a shop: the scan is the floating button of the
+  // bottom bar. jsdom's 1024 px would be desktop, where it is in the header.
+  const initialWidth = window.innerWidth;
+  beforeEach(() => {
+    Object.defineProperty(window, 'innerWidth', { value: 412, configurable: true, writable: true });
+  });
+  afterEach(() => {
+    Object.defineProperty(window, 'innerWidth', { value: initialWidth, configurable: true, writable: true });
+  });
   beforeEach(() => { window.localStorage.clear(); });
   afterEach(() => { document.body.innerHTML = ''; });
 
@@ -844,16 +853,17 @@ describe('la navigation du lot 4', () => {
 // pourquoi il vaut hors du panneau Home Assistant, dans le harnais du
 // vérificateur de rendu, qui ne fournit aucun `narrow`.
 
-/** Les sept écrans que la largeur sert, plus `planning` qui la recevait déjà. */
+/** Les écrans que la largeur sert. */
 const ECRANS_DENSES = ['catalogue', 'journal', 'liste', 'reglages', 'ticket',
-                       'equipements', 'piles', 'planning'] as const;
+                       'equipements', 'piles', 'planning', 'stock', 'courses', 'plus'] as const;
 
-/** Les dix autres. Une main, debout, ou un magasin : la largeur ne leur
+/** Les autres. Une main, debout, ou un magasin : la largeur ne leur
  *  apporte rien, et une mise en page conditionnelle est une seconde mise en
  *  page à tenir. */
-// `stock` left the dense list with Task 8: the Stock tab is one column of
-// cards, like Plus, at every width.
-const ECRANS_ETROITS = ['stock', 'scanner', 'fiche', 'courses', 'plus',
+// Stock, Courses and Plus came back to the dense list with the header tabs:
+// the four tab screens share one page frame (shell/ui/page-styles.ts), two
+// columns of cards when wide.
+const ECRANS_ETROITS = ['scanner', 'fiche',
                         'recettes', 'recette', 'validation', 'consommation'] as const;
 
 /** De quoi laisser CHAQUE écran se charger sans lever : ce bloc les monte
@@ -941,7 +951,7 @@ describe('panneau : le socle de la vue dense (lot 6)', () => {
     expect(p.large).toBe(false);
   });
 
-  it('passe large aux sept écrans denses et à eux seuls', async () => {
+  it('passe large aux écrans denses et à eux seuls', async () => {
     // Le garde-fou de la décision « dix écrans ne changent pas » : si demain
     // quelqu'un branche `large` sur le scanner, ce test le dit tout de suite.
     const p = await monterLarge({ largeurFenetre: 1280 });

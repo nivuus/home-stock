@@ -7,7 +7,7 @@ afterEach(() => { document.body.innerHTML = ''; });
 async function monter(props: Record<string, unknown> = {}) {
   const el = document.createElement('hs-nav-bar') as HTMLElement
     & { updateComplete: Promise<unknown> } & Record<string, unknown>;
-  Object.assign(el, { current: 'liste', rail: false, badges: {} }, props);
+  Object.assign(el, { current: 'liste', top: false, badges: {} }, props);
   document.body.appendChild(el);
   await el.updateComplete;
   return el;
@@ -64,9 +64,12 @@ describe('barre de navigation', () => {
       .getAttribute('aria-label')).toBe('Courses, 3 en attente');
   });
 
-  it('passe en rail quand on le lui demande', async () => {
-    const el = await monter({ rail: true });
-    expect(el.shadowRoot!.querySelector('.barre')!.classList.contains('rail')).toBe(true);
+  it('passe en onglets d’en-tête quand on le lui demande : texte seul, sans action flottante', async () => {
+    const el = await monter({ top: true,
+      action: { icon: 'scan', label: 'Scanner un article', text: 'Scanner' } });
+    expect(el.shadowRoot!.querySelector('.barre')!.classList.contains('top')).toBe(true);
+    expect(el.shadowRoot!.querySelectorAll('.destination hs-icon')).toHaveLength(0);
+    expect(el.shadowRoot!.querySelector('.action')).toBeNull();
   });
 
   it('rend une action primaire quand on lui en donne une', async () => {

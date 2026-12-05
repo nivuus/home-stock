@@ -138,7 +138,12 @@ export class EcranScanner extends LitElement {
   }
 
   static styles = [tokens, css`
-    :host { display: block; padding: 12px; box-sizing: border-box; color: var(--hs-text); }
+    /* 600 px at most, like the tab screens: a 1900 px wide Scan button on a
+       desktop reads as a banner, not a button. */
+    :host {
+      display: block; max-width: 600px; margin: 0 auto;
+      padding: 12px; box-sizing: border-box; color: var(--hs-text);
+    }
     .session-banniere {
       background: var(--hs-surface-2); padding: 8px 12px; border-radius: 8px;
       margin: 0 0 12px; text-align: center;
