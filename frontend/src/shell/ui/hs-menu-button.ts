@@ -5,8 +5,9 @@
  *  (`docs/claude/ha-components.md`), so on the kitchen tablet the fallback IS
  *  the rendering. In HA 2026.11 the element takes no property: it reads the
  *  narrow flag and the sidebar mode from context, and renders nothing unless
- *  the viewport is narrow or the sidebar is set to always hidden. The
- *  fallback applies the same rule from `narrow` and `hass.dockedSidebar`,
+ *  the viewport is narrow or the sidebar is set to always hidden, and never
+ *  in kiosk mode. The fallback applies the same rule from `narrow`,
+ *  `hass.dockedSidebar` and `hass.kioskMode`,
  *  and fires the same `hass-toggle-menu` event (bubbles, composed) that
  *  `home-assistant-main` listens for. */
 import { LitElement, html, css, nothing } from 'lit';
@@ -18,8 +19,8 @@ import './hs-icon';
 
 const HA_MENU_BUTTON = 'ha-menu-button';
 
-/** What this wrapper reads of `hass`: only the sidebar mode. */
-type SidebarHass = { dockedSidebar?: 'docked' | 'always_hidden' | 'auto' };
+/** What this wrapper reads of `hass`: the sidebar mode and kiosk mode. */
+type SidebarHass = { dockedSidebar?: 'docked' | 'always_hidden' | 'auto'; kioskMode?: boolean };
 
 @customElement('hs-menu-button')
 export class HsMenuButton extends LitElement {
@@ -54,7 +55,8 @@ export class HsMenuButton extends LitElement {
       // Passed for older frontends that still read them; 2026.11 reads context.
       return html`<ha-menu-button .hass=${this.hass} .narrow=${this.narrow}></ha-menu-button>`;
     }
-    const shown = this.narrow || this.hass?.dockedSidebar === 'always_hidden';
+    const shown = !this.hass?.kioskMode
+      && (this.narrow || this.hass?.dockedSidebar === 'always_hidden');
     if (!shown) return nothing;
     return html`
       <button class="icon-button" aria-label=${this.label} @click=${this.toggle}>

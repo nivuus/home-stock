@@ -67,6 +67,9 @@ describe('replis, sans Home Assistant (la tablette de la cuisine)', () => {
     const masquee = await monter('hs-menu-button',
       { narrow: false, hass: { dockedSidebar: 'always_hidden' } });
     expect(masquee.shadowRoot!.querySelector('button')).not.toBeNull();
+    // Kiosk mode hides it, as it hides ha-menu-button.
+    const kiosque = await monter('hs-menu-button', { narrow: true, hass: { kioskMode: true } });
+    expect(kiosque.shadowRoot!.querySelector('button')).toBeNull();
   });
 
   it('hs-back-button : un bouton nommé, à la cible tactile de la tablette', async () => {
