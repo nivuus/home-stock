@@ -23,7 +23,15 @@ type Action = {
   repondre?: (reponse: unknown) => void;
   /** Resolves the displayable reason of a final refusal, `null` otherwise. */
   reportRefusal?: (reason: string | null) => void;
+  /** Resolves the FINAL outcome. Unlike the three above, it is kept across
+   *  transport failures: it fires on the replay that sends or refuses the
+   *  action, however late, as long as the page lives. */
+  settle?: (outcome: Settlement) => void;
 };
+
+/** What finally became of an action: sent (with the server's answer), or
+ *  refused (with the displayable reason). Never « still queued ». */
+export type Settlement = { sent: true; response: unknown } | { sent: false; reason: string };
 
 /** Un refus tranché par le serveur (mauvaise requête, règle métier) répond
  *  toujours avec ce couple — c'est ainsi que `send_error` répond côté HA. Une
@@ -108,6 +116,11 @@ export type SuiviAction = {
    *  raw schema text), or `null` when the action was sent or is queued. For
    *  a screen whose own overlay hides the panel's banner. Additive. */
   refusal: Promise<string | null>;
+  /** The final outcome, waiting through network failures for the replay
+   *  that sends or refuses this action. Never resolved for an action still
+   *  queued when the page goes (a stored action has no caller left).
+   *  Additive: for a screen that must show what the server answered. */
+  settled: Promise<Settlement>;
 };
 
 const CLE_STOCKAGE = 'home_stock.file';
@@ -145,9 +158,11 @@ export class FileAttente {
     const reponse = new Promise<unknown>((resolve) => { repondre = resolve; });
     let reportRefusal!: (reason: string | null) => void;
     const refusal = new Promise<string | null>((resolve) => { reportRefusal = resolve; });
-    this.actions.push({ type, charge: contenu, resoudre, repondre, reportRefusal });
+    let settle!: (outcome: Settlement) => void;
+    const settled = new Promise<Settlement>((resolve) => { settle = resolve; });
+    this.actions.push({ type, charge: contenu, resoudre, repondre, reportRefusal, settle });
     this.ecrire();
-    return { cle: contenu.idempotency_key as string, sort, reponse, refusal };
+    return { cle: contenu.idempotency_key as string, sort, reponse, refusal, settled };
   }
 
   size(): number {
@@ -212,6 +227,7 @@ export class FileAttente {
           action.resoudre?.('refusee');
           action.repondre?.(undefined);
           action.reportRefusal?.(messageAffichable(erreur)); // policy: allow-fr (pre-existing names)
+          action.settle?.({ sent: false, reason: messageAffichable(erreur) }); // policy: allow-fr
           this.surRefus?.(action, messageAffichable(erreur));
           continue;
         }
@@ -238,6 +254,7 @@ export class FileAttente {
       action.resoudre?.('envoyee');
       action.repondre?.(reponse);
       action.reportRefusal?.(null);
+      action.settle?.({ sent: true, response: reponse });
     }
   }
 

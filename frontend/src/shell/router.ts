@@ -26,6 +26,9 @@ export const LEGACY_SEGMENTS: Readonly<Record<string, Ecran>> = {
   settings: 'reglages',
   receipt: 'ticket',
   cart: 'courses',
+  // The put-away screen is gone: what a trip leaves is on the Stock tab's
+  // « À ranger » card. policy: allow-fr (a displayed card title)
+  'put-away': 'stock',
 };
 
 const BY_SEGMENT = new Map(DESTINATIONS.map((d) => [d.segment, d]));

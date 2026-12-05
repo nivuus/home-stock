@@ -24,6 +24,13 @@ export function formaterNombre(valeur: number): string {
   return (Math.round(valeur * 100) / 100).toString().replace('.', ',');
 }
 
+/** A number written the way the person's locale writes it (« 0,5 » in French,
+ *  « 0.5 » in English), at most two decimals. `formaterNombre` above is
+ *  French only; screens that know the Home Assistant locale use this one. */
+export function formatLocalNumber(value: number, locale: string): string {
+  return new Intl.NumberFormat(locale, { maximumFractionDigits: 2 }).format(value);
+}
+
 /** Les fractions qu'on écrit vraiment en cuisine, et rien d'autre.
  *
  *  Volontairement court : on veut « ½ » et « ¾ », pas une bibliothèque de

@@ -40,7 +40,7 @@ import type { Connexion } from '../connexion';
 import type { FileAttente } from '../file-attente';
 import { analyserNombre } from '../nombres';
 import type { UniteBase } from './fiche';
-import type { Emplacement } from './rangement';
+import type { Emplacement } from '../stock-groupes';
 import { tokens } from '../shell/ui/tokens';
 import '../shell/ui/hs-button';
 import { matchesSearch } from '../fold';
@@ -284,10 +284,10 @@ export class EcranCatalogue extends LitElement {
     this.brouillon = { ...this.brouillon, [champ]: valeur };
   }
 
-  /** Empile puis rejoue tout de suite, comme `<home-stock-panier>` et
-   *  `<home-stock-rangement>` : `file-changee` tient le compteur du panneau
-   *  à jour, avant l'envoi puis après. Sans `file`, aucune écriture — il
-   *  n'existe plus de deuxième chemin par `connexion` directe. */
+  /** Queues then replays at once, like the Courses cart and the item
+   *  sheet: `file-changee` keeps the panel's count current, before the send
+   *  and after. Without `file`, no write: there is no second path through
+   *  `connexion` any more. */
   private ecrire(type: string, charge: Record<string, unknown>): Promise<boolean> {
     if (!this.file) return Promise.resolve(false);
     const suivi = this.file.ajouter(type, charge);

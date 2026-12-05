@@ -8,6 +8,8 @@
   makes the location the product's default and `estimate_best_before`
   dates it like a finish: the put-away card's tap on the Stock tab.
 - `home_stock/session/unstored`: a read for the put-away card.
+- `home_stock/session/last_finished` (`last_trip.py`): a read for the Courses
+  tab's receipt photo after a reload.
 
 Each pair reads the same fields, so they refuse and accept exactly the
 same inputs. `idempotency_key` is accepted and ignored: both writes are
@@ -36,8 +38,10 @@ from .admin_only import register_command, register_service
 from .const import DOMAIN
 from .error_surface import send_domain_error
 from .finish_shopping import finish_shopping
+from .last_trip import session_last_finished
 from .services import _run
 from .shopping import ShoppingError
+from .stock_estimate import ESTIMATE_FIELD, one_date_source
 from .storage import repositories as repo
 from .validators import bounded_int, bounded_text, iso_date
 
@@ -59,17 +63,10 @@ STORE_LINE_FIELDS: Final = {
     vol.Optional("remember_location", default=False): bool,
     # Date the batch like « Terminer » does (`shopping.estimated_best_before`),
     # marked estimated: the put-away card's tap on the Stock tab.
-    vol.Optional("estimate_best_before", default=False): bool,
+    ESTIMATE_FIELD: bool,
     vol.Optional("idempotency_key"): bounded_text,
 }
 
-
-def _one_date_source(data: dict[str, Any]) -> dict[str, Any]:
-    """A date given, or a date estimated: never both. Part of the one schema
-    both surfaces read, so both refuse alike."""
-    if data.get("estimate_best_before") and data.get("best_before") is not None:
-        raise vol.Invalid("best_before and estimate_best_before are exclusive")
-    return data
 
 _NOT_LOADED: Final = "Le garde-manger n'est pas configuré."
 
@@ -117,7 +114,7 @@ async def session_finish(hass, connection, msg) -> None:
 
 @websocket_api.websocket_command(vol.All(
     vol.Schema({vol.Required("type"): STORE_LINE_COMMAND, **STORE_LINE_FIELDS}),
-    _one_date_source))
+    one_date_source))
 @websocket_api.async_response
 async def session_store_line(hass, connection, msg) -> None:
     """Put one bought line away, in any trip that has not stored it yet."""
@@ -182,11 +179,12 @@ def async_register_finish_shopping_surfaces(hass: HomeAssistant) -> None:
     register_command(hass, session_finish)
     register_command(hass, session_store_line)
     register_command(hass, session_unstored)
+    register_command(hass, session_last_finished)
     # Both act AND answer what they did: OPTIONAL, as for set_best_before.
     register_service(
         hass, SERVICE, partial(_service, hass), schema=vol.Schema(FIELDS),
         supports_response=SupportsResponse.OPTIONAL)
     register_service(
         hass, STORE_LINE_SERVICE, partial(_store_line_service, hass),
-        schema=vol.All(vol.Schema(STORE_LINE_FIELDS), _one_date_source),
+        schema=vol.All(vol.Schema(STORE_LINE_FIELDS), one_date_source),
         supports_response=SupportsResponse.OPTIONAL)

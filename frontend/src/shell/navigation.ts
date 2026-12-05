@@ -121,9 +121,8 @@ export class Navigator {
     return echo;
   }
 
-  /** `replace` forces a replacement: correcting the URL (unknown route, the
-   *  put-away guard re-posting its own path) never deserves an entry, and
-   *  never unwinds. */
+  /** `replace` forces a replacement: correcting the URL (an unknown or a
+   *  legacy route) never deserves an entry, and never unwinds. */
   go(to: Ecran, param: string | number | null = null,
      options: { replace?: boolean } = {}): void {
     if (this.pending) {

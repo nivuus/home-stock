@@ -17,7 +17,7 @@ totals. A small allowance absorbs a client clock running slightly ahead.
 """
 from __future__ import annotations
 
-from datetime import UTC, datetime, timedelta
+from datetime import UTC, date, datetime, timedelta, tzinfo
 from typing import Any, Final
 
 import voluptuous as vol
@@ -61,3 +61,8 @@ def past_moment(value: Any, *, now: datetime | None = None) -> str:
     if utc > reference + CLOCK_SKEW_ALLOWANCE:
         raise vol.Invalid(f"occurred_at est dans le futur : {value!r}")
     return to_stored_moment(utc)
+
+
+def civil_date_of(stored: str, tz: tzinfo) -> date:
+    """The household's date of a stored moment (naive UTC, see above)."""
+    return datetime.fromisoformat(stored).replace(tzinfo=UTC).astimezone(tz).date()

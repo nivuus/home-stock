@@ -2,7 +2,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import '../src/ecrans/reglages';
 import { deplacer } from '../src/ecrans/reglages';
 import type { Rayon } from '../src/ecrans/catalogue';
-import type { Emplacement } from '../src/ecrans/rangement';
+import type { Emplacement } from '../src/stock-groupes';
 import type { Connexion } from '../src/connexion';
 
 describe('deplacer', () => {

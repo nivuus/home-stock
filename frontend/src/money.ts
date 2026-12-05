@@ -17,3 +17,26 @@ export function formatMoney(value: number, format: MoneyFormat): string {
   }
   return formatter.format(value);
 }
+
+function currencyFormatter(format: MoneyFormat): Intl.NumberFormat {
+  return new Intl.NumberFormat(format.locale, { style: 'currency', currency: format.currency });
+}
+
+/** The currency's symbol as this locale writes it (« € », « $ », « ￥ »),
+ *  for a per-piece price label. */
+export function currencySymbol(format: MoneyFormat): string {
+  return currencyFormatter(format).formatToParts(0).find((p) => p.type === 'currency')?.value
+    ?? format.currency;
+}
+
+/** An amount as an input field shows it: the locale's decimal separator and
+ *  the currency's decimals (none for JPY), with no symbol and no grouping,
+ *  so it reads back through `analyserNombre` as typed. Western digits: the
+ *  parser reads no other numbering system yet. */
+export function formatAmountForInput(value: number, format: MoneyFormat): string {
+  const digits = currencyFormatter(format).resolvedOptions().maximumFractionDigits ?? 2;
+  return new Intl.NumberFormat(format.locale, {
+    minimumFractionDigits: digits, maximumFractionDigits: digits,
+    useGrouping: false, numberingSystem: 'latn',
+  }).format(value);
+}

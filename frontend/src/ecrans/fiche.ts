@@ -1,7 +1,7 @@
-// policy: allow-long-file -- already 616 lines on main; this branch only renames identifiers
-// to English. The split is its own change (Task 12 of the panel redesign).
+// policy: allow-long-file -- 589 lines, down from 616 (price helpers moved to pack-price.ts,
+// the out-of-trip put-away to fiche-rangement.ts); split in Task 12.
 /** La fiche article : ce que le scan rend, avant que l'article ne rejoigne le
- *  panier ou le rangement.
+ *  panier, ou le stock directement hors courses (`fiche-rangement.ts`).
  *
  *  Les prix de la maison sont TOUJOURS par unité de base (le gramme, le
  *  millilitre ou la pièce) — c'est ce que `home_stock/lookup` renvoie dans
@@ -25,6 +25,9 @@ import { customElement, property, state } from 'lit/decorators.js';
 import type { Connexion } from '../connexion';
 import type { FileAttente } from '../file-attente';
 import { tokens } from '../shell/ui/tokens';
+import { basePriceFromInput, packPriceText, positiveFromInput } from '../pack-price';
+import { currencySymbol, formatMoney, type MoneyFormat } from '../money';
+import './fiche-rangement';
 
 export type UniteBase = 'g' | 'ml' | 'piece';
 
@@ -111,44 +114,6 @@ export function libellesChamps(colonnes: string[]): string {
   return colonnes.map((c) => LIBELLES_CHAMPS[c] ?? c).join(', ');
 }
 
-/** Le prix par unité de base, ramené à ce qu'affiche le champ.
- *
- *  À la pièce, le prix du paquet EST le prix par unité de base : rien à
- *  convertir. Au gramme/millilitre, il faut le poids du paquet — sans lui,
- *  aucune conversion n'est possible, et mieux vaut un champ vide qu'un
- *  chiffre faux. */
-export function displayedPackPrice(prixParBase: number | null | undefined,
-                                  unite: UniteBase | null, poids: number | null): string {
-  if (prixParBase === null || prixParBase === undefined) return '';
-  if (unite === 'piece') return prixParBase.toFixed(2).replace('.', ',');
-  if (unite === 'g' || unite === 'ml') {
-    if (poids === null || poids <= 0) return '';
-    return (prixParBase * poids).toFixed(2).replace('.', ',');
-  }
-  return '';
-}
-
-/** L'inverse : ce que l'utilisateur a tapé pour le paquet, ramené au prix par
- *  unité de base — la seule forme que la maison enregistre. `null` quand la
- *  saisie n'est pas un nombre, ou quand convertir demanderait de deviner un
- *  diviseur (unité inconnue, ou poids manquant pour un produit pesé). */
-export function prixBaseDepuisSaisie(saisie: string, unite: UniteBase | null,
-                                     poids: number | null): number | null {
-  const nombre = Number.parseFloat(saisie.trim().replace(',', '.'));
-  if (!Number.isFinite(nombre)) return null;
-  if (unite === 'piece') return nombre;
-  if (unite === 'g' || unite === 'ml') {
-    if (poids === null || poids <= 0) return null;
-    return nombre / poids;
-  }
-  return null;
-}
-
-function nombreDepuisSaisie(saisie: string): number | null {
-  const nombre = Number.parseFloat(saisie.trim().replace(',', '.'));
-  return Number.isFinite(nombre) && nombre > 0 ? nombre : null;
-}
-
 /** Le poids déjà enregistré, sans jamais en deviner un : celui de l'article
  *  s'il existe déjà, celui qu'Open Food Facts donne pour le paquet scanné
  *  sinon (le même quel que soit le produit choisi — c'est le poids du
@@ -185,10 +150,9 @@ export class FicheArticle extends LitElement {
   @property({ attribute: false }) result!: LookupResult;
   @property({ attribute: false }) mode: 'panier' | 'rangement' = 'rangement';
   @property({ attribute: false }) connexion?: Connexion;
-  /** La file hors-ligne du panneau. Utilisée pour la correction de poids
-   *  d'un article déjà connu (`article/update`) : comme les ajouts au
-   *  panier, elle ne doit jamais faire échouer tout le geste parce que le
-   *  réseau est mauvais — exactement la situation d'un rayon de magasin. */
+  @property({ attribute: false }) money?: MoneyFormat; // no price shows without it
+  /** The panel's offline queue, for the weight fix of a known article
+   *  (`article/update`): a bad network in the aisle must not fail it. */
   @property({ attribute: false }) file?: FileAttente;
 
   @state() private productChoisi: number | 'new' | null = null;
@@ -207,6 +171,8 @@ export class FicheArticle extends LitElement {
   @state() private erreurAction: string | null = null;
   @state() private erreurUnites: string | null = null;
   @state() private enCours = false;
+  /** Resolved out of a trip: the put-away step replaces the main button. */
+  @state() private toPutAway: ReadyItem | null = null;
 
   protected willUpdate(changed: PropertyValues): void {
     if (changed.has('result') && this.result) {
@@ -222,6 +188,7 @@ export class FicheArticle extends LitElement {
       this.erreurAction = null;
       this.erreurUnites = null;
       this.produitsBaseUnit = {};
+      this.toPutAway = null;
     }
   }
 
@@ -266,7 +233,7 @@ export class FicheArticle extends LitElement {
   }
 
   private get poidsEffectif(): number | null {
-    return nombreDepuisSaisie(this.poidsPaquet);
+    return positiveFromInput(this.poidsPaquet); // policy: allow-fr (existing field)
   }
 
   /** Ce que le champ prix affiche : la saisie de l'utilisateur si elle
@@ -276,7 +243,7 @@ export class FicheArticle extends LitElement {
     if (this.prixSaisi !== null) return this.prixSaisi;
     const unite = this.uniteConnue();
     const poids = unite === 'piece' ? null : this.poidsEffectif;
-    return displayedPackPrice(this.result.price?.price_per_base_unit, unite, poids);
+    return this.money ? packPriceText(this.result.price?.price_per_base_unit, unite, poids, this.money) : ''; // policy: allow-fr
   }
 
   private get raisonBlocage(): string | null {
@@ -355,10 +322,11 @@ export class FicheArticle extends LitElement {
       const quantite = unite === 'piece' ? this.quantitePaquets : poids! * this.quantitePaquets;
       const detail: ReadyItem = {
         articleId, quantite,
-        prixUnitaire: prixBaseDepuisSaisie(this.valeurPrix, unite, poids),
+        prixUnitaire: basePriceFromInput(this.valeurPrix, unite, poids), // policy: allow-fr
         mode: this.mode, offDroppedFields: dropped,
       };
       this.dispatchEvent(new CustomEvent('article-pret', { detail, bubbles: true, composed: true }));
+      if (this.mode === 'rangement') this.toPutAway = detail;
     } catch (err) {
       this.erreurAction = messageErreur(err);
     } finally {
@@ -502,7 +470,7 @@ export class FicheArticle extends LitElement {
     // prix EST déjà la forme lisible, un « soit X €/kg » ne ferait
     // qu'inventer un troisième chiffre à côté d'un « €/unité » déjà clair.
     const detailPrix = (unite === 'g' || unite === 'ml')
-      ? prixBaseDepuisSaisie(this.valeurPrix, unite, poidsEffectif) : null;
+      ? basePriceFromInput(this.valeurPrix, unite, poidsEffectif) : null; // policy: allow-fr
     const detailParMille = detailPrix != null ? detailPrix * 1000 : null;
     const uniteDetail = unite === 'ml' ? 'L' : 'kg';
 
@@ -529,13 +497,12 @@ export class FicheArticle extends LitElement {
             <span>${unite === 'ml' ? 'ml' : 'g'}</span>
           </label>` : nothing}
         <label class="prix-label">
-          ${unite === 'piece' ? 'Prix payé (€ / unité)' : 'Prix payé (paquet)'}
+          ${unite === 'piece' ? `Prix payé (${this.money ? currencySymbol(this.money) : ''} / unité)` : 'Prix payé (paquet)'}
           <input class="prix-champ" inputmode="decimal" .value=${this.valeurPrix}
             @input=${(e: InputEvent) => { this.prixSaisi = (e.target as HTMLInputElement).value; }} />
         </label>
-        ${detailParMille != null ? html`
-          <p class="prix-detail">soit ${detailParMille.toFixed(2).replace('.', ',')} €/${uniteDetail}</p>
-        ` : nothing}
+        ${detailParMille != null && this.money ? html`
+          <p class="prix-detail">soit ${formatMoney(detailParMille, this.money)}/${uniteDetail}</p>` : nothing}
       </section>
 
       <section class="quantite">
@@ -552,9 +519,13 @@ export class FicheArticle extends LitElement {
       ${this.raisonBlocage ? html`<p class="motif-blocage">${this.raisonBlocage}</p>` : nothing}
       ${this.erreurAction ? html`<p class="erreur-action">${this.erreurAction}</p>` : nothing}
 
+      ${this.toPutAway ? html`
+        <home-stock-fiche-rangement .item=${this.toPutAway} .connexion=${this.connexion}
+          .file=${this.file} .defaultLocationId=${r.known ? r.product?.default_location_id ?? null : null}>
+        </home-stock-fiche-rangement>` : html`
       <button class="action-principale" ?disabled=${!this.peutValider} @click=${this.valider}>
         ${this.mode === 'panier' ? 'Au panier' : 'Ranger'}
-      </button>
+      </button>`}
       ${r.product?.id != null ? html`
         <button type="button" class="manger" @click=${() => this.mangerProduit(r.product!.id)}>
           Manger

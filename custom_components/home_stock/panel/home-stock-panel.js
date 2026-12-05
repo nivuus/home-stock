@@ -5,34 +5,34 @@ function e(e,t,s,i){var r,n=arguments.length,a=n<3?t:null===i?i=Object.getOwnPro
  * Copyright 2019 Google LLC
  * SPDX-License-Identifier: BSD-3-Clause
  */
-const t=globalThis,s=t.ShadowRoot&&(void 0===t.ShadyCSS||t.ShadyCSS.nativeShadow)&&"adoptedStyleSheets"in Document.prototype&&"replace"in CSSStyleSheet.prototype,i=Symbol(),r=new WeakMap;let n=class{constructor(e,t,s){if(this._$cssResult$=!0,s!==i)throw Error("CSSResult is not constructable. Use `unsafeCSS` or `css` instead.");this.cssText=e,this.t=t}get styleSheet(){let e=this.o;const t=this.t;if(s&&void 0===e){const s=void 0!==t&&1===t.length;s&&(e=r.get(t)),void 0===e&&((this.o=e=new CSSStyleSheet).replaceSync(this.cssText),s&&r.set(t,e))}return e}toString(){return this.cssText}};const a=(e,...t)=>{const s=1===e.length?e[0]:t.reduce((t,s,i)=>t+(e=>{if(!0===e._$cssResult$)return e.cssText;if("number"==typeof e)return e;throw Error("Value passed to 'css' function must be a 'css' function result: "+e+". Use 'unsafeCSS' to pass non-literal values, but take care to ensure page security.")})(s)+e[i+1],e[0]);return new n(s,e,i)},o=s?e=>e:e=>e instanceof CSSStyleSheet?(e=>{let t="";for(const s of e.cssRules)t+=s.cssText;return(e=>new n("string"==typeof e?e:e+"",void 0,i))(t)})(e):e,{is:l,defineProperty:c,getOwnPropertyDescriptor:u,getOwnPropertyNames:h,getOwnPropertySymbols:d,getPrototypeOf:p}=Object,m=globalThis,g=m.trustedTypes,b=g?g.emptyScript:"",v=m.reactiveElementPolyfillSupport,f=(e,t)=>e,x={toAttribute(e,t){switch(t){case Boolean:e=e?b:null;break;case Object:case Array:e=null==e?e:JSON.stringify(e)}return e},fromAttribute(e,t){let s=e;switch(t){case Boolean:s=null!==e;break;case Number:s=null===e?null:Number(e);break;case Object:case Array:try{s=JSON.parse(e)}catch(e){s=null}}return s}},$=(e,t)=>!l(e,t),y={attribute:!0,type:String,converter:x,reflect:!1,useDefault:!1,hasChanged:$};
+const t=globalThis,s=t.ShadowRoot&&(void 0===t.ShadyCSS||t.ShadyCSS.nativeShadow)&&"adoptedStyleSheets"in Document.prototype&&"replace"in CSSStyleSheet.prototype,i=Symbol(),r=new WeakMap;let n=class{constructor(e,t,s){if(this._$cssResult$=!0,s!==i)throw Error("CSSResult is not constructable. Use `unsafeCSS` or `css` instead.");this.cssText=e,this.t=t}get styleSheet(){let e=this.o;const t=this.t;if(s&&void 0===e){const s=void 0!==t&&1===t.length;s&&(e=r.get(t)),void 0===e&&((this.o=e=new CSSStyleSheet).replaceSync(this.cssText),s&&r.set(t,e))}return e}toString(){return this.cssText}};const a=(e,...t)=>{const s=1===e.length?e[0]:t.reduce((t,s,i)=>t+(e=>{if(!0===e._$cssResult$)return e.cssText;if("number"==typeof e)return e;throw Error("Value passed to 'css' function must be a 'css' function result: "+e+". Use 'unsafeCSS' to pass non-literal values, but take care to ensure page security.")})(s)+e[i+1],e[0]);return new n(s,e,i)},o=s?e=>e:e=>e instanceof CSSStyleSheet?(e=>{let t="";for(const s of e.cssRules)t+=s.cssText;return(e=>new n("string"==typeof e?e:e+"",void 0,i))(t)})(e):e,{is:l,defineProperty:c,getOwnPropertyDescriptor:h,getOwnPropertyNames:u,getOwnPropertySymbols:d,getPrototypeOf:p}=Object,m=globalThis,g=m.trustedTypes,b=g?g.emptyScript:"",v=m.reactiveElementPolyfillSupport,f=(e,t)=>e,x={toAttribute(e,t){switch(t){case Boolean:e=e?b:null;break;case Object:case Array:e=null==e?e:JSON.stringify(e)}return e},fromAttribute(e,t){let s=e;switch(t){case Boolean:s=null!==e;break;case Number:s=null===e?null:Number(e);break;case Object:case Array:try{s=JSON.parse(e)}catch(e){s=null}}return s}},y=(e,t)=>!l(e,t),$={attribute:!0,type:String,converter:x,reflect:!1,useDefault:!1,hasChanged:y};
 /**
  * @license
  * Copyright 2017 Google LLC
  * SPDX-License-Identifier: BSD-3-Clause
- */Symbol.metadata??=Symbol("metadata"),m.litPropertyMetadata??=new WeakMap;let _=class extends HTMLElement{static addInitializer(e){this._$Ei(),(this.l??=[]).push(e)}static get observedAttributes(){return this.finalize(),this._$Eh&&[...this._$Eh.keys()]}static createProperty(e,t=y){if(t.state&&(t.attribute=!1),this._$Ei(),this.prototype.hasOwnProperty(e)&&((t=Object.create(t)).wrapped=!0),this.elementProperties.set(e,t),!t.noAccessor){const s=Symbol(),i=this.getPropertyDescriptor(e,s,t);void 0!==i&&c(this.prototype,e,i)}}static getPropertyDescriptor(e,t,s){const{get:i,set:r}=u(this.prototype,e)??{get(){return this[t]},set(e){this[t]=e}};return{get:i,set(t){const n=i?.call(this);r?.call(this,t),this.requestUpdate(e,n,s)},configurable:!0,enumerable:!0}}static getPropertyOptions(e){return this.elementProperties.get(e)??y}static _$Ei(){if(this.hasOwnProperty(f("elementProperties")))return;const e=p(this);e.finalize(),void 0!==e.l&&(this.l=[...e.l]),this.elementProperties=new Map(e.elementProperties)}static finalize(){if(this.hasOwnProperty(f("finalized")))return;if(this.finalized=!0,this._$Ei(),this.hasOwnProperty(f("properties"))){const e=this.properties,t=[...h(e),...d(e)];for(const s of t)this.createProperty(s,e[s])}const e=this[Symbol.metadata];if(null!==e){const t=litPropertyMetadata.get(e);if(void 0!==t)for(const[e,s]of t)this.elementProperties.set(e,s)}this._$Eh=new Map;for(const[e,t]of this.elementProperties){const s=this._$Eu(e,t);void 0!==s&&this._$Eh.set(s,e)}this.elementStyles=this.finalizeStyles(this.styles)}static finalizeStyles(e){const t=[];if(Array.isArray(e)){const s=new Set(e.flat(1/0).reverse());for(const e of s)t.unshift(o(e))}else void 0!==e&&t.push(o(e));return t}static _$Eu(e,t){const s=t.attribute;return!1===s?void 0:"string"==typeof s?s:"string"==typeof e?e.toLowerCase():void 0}constructor(){super(),this._$Ep=void 0,this.isUpdatePending=!1,this.hasUpdated=!1,this._$Em=null,this._$Ev()}_$Ev(){this._$ES=new Promise(e=>this.enableUpdating=e),this._$AL=new Map,this._$E_(),this.requestUpdate(),this.constructor.l?.forEach(e=>e(this))}addController(e){(this._$EO??=new Set).add(e),void 0!==this.renderRoot&&this.isConnected&&e.hostConnected?.()}removeController(e){this._$EO?.delete(e)}_$E_(){const e=new Map,t=this.constructor.elementProperties;for(const s of t.keys())this.hasOwnProperty(s)&&(e.set(s,this[s]),delete this[s]);e.size>0&&(this._$Ep=e)}createRenderRoot(){const e=this.shadowRoot??this.attachShadow(this.constructor.shadowRootOptions);return((e,i)=>{if(s)e.adoptedStyleSheets=i.map(e=>e instanceof CSSStyleSheet?e:e.styleSheet);else for(const s of i){const i=document.createElement("style"),r=t.litNonce;void 0!==r&&i.setAttribute("nonce",r),i.textContent=s.cssText,e.appendChild(i)}})(e,this.constructor.elementStyles),e}connectedCallback(){this.renderRoot??=this.createRenderRoot(),this.enableUpdating(!0),this._$EO?.forEach(e=>e.hostConnected?.())}enableUpdating(e){}disconnectedCallback(){this._$EO?.forEach(e=>e.hostDisconnected?.())}attributeChangedCallback(e,t,s){this._$AK(e,s)}_$ET(e,t){const s=this.constructor.elementProperties.get(e),i=this.constructor._$Eu(e,s);if(void 0!==i&&!0===s.reflect){const r=(void 0!==s.converter?.toAttribute?s.converter:x).toAttribute(t,s.type);this._$Em=e,null==r?this.removeAttribute(i):this.setAttribute(i,r),this._$Em=null}}_$AK(e,t){const s=this.constructor,i=s._$Eh.get(e);if(void 0!==i&&this._$Em!==i){const e=s.getPropertyOptions(i),r="function"==typeof e.converter?{fromAttribute:e.converter}:void 0!==e.converter?.fromAttribute?e.converter:x;this._$Em=i;const n=r.fromAttribute(t,e.type);this[i]=n??this._$Ej?.get(i)??n,this._$Em=null}}requestUpdate(e,t,s,i=!1,r){if(void 0!==e){const n=this.constructor;if(!1===i&&(r=this[e]),s??=n.getPropertyOptions(e),!((s.hasChanged??$)(r,t)||s.useDefault&&s.reflect&&r===this._$Ej?.get(e)&&!this.hasAttribute(n._$Eu(e,s))))return;this.C(e,t,s)}!1===this.isUpdatePending&&(this._$ES=this._$EP())}C(e,t,{useDefault:s,reflect:i,wrapped:r},n){s&&!(this._$Ej??=new Map).has(e)&&(this._$Ej.set(e,n??t??this[e]),!0!==r||void 0!==n)||(this._$AL.has(e)||(this.hasUpdated||s||(t=void 0),this._$AL.set(e,t)),!0===i&&this._$Em!==e&&(this._$Eq??=new Set).add(e))}async _$EP(){this.isUpdatePending=!0;try{await this._$ES}catch(e){Promise.reject(e)}const e=this.scheduleUpdate();return null!=e&&await e,!this.isUpdatePending}scheduleUpdate(){return this.performUpdate()}performUpdate(){if(!this.isUpdatePending)return;if(!this.hasUpdated){if(this.renderRoot??=this.createRenderRoot(),this._$Ep){for(const[e,t]of this._$Ep)this[e]=t;this._$Ep=void 0}const e=this.constructor.elementProperties;if(e.size>0)for(const[t,s]of e){const{wrapped:e}=s,i=this[t];!0!==e||this._$AL.has(t)||void 0===i||this.C(t,void 0,s,i)}}let e=!1;const t=this._$AL;try{e=this.shouldUpdate(t),e?(this.willUpdate(t),this._$EO?.forEach(e=>e.hostUpdate?.()),this.update(t)):this._$EM()}catch(t){throw e=!1,this._$EM(),t}e&&this._$AE(t)}willUpdate(e){}_$AE(e){this._$EO?.forEach(e=>e.hostUpdated?.()),this.hasUpdated||(this.hasUpdated=!0,this.firstUpdated(e)),this.updated(e)}_$EM(){this._$AL=new Map,this.isUpdatePending=!1}get updateComplete(){return this.getUpdateComplete()}getUpdateComplete(){return this._$ES}shouldUpdate(e){return!0}update(e){this._$Eq&&=this._$Eq.forEach(e=>this._$ET(e,this[e])),this._$EM()}updated(e){}firstUpdated(e){}};_.elementStyles=[],_.shadowRootOptions={mode:"open"},_[f("elementProperties")]=new Map,_[f("finalized")]=new Map,v?.({ReactiveElement:_}),(m.reactiveElementVersions??=[]).push("2.1.2");
-/**
- * @license
- * Copyright 2017 Google LLC
- * SPDX-License-Identifier: BSD-3-Clause
- */
-const k=globalThis,w=e=>e,C=k.trustedTypes,A=C?C.createPolicy("lit-html",{createHTML:e=>e}):void 0,E="$lit$",q=`lit$${Math.random().toFixed(9).slice(2)}$`,L="?"+q,S=`<${L}>`,P=document,M=()=>P.createComment(""),z=e=>null===e||"object"!=typeof e&&"function"!=typeof e,j=Array.isArray,V="[ \t\n\f\r]",R=/<(?:(!--|\/[^a-zA-Z])|(\/?[a-zA-Z][^>\s]*)|(\/?$))/g,H=/-->/g,T=/>/g,O=RegExp(`>|${V}(?:([^\\s"'>=/]+)(${V}*=${V}*(?:[^ \t\n\f\r"'\`<>=]|("|')|))|$)`,"g"),D=/'/g,N=/"/g,F=/^(?:script|style|textarea|title)$/i,I=(e=>(t,...s)=>({_$litType$:e,strings:t,values:s}))(1),U=Symbol.for("lit-noChange"),B=Symbol.for("lit-nothing"),Z=new WeakMap,Q=P.createTreeWalker(P,129);function J(e,t){if(!j(e)||!e.hasOwnProperty("raw"))throw Error("invalid template strings array");return void 0!==A?A.createHTML(t):t}const G=(e,t)=>{const s=e.length-1,i=[];let r,n=2===t?"<svg>":3===t?"<math>":"",a=R;for(let t=0;t<s;t++){const s=e[t];let o,l,c=-1,u=0;for(;u<s.length&&(a.lastIndex=u,l=a.exec(s),null!==l);)u=a.lastIndex,a===R?"!--"===l[1]?a=H:void 0!==l[1]?a=T:void 0!==l[2]?(F.test(l[2])&&(r=RegExp("</"+l[2],"g")),a=O):void 0!==l[3]&&(a=O):a===O?">"===l[0]?(a=r??R,c=-1):void 0===l[1]?c=-2:(c=a.lastIndex-l[2].length,o=l[1],a=void 0===l[3]?O:'"'===l[3]?N:D):a===N||a===D?a=O:a===H||a===T?a=R:(a=O,r=void 0);const h=a===O&&e[t+1].startsWith("/>")?" ":"";n+=a===R?s+S:c>=0?(i.push(o),s.slice(0,c)+E+s.slice(c)+q+h):s+q+(-2===c?t:h)}return[J(e,n+(e[s]||"<?>")+(2===t?"</svg>":3===t?"</math>":"")),i]};class W{constructor({strings:e,_$litType$:t},s){let i;this.parts=[];let r=0,n=0;const a=e.length-1,o=this.parts,[l,c]=G(e,t);if(this.el=W.createElement(l,s),Q.currentNode=this.el.content,2===t||3===t){const e=this.el.content.firstChild;e.replaceWith(...e.childNodes)}for(;null!==(i=Q.nextNode())&&o.length<a;){if(1===i.nodeType){if(i.hasAttributes())for(const e of i.getAttributeNames())if(e.endsWith(E)){const t=c[n++],s=i.getAttribute(e).split(q),a=/([.?@])?(.*)/.exec(t);o.push({type:1,index:r,name:a[2],strings:s,ctor:"."===a[1]?te:"?"===a[1]?se:"@"===a[1]?ie:ee}),i.removeAttribute(e)}else e.startsWith(q)&&(o.push({type:6,index:r}),i.removeAttribute(e));if(F.test(i.tagName)){const e=i.textContent.split(q),t=e.length-1;if(t>0){i.textContent=C?C.emptyScript:"";for(let s=0;s<t;s++)i.append(e[s],M()),Q.nextNode(),o.push({type:2,index:++r});i.append(e[t],M())}}}else if(8===i.nodeType)if(i.data===L)o.push({type:2,index:r});else{let e=-1;for(;-1!==(e=i.data.indexOf(q,e+1));)o.push({type:7,index:r}),e+=q.length-1}r++}}static createElement(e,t){const s=P.createElement("template");return s.innerHTML=e,s}}function K(e,t,s=e,i){if(t===U)return t;let r=void 0!==i?s._$Co?.[i]:s._$Cl;const n=z(t)?void 0:t._$litDirective$;return r?.constructor!==n&&(r?._$AO?.(!1),void 0===n?r=void 0:(r=new n(e),r._$AT(e,s,i)),void 0!==i?(s._$Co??=[])[i]=r:s._$Cl=r),void 0!==r&&(t=K(e,r._$AS(e,t.values),r,i)),t}class Y{constructor(e,t){this._$AV=[],this._$AN=void 0,this._$AD=e,this._$AM=t}get parentNode(){return this._$AM.parentNode}get _$AU(){return this._$AM._$AU}u(e){const{el:{content:t},parts:s}=this._$AD,i=(e?.creationScope??P).importNode(t,!0);Q.currentNode=i;let r=Q.nextNode(),n=0,a=0,o=s[0];for(;void 0!==o;){if(n===o.index){let t;2===o.type?t=new X(r,r.nextSibling,this,e):1===o.type?t=new o.ctor(r,o.name,o.strings,this,e):6===o.type&&(t=new re(r,this,e)),this._$AV.push(t),o=s[++a]}n!==o?.index&&(r=Q.nextNode(),n++)}return Q.currentNode=P,i}p(e){let t=0;for(const s of this._$AV)void 0!==s&&(void 0!==s.strings?(s._$AI(e,s,t),t+=s.strings.length-2):s._$AI(e[t])),t++}}class X{get _$AU(){return this._$AM?._$AU??this._$Cv}constructor(e,t,s,i){this.type=2,this._$AH=B,this._$AN=void 0,this._$AA=e,this._$AB=t,this._$AM=s,this.options=i,this._$Cv=i?.isConnected??!0}get parentNode(){let e=this._$AA.parentNode;const t=this._$AM;return void 0!==t&&11===e?.nodeType&&(e=t.parentNode),e}get startNode(){return this._$AA}get endNode(){return this._$AB}_$AI(e,t=this){e=K(this,e,t),z(e)?e===B||null==e||""===e?(this._$AH!==B&&this._$AR(),this._$AH=B):e!==this._$AH&&e!==U&&this._(e):void 0!==e._$litType$?this.$(e):void 0!==e.nodeType?this.T(e):(e=>j(e)||"function"==typeof e?.[Symbol.iterator])(e)?this.k(e):this._(e)}O(e){return this._$AA.parentNode.insertBefore(e,this._$AB)}T(e){this._$AH!==e&&(this._$AR(),this._$AH=this.O(e))}_(e){this._$AH!==B&&z(this._$AH)?this._$AA.nextSibling.data=e:this.T(P.createTextNode(e)),this._$AH=e}$(e){const{values:t,_$litType$:s}=e,i="number"==typeof s?this._$AC(e):(void 0===s.el&&(s.el=W.createElement(J(s.h,s.h[0]),this.options)),s);if(this._$AH?._$AD===i)this._$AH.p(t);else{const e=new Y(i,this),s=e.u(this.options);e.p(t),this.T(s),this._$AH=e}}_$AC(e){let t=Z.get(e.strings);return void 0===t&&Z.set(e.strings,t=new W(e)),t}k(e){j(this._$AH)||(this._$AH=[],this._$AR());const t=this._$AH;let s,i=0;for(const r of e)i===t.length?t.push(s=new X(this.O(M()),this.O(M()),this,this.options)):s=t[i],s._$AI(r),i++;i<t.length&&(this._$AR(s&&s._$AB.nextSibling,i),t.length=i)}_$AR(e=this._$AA.nextSibling,t){for(this._$AP?.(!1,!0,t);e!==this._$AB;){const t=w(e).nextSibling;w(e).remove(),e=t}}setConnected(e){void 0===this._$AM&&(this._$Cv=e,this._$AP?.(e))}}class ee{get tagName(){return this.element.tagName}get _$AU(){return this._$AM._$AU}constructor(e,t,s,i,r){this.type=1,this._$AH=B,this._$AN=void 0,this.element=e,this.name=t,this._$AM=i,this.options=r,s.length>2||""!==s[0]||""!==s[1]?(this._$AH=Array(s.length-1).fill(new String),this.strings=s):this._$AH=B}_$AI(e,t=this,s,i){const r=this.strings;let n=!1;if(void 0===r)e=K(this,e,t,0),n=!z(e)||e!==this._$AH&&e!==U,n&&(this._$AH=e);else{const i=e;let a,o;for(e=r[0],a=0;a<r.length-1;a++)o=K(this,i[s+a],t,a),o===U&&(o=this._$AH[a]),n||=!z(o)||o!==this._$AH[a],o===B?e=B:e!==B&&(e+=(o??"")+r[a+1]),this._$AH[a]=o}n&&!i&&this.j(e)}j(e){e===B?this.element.removeAttribute(this.name):this.element.setAttribute(this.name,e??"")}}class te extends ee{constructor(){super(...arguments),this.type=3}j(e){this.element[this.name]=e===B?void 0:e}}class se extends ee{constructor(){super(...arguments),this.type=4}j(e){this.element.toggleAttribute(this.name,!!e&&e!==B)}}class ie extends ee{constructor(e,t,s,i,r){super(e,t,s,i,r),this.type=5}_$AI(e,t=this){if((e=K(this,e,t,0)??B)===U)return;const s=this._$AH,i=e===B&&s!==B||e.capture!==s.capture||e.once!==s.once||e.passive!==s.passive,r=e!==B&&(s===B||i);i&&this.element.removeEventListener(this.name,this,s),r&&this.element.addEventListener(this.name,this,e),this._$AH=e}handleEvent(e){"function"==typeof this._$AH?this._$AH.call(this.options?.host??this.element,e):this._$AH.handleEvent(e)}}class re{constructor(e,t,s){this.element=e,this.type=6,this._$AN=void 0,this._$AM=t,this.options=s}get _$AU(){return this._$AM._$AU}_$AI(e){K(this,e)}}const ne=k.litHtmlPolyfillSupport;ne?.(W,X),(k.litHtmlVersions??=[]).push("3.3.3");const ae=globalThis;
-/**
- * @license
- * Copyright 2017 Google LLC
- * SPDX-License-Identifier: BSD-3-Clause
- */class oe extends _{constructor(){super(...arguments),this.renderOptions={host:this},this._$Do=void 0}createRenderRoot(){const e=super.createRenderRoot();return this.renderOptions.renderBefore??=e.firstChild,e}update(e){const t=this.render();this.hasUpdated||(this.renderOptions.isConnected=this.isConnected),super.update(e),this._$Do=((e,t,s)=>{const i=s?.renderBefore??t;let r=i._$litPart$;if(void 0===r){const e=s?.renderBefore??null;i._$litPart$=r=new X(t.insertBefore(M(),e),e,void 0,s??{})}return r._$AI(e),r})(t,this.renderRoot,this.renderOptions)}connectedCallback(){super.connectedCallback(),this._$Do?.setConnected(!0)}disconnectedCallback(){super.disconnectedCallback(),this._$Do?.setConnected(!1)}render(){return U}}oe._$litElement$=!0,oe.finalized=!0,ae.litElementHydrateSupport?.({LitElement:oe});const le=ae.litElementPolyfillSupport;le?.({LitElement:oe}),(ae.litElementVersions??=[]).push("4.2.2");
+ */Symbol.metadata??=Symbol("metadata"),m.litPropertyMetadata??=new WeakMap;let _=class extends HTMLElement{static addInitializer(e){this._$Ei(),(this.l??=[]).push(e)}static get observedAttributes(){return this.finalize(),this._$Eh&&[...this._$Eh.keys()]}static createProperty(e,t=$){if(t.state&&(t.attribute=!1),this._$Ei(),this.prototype.hasOwnProperty(e)&&((t=Object.create(t)).wrapped=!0),this.elementProperties.set(e,t),!t.noAccessor){const s=Symbol(),i=this.getPropertyDescriptor(e,s,t);void 0!==i&&c(this.prototype,e,i)}}static getPropertyDescriptor(e,t,s){const{get:i,set:r}=h(this.prototype,e)??{get(){return this[t]},set(e){this[t]=e}};return{get:i,set(t){const n=i?.call(this);r?.call(this,t),this.requestUpdate(e,n,s)},configurable:!0,enumerable:!0}}static getPropertyOptions(e){return this.elementProperties.get(e)??$}static _$Ei(){if(this.hasOwnProperty(f("elementProperties")))return;const e=p(this);e.finalize(),void 0!==e.l&&(this.l=[...e.l]),this.elementProperties=new Map(e.elementProperties)}static finalize(){if(this.hasOwnProperty(f("finalized")))return;if(this.finalized=!0,this._$Ei(),this.hasOwnProperty(f("properties"))){const e=this.properties,t=[...u(e),...d(e)];for(const s of t)this.createProperty(s,e[s])}const e=this[Symbol.metadata];if(null!==e){const t=litPropertyMetadata.get(e);if(void 0!==t)for(const[e,s]of t)this.elementProperties.set(e,s)}this._$Eh=new Map;for(const[e,t]of this.elementProperties){const s=this._$Eu(e,t);void 0!==s&&this._$Eh.set(s,e)}this.elementStyles=this.finalizeStyles(this.styles)}static finalizeStyles(e){const t=[];if(Array.isArray(e)){const s=new Set(e.flat(1/0).reverse());for(const e of s)t.unshift(o(e))}else void 0!==e&&t.push(o(e));return t}static _$Eu(e,t){const s=t.attribute;return!1===s?void 0:"string"==typeof s?s:"string"==typeof e?e.toLowerCase():void 0}constructor(){super(),this._$Ep=void 0,this.isUpdatePending=!1,this.hasUpdated=!1,this._$Em=null,this._$Ev()}_$Ev(){this._$ES=new Promise(e=>this.enableUpdating=e),this._$AL=new Map,this._$E_(),this.requestUpdate(),this.constructor.l?.forEach(e=>e(this))}addController(e){(this._$EO??=new Set).add(e),void 0!==this.renderRoot&&this.isConnected&&e.hostConnected?.()}removeController(e){this._$EO?.delete(e)}_$E_(){const e=new Map,t=this.constructor.elementProperties;for(const s of t.keys())this.hasOwnProperty(s)&&(e.set(s,this[s]),delete this[s]);e.size>0&&(this._$Ep=e)}createRenderRoot(){const e=this.shadowRoot??this.attachShadow(this.constructor.shadowRootOptions);return((e,i)=>{if(s)e.adoptedStyleSheets=i.map(e=>e instanceof CSSStyleSheet?e:e.styleSheet);else for(const s of i){const i=document.createElement("style"),r=t.litNonce;void 0!==r&&i.setAttribute("nonce",r),i.textContent=s.cssText,e.appendChild(i)}})(e,this.constructor.elementStyles),e}connectedCallback(){this.renderRoot??=this.createRenderRoot(),this.enableUpdating(!0),this._$EO?.forEach(e=>e.hostConnected?.())}enableUpdating(e){}disconnectedCallback(){this._$EO?.forEach(e=>e.hostDisconnected?.())}attributeChangedCallback(e,t,s){this._$AK(e,s)}_$ET(e,t){const s=this.constructor.elementProperties.get(e),i=this.constructor._$Eu(e,s);if(void 0!==i&&!0===s.reflect){const r=(void 0!==s.converter?.toAttribute?s.converter:x).toAttribute(t,s.type);this._$Em=e,null==r?this.removeAttribute(i):this.setAttribute(i,r),this._$Em=null}}_$AK(e,t){const s=this.constructor,i=s._$Eh.get(e);if(void 0!==i&&this._$Em!==i){const e=s.getPropertyOptions(i),r="function"==typeof e.converter?{fromAttribute:e.converter}:void 0!==e.converter?.fromAttribute?e.converter:x;this._$Em=i;const n=r.fromAttribute(t,e.type);this[i]=n??this._$Ej?.get(i)??n,this._$Em=null}}requestUpdate(e,t,s,i=!1,r){if(void 0!==e){const n=this.constructor;if(!1===i&&(r=this[e]),s??=n.getPropertyOptions(e),!((s.hasChanged??y)(r,t)||s.useDefault&&s.reflect&&r===this._$Ej?.get(e)&&!this.hasAttribute(n._$Eu(e,s))))return;this.C(e,t,s)}!1===this.isUpdatePending&&(this._$ES=this._$EP())}C(e,t,{useDefault:s,reflect:i,wrapped:r},n){s&&!(this._$Ej??=new Map).has(e)&&(this._$Ej.set(e,n??t??this[e]),!0!==r||void 0!==n)||(this._$AL.has(e)||(this.hasUpdated||s||(t=void 0),this._$AL.set(e,t)),!0===i&&this._$Em!==e&&(this._$Eq??=new Set).add(e))}async _$EP(){this.isUpdatePending=!0;try{await this._$ES}catch(e){Promise.reject(e)}const e=this.scheduleUpdate();return null!=e&&await e,!this.isUpdatePending}scheduleUpdate(){return this.performUpdate()}performUpdate(){if(!this.isUpdatePending)return;if(!this.hasUpdated){if(this.renderRoot??=this.createRenderRoot(),this._$Ep){for(const[e,t]of this._$Ep)this[e]=t;this._$Ep=void 0}const e=this.constructor.elementProperties;if(e.size>0)for(const[t,s]of e){const{wrapped:e}=s,i=this[t];!0!==e||this._$AL.has(t)||void 0===i||this.C(t,void 0,s,i)}}let e=!1;const t=this._$AL;try{e=this.shouldUpdate(t),e?(this.willUpdate(t),this._$EO?.forEach(e=>e.hostUpdate?.()),this.update(t)):this._$EM()}catch(t){throw e=!1,this._$EM(),t}e&&this._$AE(t)}willUpdate(e){}_$AE(e){this._$EO?.forEach(e=>e.hostUpdated?.()),this.hasUpdated||(this.hasUpdated=!0,this.firstUpdated(e)),this.updated(e)}_$EM(){this._$AL=new Map,this.isUpdatePending=!1}get updateComplete(){return this.getUpdateComplete()}getUpdateComplete(){return this._$ES}shouldUpdate(e){return!0}update(e){this._$Eq&&=this._$Eq.forEach(e=>this._$ET(e,this[e])),this._$EM()}updated(e){}firstUpdated(e){}};_.elementStyles=[],_.shadowRootOptions={mode:"open"},_[f("elementProperties")]=new Map,_[f("finalized")]=new Map,v?.({ReactiveElement:_}),(m.reactiveElementVersions??=[]).push("2.1.2");
 /**
  * @license
  * Copyright 2017 Google LLC
  * SPDX-License-Identifier: BSD-3-Clause
  */
-const ce=e=>(t,s)=>{void 0!==s?s.addInitializer(()=>{customElements.define(e,t)}):customElements.define(e,t)},ue={attribute:!0,type:String,converter:x,reflect:!1,hasChanged:$},he=(e=ue,t,s)=>{const{kind:i,metadata:r}=s;let n=globalThis.litPropertyMetadata.get(r);if(void 0===n&&globalThis.litPropertyMetadata.set(r,n=new Map),"setter"===i&&((e=Object.create(e)).wrapped=!0),n.set(s.name,e),"accessor"===i){const{name:i}=s;return{set(s){const r=t.get.call(this);t.set.call(this,s),this.requestUpdate(i,r,e,!0,s)},init(t){return void 0!==t&&this.C(i,void 0,e,t),t}}}if("setter"===i){const{name:i}=s;return function(s){const r=this[i];t.call(this,s),this.requestUpdate(i,r,e,!0,s)}}throw Error("Unsupported decorator location: "+i)};
+const k=globalThis,w=e=>e,C=k.trustedTypes,A=C?C.createPolicy("lit-html",{createHTML:e=>e}):void 0,E="$lit$",q=`lit$${Math.random().toFixed(9).slice(2)}$`,S="?"+q,L=`<${S}>`,z=document,P=()=>z.createComment(""),M=e=>null===e||"object"!=typeof e&&"function"!=typeof e,j=Array.isArray,V="[ \t\n\f\r]",H=/<(?:(!--|\/[^a-zA-Z])|(\/?[a-zA-Z][^>\s]*)|(\/?$))/g,R=/-->/g,T=/>/g,I=RegExp(`>|${V}(?:([^\\s"'>=/]+)(${V}*=${V}*(?:[^ \t\n\f\r"'\`<>=]|("|')|))|$)`,"g"),D=/'/g,O=/"/g,F=/^(?:script|style|textarea|title)$/i,U=(e=>(t,...s)=>({_$litType$:e,strings:t,values:s}))(1),N=Symbol.for("lit-noChange"),B=Symbol.for("lit-nothing"),Q=new WeakMap,Z=z.createTreeWalker(z,129);function J(e,t){if(!j(e)||!e.hasOwnProperty("raw"))throw Error("invalid template strings array");return void 0!==A?A.createHTML(t):t}const W=(e,t)=>{const s=e.length-1,i=[];let r,n=2===t?"<svg>":3===t?"<math>":"",a=H;for(let t=0;t<s;t++){const s=e[t];let o,l,c=-1,h=0;for(;h<s.length&&(a.lastIndex=h,l=a.exec(s),null!==l);)h=a.lastIndex,a===H?"!--"===l[1]?a=R:void 0!==l[1]?a=T:void 0!==l[2]?(F.test(l[2])&&(r=RegExp("</"+l[2],"g")),a=I):void 0!==l[3]&&(a=I):a===I?">"===l[0]?(a=r??H,c=-1):void 0===l[1]?c=-2:(c=a.lastIndex-l[2].length,o=l[1],a=void 0===l[3]?I:'"'===l[3]?O:D):a===O||a===D?a=I:a===R||a===T?a=H:(a=I,r=void 0);const u=a===I&&e[t+1].startsWith("/>")?" ":"";n+=a===H?s+L:c>=0?(i.push(o),s.slice(0,c)+E+s.slice(c)+q+u):s+q+(-2===c?t:u)}return[J(e,n+(e[s]||"<?>")+(2===t?"</svg>":3===t?"</math>":"")),i]};class G{constructor({strings:e,_$litType$:t},s){let i;this.parts=[];let r=0,n=0;const a=e.length-1,o=this.parts,[l,c]=W(e,t);if(this.el=G.createElement(l,s),Z.currentNode=this.el.content,2===t||3===t){const e=this.el.content.firstChild;e.replaceWith(...e.childNodes)}for(;null!==(i=Z.nextNode())&&o.length<a;){if(1===i.nodeType){if(i.hasAttributes())for(const e of i.getAttributeNames())if(e.endsWith(E)){const t=c[n++],s=i.getAttribute(e).split(q),a=/([.?@])?(.*)/.exec(t);o.push({type:1,index:r,name:a[2],strings:s,ctor:"."===a[1]?te:"?"===a[1]?se:"@"===a[1]?ie:ee}),i.removeAttribute(e)}else e.startsWith(q)&&(o.push({type:6,index:r}),i.removeAttribute(e));if(F.test(i.tagName)){const e=i.textContent.split(q),t=e.length-1;if(t>0){i.textContent=C?C.emptyScript:"";for(let s=0;s<t;s++)i.append(e[s],P()),Z.nextNode(),o.push({type:2,index:++r});i.append(e[t],P())}}}else if(8===i.nodeType)if(i.data===S)o.push({type:2,index:r});else{let e=-1;for(;-1!==(e=i.data.indexOf(q,e+1));)o.push({type:7,index:r}),e+=q.length-1}r++}}static createElement(e,t){const s=z.createElement("template");return s.innerHTML=e,s}}function K(e,t,s=e,i){if(t===N)return t;let r=void 0!==i?s._$Co?.[i]:s._$Cl;const n=M(t)?void 0:t._$litDirective$;return r?.constructor!==n&&(r?._$AO?.(!1),void 0===n?r=void 0:(r=new n(e),r._$AT(e,s,i)),void 0!==i?(s._$Co??=[])[i]=r:s._$Cl=r),void 0!==r&&(t=K(e,r._$AS(e,t.values),r,i)),t}class Y{constructor(e,t){this._$AV=[],this._$AN=void 0,this._$AD=e,this._$AM=t}get parentNode(){return this._$AM.parentNode}get _$AU(){return this._$AM._$AU}u(e){const{el:{content:t},parts:s}=this._$AD,i=(e?.creationScope??z).importNode(t,!0);Z.currentNode=i;let r=Z.nextNode(),n=0,a=0,o=s[0];for(;void 0!==o;){if(n===o.index){let t;2===o.type?t=new X(r,r.nextSibling,this,e):1===o.type?t=new o.ctor(r,o.name,o.strings,this,e):6===o.type&&(t=new re(r,this,e)),this._$AV.push(t),o=s[++a]}n!==o?.index&&(r=Z.nextNode(),n++)}return Z.currentNode=z,i}p(e){let t=0;for(const s of this._$AV)void 0!==s&&(void 0!==s.strings?(s._$AI(e,s,t),t+=s.strings.length-2):s._$AI(e[t])),t++}}class X{get _$AU(){return this._$AM?._$AU??this._$Cv}constructor(e,t,s,i){this.type=2,this._$AH=B,this._$AN=void 0,this._$AA=e,this._$AB=t,this._$AM=s,this.options=i,this._$Cv=i?.isConnected??!0}get parentNode(){let e=this._$AA.parentNode;const t=this._$AM;return void 0!==t&&11===e?.nodeType&&(e=t.parentNode),e}get startNode(){return this._$AA}get endNode(){return this._$AB}_$AI(e,t=this){e=K(this,e,t),M(e)?e===B||null==e||""===e?(this._$AH!==B&&this._$AR(),this._$AH=B):e!==this._$AH&&e!==N&&this._(e):void 0!==e._$litType$?this.$(e):void 0!==e.nodeType?this.T(e):(e=>j(e)||"function"==typeof e?.[Symbol.iterator])(e)?this.k(e):this._(e)}O(e){return this._$AA.parentNode.insertBefore(e,this._$AB)}T(e){this._$AH!==e&&(this._$AR(),this._$AH=this.O(e))}_(e){this._$AH!==B&&M(this._$AH)?this._$AA.nextSibling.data=e:this.T(z.createTextNode(e)),this._$AH=e}$(e){const{values:t,_$litType$:s}=e,i="number"==typeof s?this._$AC(e):(void 0===s.el&&(s.el=G.createElement(J(s.h,s.h[0]),this.options)),s);if(this._$AH?._$AD===i)this._$AH.p(t);else{const e=new Y(i,this),s=e.u(this.options);e.p(t),this.T(s),this._$AH=e}}_$AC(e){let t=Q.get(e.strings);return void 0===t&&Q.set(e.strings,t=new G(e)),t}k(e){j(this._$AH)||(this._$AH=[],this._$AR());const t=this._$AH;let s,i=0;for(const r of e)i===t.length?t.push(s=new X(this.O(P()),this.O(P()),this,this.options)):s=t[i],s._$AI(r),i++;i<t.length&&(this._$AR(s&&s._$AB.nextSibling,i),t.length=i)}_$AR(e=this._$AA.nextSibling,t){for(this._$AP?.(!1,!0,t);e!==this._$AB;){const t=w(e).nextSibling;w(e).remove(),e=t}}setConnected(e){void 0===this._$AM&&(this._$Cv=e,this._$AP?.(e))}}class ee{get tagName(){return this.element.tagName}get _$AU(){return this._$AM._$AU}constructor(e,t,s,i,r){this.type=1,this._$AH=B,this._$AN=void 0,this.element=e,this.name=t,this._$AM=i,this.options=r,s.length>2||""!==s[0]||""!==s[1]?(this._$AH=Array(s.length-1).fill(new String),this.strings=s):this._$AH=B}_$AI(e,t=this,s,i){const r=this.strings;let n=!1;if(void 0===r)e=K(this,e,t,0),n=!M(e)||e!==this._$AH&&e!==N,n&&(this._$AH=e);else{const i=e;let a,o;for(e=r[0],a=0;a<r.length-1;a++)o=K(this,i[s+a],t,a),o===N&&(o=this._$AH[a]),n||=!M(o)||o!==this._$AH[a],o===B?e=B:e!==B&&(e+=(o??"")+r[a+1]),this._$AH[a]=o}n&&!i&&this.j(e)}j(e){e===B?this.element.removeAttribute(this.name):this.element.setAttribute(this.name,e??"")}}class te extends ee{constructor(){super(...arguments),this.type=3}j(e){this.element[this.name]=e===B?void 0:e}}class se extends ee{constructor(){super(...arguments),this.type=4}j(e){this.element.toggleAttribute(this.name,!!e&&e!==B)}}class ie extends ee{constructor(e,t,s,i,r){super(e,t,s,i,r),this.type=5}_$AI(e,t=this){if((e=K(this,e,t,0)??B)===N)return;const s=this._$AH,i=e===B&&s!==B||e.capture!==s.capture||e.once!==s.once||e.passive!==s.passive,r=e!==B&&(s===B||i);i&&this.element.removeEventListener(this.name,this,s),r&&this.element.addEventListener(this.name,this,e),this._$AH=e}handleEvent(e){"function"==typeof this._$AH?this._$AH.call(this.options?.host??this.element,e):this._$AH.handleEvent(e)}}class re{constructor(e,t,s){this.element=e,this.type=6,this._$AN=void 0,this._$AM=t,this.options=s}get _$AU(){return this._$AM._$AU}_$AI(e){K(this,e)}}const ne=k.litHtmlPolyfillSupport;ne?.(G,X),(k.litHtmlVersions??=[]).push("3.3.3");const ae=globalThis;
 /**
  * @license
  * Copyright 2017 Google LLC
  * SPDX-License-Identifier: BSD-3-Clause
- */function de(e){return(t,s)=>"object"==typeof s?he(e,t,s):((e,t,s)=>{const i=t.hasOwnProperty(s);return t.constructor.createProperty(s,e),i?Object.getOwnPropertyDescriptor(t,s):void 0})(e,t,s)}
+ */class oe extends _{constructor(){super(...arguments),this.renderOptions={host:this},this._$Do=void 0}createRenderRoot(){const e=super.createRenderRoot();return this.renderOptions.renderBefore??=e.firstChild,e}update(e){const t=this.render();this.hasUpdated||(this.renderOptions.isConnected=this.isConnected),super.update(e),this._$Do=((e,t,s)=>{const i=s?.renderBefore??t;let r=i._$litPart$;if(void 0===r){const e=s?.renderBefore??null;i._$litPart$=r=new X(t.insertBefore(P(),e),e,void 0,s??{})}return r._$AI(e),r})(t,this.renderRoot,this.renderOptions)}connectedCallback(){super.connectedCallback(),this._$Do?.setConnected(!0)}disconnectedCallback(){super.disconnectedCallback(),this._$Do?.setConnected(!1)}render(){return N}}oe._$litElement$=!0,oe.finalized=!0,ae.litElementHydrateSupport?.({LitElement:oe});const le=ae.litElementPolyfillSupport;le?.({LitElement:oe}),(ae.litElementVersions??=[]).push("4.2.2");
+/**
+ * @license
+ * Copyright 2017 Google LLC
+ * SPDX-License-Identifier: BSD-3-Clause
+ */
+const ce=e=>(t,s)=>{void 0!==s?s.addInitializer(()=>{customElements.define(e,t)}):customElements.define(e,t)},he={attribute:!0,type:String,converter:x,reflect:!1,hasChanged:y},ue=(e=he,t,s)=>{const{kind:i,metadata:r}=s;let n=globalThis.litPropertyMetadata.get(r);if(void 0===n&&globalThis.litPropertyMetadata.set(r,n=new Map),"setter"===i&&((e=Object.create(e)).wrapped=!0),n.set(s.name,e),"accessor"===i){const{name:i}=s;return{set(s){const r=t.get.call(this);t.set.call(this,s),this.requestUpdate(i,r,e,!0,s)},init(t){return void 0!==t&&this.C(i,void 0,e,t),t}}}if("setter"===i){const{name:i}=s;return function(s){const r=this[i];t.call(this,s),this.requestUpdate(i,r,e,!0,s)}}throw Error("Unsupported decorator location: "+i)};
+/**
+ * @license
+ * Copyright 2017 Google LLC
+ * SPDX-License-Identifier: BSD-3-Clause
+ */function de(e){return(t,s)=>"object"==typeof s?ue(e,t,s):((e,t,s)=>{const i=t.hasOwnProperty(s);return t.constructor.createProperty(s,e),i?Object.getOwnPropertyDescriptor(t,s):void 0})(e,t,s)}
 /**
  * @license
  * Copyright 2017 Google LLC
@@ -42,7 +42,7 @@ const ce=e=>(t,s)=>{void 0!==s?s.addInitializer(()=>{customElements.define(e,t)}
  * @license
  * Copyright 2017 Google LLC
  * SPDX-License-Identifier: BSD-3-Clause
- */class me{constructor(e){this.hass=e}money(){const e=this.hass.locale?.language??this.hass.language,t=this.hass.config.currency;return this.moneyFormat?.locale===e&&this.moneyFormat.currency===t||(this.moneyFormat={locale:e,currency:t}),this.moneyFormat}appeler(e,t={}){return this.hass.connection.sendMessagePromise({type:e,...t})}abonner(e){return this.hass.connection.subscribeMessage(e,{type:"home_stock/subscribe"})}appelerService(e,t,s={}){return this.hass.callService(e,t,s)}async televerserMedia(e,t){const s=new FormData;s.append("media_content_id",t),s.append("file",e);const i=await this.hass.fetchWithAuth("/api/media_source/local_source/upload",{method:"POST",body:s});if(!i.ok)throw new Error(String(i.status));return(await i.json()).media_content_id}}const ge=new Set(["not_loaded","invalid_field","invalid_value","not_found","already_exists","conversion_refused","shopping_refused","insufficient_stock"]),be=new Set(["invalid_field","invalid_value","not_found","already_exists","conversion_refused","shopping_refused","insufficient_stock","delete_blocked","invalid_format","not_allowed","not_supported","unauthorized","service_validation_error"]);function ve(e){return!!(t=e)&&"object"==typeof t&&"string"==typeof t.code&&"string"==typeof t.message&&be.has(e.code);var t}function fe(e){return ge.has(e.code)?e.message:"Une action a été refusée et n’a pas pu être envoyée."}const xe="home_stock.file";class $e{constructor(e,t,s){this.stockage=e,this.envoyer=t,this.surRefus=s,this.actions=[],this.enVol=null;try{this.actions=JSON.parse(this.stockage.getItem(xe)??"[]")}catch{this.actions=[]}}ajouter(e,t){const s={...t};let i;"string"!=typeof s.idempotency_key&&(s.idempotency_key=crypto.randomUUID());const r=new Promise(e=>{i=e});let n;const a=new Promise(e=>{n=e});let o;const l=new Promise(e=>{o=e});return this.actions.push({type:e,charge:s,resoudre:i,repondre:n,reportRefusal:o}),this.ecrire(),{cle:s.idempotency_key,sort:r,reponse:a,refusal:l}}size(){return this.actions.length}async rejouer(){const e=this.enVol,t=(async()=>{e&&await e.catch(()=>{}),await this.boucle()})();this.enVol=t;try{await t}finally{this.enVol===t&&(this.enVol=null)}}async boucle(){for(;this.actions.length;){const e=this.actions[0];let t;try{t=await this.envoyer(e.type,e.charge)}catch(t){if(ve(t)){this.actions.shift(),this.ecrire(),e.resoudre?.("refusee"),e.repondre?.(void 0),e.reportRefusal?.(fe(t)),this.surRefus?.(e,fe(t));continue}for(const e of this.actions)e.resoudre?.("en-attente"),e.repondre?.(void 0),e.reportRefusal?.(null),e.resoudre=void 0,e.repondre=void 0,e.reportRefusal=void 0;return}this.actions.shift(),this.ecrire(),e.resoudre?.("envoyee"),e.repondre?.(t),e.reportRefusal?.(null)}}ecrire(){this.stockage.setItem(xe,JSON.stringify(this.actions.map(({type:e,charge:t})=>({type:e,charge:t}))))}}class ye{constructor(e){this.fenetre=e,this.voie="companion"}disponible(){return Boolean(this.fenetre?.externalApp?.externalBus||this.fenetre?.webkit?.messageHandlers?.externalBus)}lire(){return new Promise(e=>{const t=this.fenetre.externalBus;let s=!1;const i=i=>{s||(s=!0,clearTimeout(r),this.fenetre.externalBus=t,e(i))},r=setTimeout(()=>i(null),6e4);this.fenetre.externalBus=e=>{const t="string"==typeof e?JSON.parse(e):e;return"bar_code/scan_result"===t.command?(this.envoyer({type:"bar_code/close"}),i(String(t.payload.rawValue))):"bar_code/aborted"!==t.command&&"bar_code/close"!==t.command||i(null),!0},this.envoyer({type:"bar_code/scan",payload:{title:"Scanner un article",description:"Visez le code-barres",alternative_option_label:"Saisir le code"}})})}envoyer(e){const t=JSON.stringify(e);this.fenetre.externalApp?.externalBus?this.fenetre.externalApp.externalBus(t):this.fenetre.webkit.messageHandlers.externalBus.postMessage(e)}}const _e=["ean_13","ean_8","upc_a","upc_e","code_128"];class ke{constructor(e){this.fenetre=e,this.voie="navigateur"}disponible(){return Boolean(this.fenetre?.BarcodeDetector&&this.fenetre?.navigator?.mediaDevices)}async lire(){try{const e=new this.fenetre.BarcodeDetector({formats:_e});this.flux=await this.fenetre.navigator.mediaDevices.getUserMedia({video:{facingMode:"environment"}});const t=this.fenetre.document.createElement("video");t.srcObject=this.flux,t.setAttribute("playsinline","true"),t.setAttribute("muted","true"),t.style.cssText="position:fixed;inset:0;width:100%;height:100%;object-fit:cover;z-index:2147483647;background:#000;",this.fenetre.document.body.appendChild(t),this.video=t,await t.play();for(let s=0;s<300;s+=1){const s=await e.detect(t);if(s.length)return String(s[0].rawValue);await new Promise(e=>this.fenetre.requestAnimationFrame(e))}return null}finally{this.arreter()}}arreter(){this.flux?.getTracks().forEach(e=>e.stop()),this.flux=void 0,this.video?.remove(),this.video=void 0}}class we{constructor(){this.voie="clavier"}disponible(){return!0}async lire(){return null}}const Ce=a`
+ */class me{constructor(e){this.hass=e}money(){const e=this.hass.locale?.language??this.hass.language,t=this.hass.config.currency;return this.moneyFormat?.locale===e&&this.moneyFormat.currency===t||(this.moneyFormat={locale:e,currency:t}),this.moneyFormat}appeler(e,t={}){return this.hass.connection.sendMessagePromise({type:e,...t})}abonner(e){return this.hass.connection.subscribeMessage(e,{type:"home_stock/subscribe"})}appelerService(e,t,s={}){return this.hass.callService(e,t,s)}async televerserMedia(e,t){const s=new FormData;s.append("media_content_id",t),s.append("file",e);const i=await this.hass.fetchWithAuth("/api/media_source/local_source/upload",{method:"POST",body:s});if(!i.ok)throw new Error(String(i.status));return(await i.json()).media_content_id}}class ge{constructor(e){this.fenetre=e,this.voie="companion"}disponible(){return Boolean(this.fenetre?.externalApp?.externalBus||this.fenetre?.webkit?.messageHandlers?.externalBus)}lire(){return new Promise(e=>{const t=this.fenetre.externalBus;let s=!1;const i=i=>{s||(s=!0,clearTimeout(r),this.fenetre.externalBus=t,e(i))},r=setTimeout(()=>i(null),6e4);this.fenetre.externalBus=e=>{const t="string"==typeof e?JSON.parse(e):e;return"bar_code/scan_result"===t.command?(this.envoyer({type:"bar_code/close"}),i(String(t.payload.rawValue))):"bar_code/aborted"!==t.command&&"bar_code/close"!==t.command||i(null),!0},this.envoyer({type:"bar_code/scan",payload:{title:"Scanner un article",description:"Visez le code-barres",alternative_option_label:"Saisir le code"}})})}envoyer(e){const t=JSON.stringify(e);this.fenetre.externalApp?.externalBus?this.fenetre.externalApp.externalBus(t):this.fenetre.webkit.messageHandlers.externalBus.postMessage(e)}}const be=["ean_13","ean_8","upc_a","upc_e","code_128"];class ve{constructor(e){this.fenetre=e,this.voie="navigateur"}disponible(){return Boolean(this.fenetre?.BarcodeDetector&&this.fenetre?.navigator?.mediaDevices)}async lire(){try{const e=new this.fenetre.BarcodeDetector({formats:be});this.flux=await this.fenetre.navigator.mediaDevices.getUserMedia({video:{facingMode:"environment"}});const t=this.fenetre.document.createElement("video");t.srcObject=this.flux,t.setAttribute("playsinline","true"),t.setAttribute("muted","true"),t.style.cssText="position:fixed;inset:0;width:100%;height:100%;object-fit:cover;z-index:2147483647;background:#000;",this.fenetre.document.body.appendChild(t),this.video=t,await t.play();for(let s=0;s<300;s+=1){const s=await e.detect(t);if(s.length)return String(s[0].rawValue);await new Promise(e=>this.fenetre.requestAnimationFrame(e))}return null}finally{this.arreter()}}arreter(){this.flux?.getTracks().forEach(e=>e.stop()),this.flux=void 0,this.video?.remove(),this.video=void 0}}class fe{constructor(){this.voie="clavier"}disponible(){return!0}async lire(){return null}}const xe=a`
   :host {
     --hs-space-1: 4px;
     --hs-space-2: 8px;
@@ -90,9 +90,37 @@ const ce=e=>(t,s)=>{void 0!==s?s.addInitializer(()=>{customElements.define(e,t)}
     font-family: var(--hs-font);
     color: var(--hs-text);
   }
-`,Ae={label:"nom",brand:"marque",net_quantity:"poids net",image:"image",kcal_per_base_unit:"calories",proteins:"protéines",carbohydrates:"glucides",sugars:"sucres",added_sugars:"sucres ajoutés",fat:"matières grasses",saturated_fat:"graisses saturées",fiber:"fibres",salt:"sel",nutriscore:"Nutri-Score",nova:"classification NOVA",ecoscore:"Éco-score",allergens:"allergènes",traces:"traces",additives:"additifs",off_labels:"labels",off_raw:"réponse Open Food Facts"};function Ee(e,t,s){return null==e?"":"piece"===t?e.toFixed(2).replace(".",","):"g"===t||"ml"===t?null===s||s<=0?"":(e*s).toFixed(2).replace(".",","):""}function qe(e,t,s){const i=Number.parseFloat(e.trim().replace(",","."));return Number.isFinite(i)?"piece"===t?i:"g"===t||"ml"===t?null===s||s<=0?null:i/s:null:null}function Le(e){return e.known?e.article?.net_quantity??null:e.off?.net_quantity??null}function Se(e){return e&&"object"==typeof e&&"message"in e&&"string"==typeof e.message?e.message:"Une erreur est survenue."}let Pe=class extends oe{constructor(){super(...arguments),this.mode="rangement",this.productChoisi=null,this.newProductName="",this.newProductUnit="piece",this.prixSaisi=null,this.poidsPaquet="",this.quantitePaquets=1,this.produitsBaseUnit={},this.rapportConversion=null,this.erreurConversion=null,this.erreurAction=null,this.erreurUnites=null,this.enCours=!1}willUpdate(e){if(e.has("result")&&this.result){this.productChoisi=this.result.preselected_product_id,this.newProductName=this.result.off?.generic_name??"",this.newProductUnit=this.result.off?.net_unit??"piece";const e=Le(this.result);this.poidsPaquet=null!==e?String(e):"",this.prixSaisi=null,this.quantitePaquets=1,this.rapportConversion=null,this.erreurConversion=null,this.erreurAction=null,this.erreurUnites=null,this.produitsBaseUnit={}}}updated(e){e.has("result")&&this.result&&!this.result.known&&this.result.candidates.length&&this.connexion&&this.chargerUnitesProduits()}async chargerUnitesProduits(){this.erreurUnites=null;try{const e=await this.connexion.appeler("home_stock/products/list"),t={};for(const s of e.products)t[s.id]=s.base_unit;this.produitsBaseUnit=t}catch{this.erreurUnites="Impossible de récupérer les informations du produit. Vérifiez la connexion."}}uniteConnue(){return this.result.known?this.result.product?.base_unit??null:"new"===this.productChoisi?this.newProductUnit:"number"==typeof this.productChoisi?this.produitsBaseUnit[this.productChoisi]??null:null}get poidsEffectif(){return function(e){const t=Number.parseFloat(e.trim().replace(",","."));return Number.isFinite(t)&&t>0?t:null}(this.poidsPaquet)}get valeurPrix(){if(null!==this.prixSaisi)return this.prixSaisi;const e=this.uniteConnue(),t="piece"===e?null:this.poidsEffectif;return Ee(this.result.price?.price_per_base_unit,e,t)}get raisonBlocage(){if(!this.result)return null;if(!this.result.known){if(!this.connexion)return"Connexion indisponible.";if(null===this.productChoisi)return"Choisissez un produit.";if("new"===this.productChoisi&&!this.newProductName.trim())return"Donnez un nom au nouveau produit."}const e=this.uniteConnue();return null===e?this.erreurUnites??"Chargement des informations du produit…":"g"!==e&&"ml"!==e||null!==this.poidsEffectif?null:"Indiquez le poids du paquet pour calculer le prix."}get peutValider(){return!this.enCours&&null===this.raisonBlocage}enregistrerPoidsCorrige(e,t){const s={article_id:e,fields:{net_quantity:t}};this.file?this.file.ajouter("home_stock/article/update",s):this.connexion&&this.connexion.appeler("home_stock/article/update",s).catch(()=>{})}async valider(){if(this.peutValider){this.enCours=!0,this.erreurAction=null;try{const e=this.uniteConnue(),t="piece"===e?null:this.poidsEffectif,s=null===Le(this.result);let i,r=[];if(this.result.known)i=this.result.article.id,null!==t&&s&&this.enregistrerPoidsCorrige(i,t);else{const e={code:this.result.code};this.result.off_raw&&(e.off=this.result.off_raw),this.result.off_source&&(e.off_source=this.result.off_source),"new"===this.productChoisi?e.new_product={name:this.newProductName.trim(),base_unit:this.newProductUnit}:e.product_id=this.productChoisi,null!==t&&s&&(e.fields={net_quantity:t});const n=await this.connexion.appeler("home_stock/article/create",e);i=n.article_id,r=n.off_dropped_fields??[]}const n={articleId:i,quantite:"piece"===e?this.quantitePaquets:t*this.quantitePaquets,prixUnitaire:qe(this.valeurPrix,e,t),mode:this.mode,offDroppedFields:r};this.dispatchEvent(new CustomEvent("article-pret",{detail:n,bubbles:!0,composed:!0}))}catch(e){this.erreurAction=Se(e)}finally{this.enCours=!1}}}mangerProduit(e){this.dispatchEvent(new CustomEvent("manger-produit",{detail:{product_id:e},bubbles:!0,composed:!0}))}async voirEffetConversion(){const e=this.result.conversion_offer;if(e&&this.connexion){this.erreurConversion=null;try{this.rapportConversion=await this.connexion.appeler("home_stock/product/convert_unit",{product_id:e.product_id,to_unit:e.to_unit,reference_quantity:e.reference_quantity,dry_run:!0})}catch(e){this.erreurConversion=Se(e)}}}async appliquerConversion(){const e=this.result.conversion_offer;if(e&&this.connexion&&this.rapportConversion){this.erreurConversion=null;try{this.rapportConversion=await this.connexion.appeler("home_stock/product/convert_unit",{product_id:e.product_id,to_unit:e.to_unit,reference_quantity:e.reference_quantity,dry_run:!1})}catch(e){this.erreurConversion=Se(e)}}}rendreRattachement(){return this.result.known?B:I`
+`,ye=new Map;function $e(e,t){const s=`${t.locale}|${t.currency}`;let i=ye.get(s);return i||(i=new Intl.NumberFormat(t.locale,{style:"currency",currency:t.currency}),ye.set(s,i)),i.format(e)}function _e(e){return new Intl.NumberFormat(e.locale,{style:"currency",currency:e.currency})}function ke(e){return _e(e).formatToParts(0).find(e=>"currency"===e.type)?.value??e.currency}function we(e,t){const s=_e(t).resolvedOptions().maximumFractionDigits??2;return new Intl.NumberFormat(t.locale,{minimumFractionDigits:s,maximumFractionDigits:s,useGrouping:!1,numberingSystem:"latn"}).format(e)}function Ce(e){const t=e.trim();if(""===t)return{ok:!0,valeur:null};const s=Number(t.replace(",","."));return Number.isFinite(s)?{ok:!0,valeur:s}:{ok:!1}}function Ae(e){return(Math.round(100*e)/100).toString().replace(".",",")}function Ee(e,t){return new Intl.NumberFormat(t,{maximumFractionDigits:2}).format(e)}const qe=[[1/4,"¼"],[1/3,"⅓"],[.5,"½"],[2/3,"⅔"],[3/4,"¾"]];const Se={g:"g",ml:"ml",piece:""};function Le(e,t,s,i){if(null===e)return"";const r=i??s;return r?`${Ae(e)} ${function(e,t){if(t<2)return e;const[s,...i]=e.split(" ");return[s.endsWith("s")?s:`${s}s`,...i].join(" ")}(r,e)}`:"piece"===t?function(e){const t=Math.floor(e),s=e-t;if(s<.005)return String(t);for(const[e,i]of qe)if(Math.abs(s-e)<.005)return 0===t?i:`${t} ${i}`;return Ae(e)}(e):`${Ae(e)} ${Se[t]}`.trim()}function ze(e,t,s,i){return null==e?"":"piece"===t?we(e,i):"g"===t||"ml"===t?null===s||s<=0?"":we(e*s,i):""}function Pe(e){const t=Ce(e);return t.ok?t.valeur:null}function Me(e,t,s){const i=Pe(e);return null===i?null:"piece"===t?i:"g"===t||"ml"===t?null===s||s<=0?null:i/s:null}const je="Où le ranger ?",Ve="Rangement…",He="Impossible de récupérer les emplacements. Vérifiez la connexion.",Re="Aucun emplacement n’existe encore : créez-en un dans les réglages.";let Te=class extends oe{constructor(){super(...arguments),this.defaultLocationId=null,this.locations=null,this.asking=!1,this.busy=!1,this.error=null,this.key=`fiche-put-away:${crypto.randomUUID()}`}firstUpdated(){null!==this.defaultLocationId?this.store(this.defaultLocationId):this.ask()}async ask(){if(this.asking=!0,null===this.locations&&this.connexion)try{const e=await this.connexion.appeler("home_stock/locations/list");this.locations=e.locations}catch{this.error=He}}async store(e,t=!1){if(!this.file||this.busy)return;this.busy=!0,this.error=null;const s={article_id:this.item.articleId,quantity:this.item.quantite,location_id:e,estimate_best_before:!0,idempotency_key:this.key};null!==this.item.prixUnitaire&&(s.price_per_base_unit=this.item.prixUnitaire),t&&(s.remember_location=!0);const i=this.file.ajouter("home_stock/stock/add",s);this.notifyQueue(),this.file.rejouer().then(()=>this.notifyQueue());const r=await i.sort;if(this.busy=!1,"refusee"===r)return this.error=await i.refusal,void this.ask();this.dispatchEvent(new CustomEvent("article-range",{detail:{queued:"en-attente"===r,offDroppedFields:this.item.offDroppedFields},bubbles:!0,composed:!0}))}notifyQueue(){this.dispatchEvent(new CustomEvent("file-changee",{bubbles:!0,composed:!0}))}render(){const e=this.locations??[];return U`
+      ${this.busy?U`<p class="status" role="status">${Ve}</p>`:B}
+      ${this.error?U`<p class="error" role="alert">${this.error}</p>`:B}
+      ${this.asking?U`
+        <p class="question">${je}</p>
+        ${null!==this.locations&&0===e.length?U`<p class="error">${Re}</p>`:B}
+        <div class="location-choice" role="group" aria-label=${je}>
+          ${e.map(e=>U`
+            <button ?disabled=${this.busy} @click=${()=>{this.store(e.id,!0)}}>
+              ${e.name}
+            </button>`)}
+        </div>`:B}`}};Te.styles=[xe,a`
+    :host { display: block; margin-top: var(--hs-space-3); }
+    .question { margin: 0 0 var(--hs-space-2); font-weight: 500; }
+    .status { margin: 0 0 var(--hs-space-2); color: var(--hs-text-2); }
+    .location-choice { display: flex; flex-wrap: wrap; gap: var(--hs-space-2); }
+    .location-choice button {
+      min-height: var(--hs-touch); min-width: var(--hs-touch);
+      padding: 0 var(--hs-space-4); border-radius: var(--hs-radius-s);
+      border: 1px solid var(--hs-divider);
+      background: var(--hs-surface-2); color: var(--hs-text);
+      font-family: var(--hs-font); font-size: 1rem; cursor: pointer;
+    }
+    .location-choice button:disabled { opacity: 0.5; }
+    .error {
+      color: var(--hs-text); border-inline-start: 3px solid var(--hs-danger);
+      padding-inline-start: var(--hs-space-2); margin: 0 0 var(--hs-space-2);
+    }
+  `],e([de({attribute:!1})],Te.prototype,"item",void 0),e([de({attribute:!1})],Te.prototype,"defaultLocationId",void 0),e([de({attribute:!1})],Te.prototype,"connexion",void 0),e([de({attribute:!1})],Te.prototype,"file",void 0),e([pe()],Te.prototype,"locations",void 0),e([pe()],Te.prototype,"asking",void 0),e([pe()],Te.prototype,"busy",void 0),e([pe()],Te.prototype,"error",void 0),Te=e([ce("home-stock-fiche-rangement")],Te);const Ie={label:"nom",brand:"marque",net_quantity:"poids net",image:"image",kcal_per_base_unit:"calories",proteins:"protéines",carbohydrates:"glucides",sugars:"sucres",added_sugars:"sucres ajoutés",fat:"matières grasses",saturated_fat:"graisses saturées",fiber:"fibres",salt:"sel",nutriscore:"Nutri-Score",nova:"classification NOVA",ecoscore:"Éco-score",allergens:"allergènes",traces:"traces",additives:"additifs",off_labels:"labels",off_raw:"réponse Open Food Facts"};function De(e){return e.known?e.article?.net_quantity??null:e.off?.net_quantity??null}function Oe(e){return e&&"object"==typeof e&&"message"in e&&"string"==typeof e.message?e.message:"Une erreur est survenue."}let Fe=class extends oe{constructor(){super(...arguments),this.mode="rangement",this.productChoisi=null,this.newProductName="",this.newProductUnit="piece",this.prixSaisi=null,this.poidsPaquet="",this.quantitePaquets=1,this.produitsBaseUnit={},this.rapportConversion=null,this.erreurConversion=null,this.erreurAction=null,this.erreurUnites=null,this.enCours=!1,this.toPutAway=null}willUpdate(e){if(e.has("result")&&this.result){this.productChoisi=this.result.preselected_product_id,this.newProductName=this.result.off?.generic_name??"",this.newProductUnit=this.result.off?.net_unit??"piece";const e=De(this.result);this.poidsPaquet=null!==e?String(e):"",this.prixSaisi=null,this.quantitePaquets=1,this.rapportConversion=null,this.erreurConversion=null,this.erreurAction=null,this.erreurUnites=null,this.produitsBaseUnit={},this.toPutAway=null}}updated(e){e.has("result")&&this.result&&!this.result.known&&this.result.candidates.length&&this.connexion&&this.chargerUnitesProduits()}async chargerUnitesProduits(){this.erreurUnites=null;try{const e=await this.connexion.appeler("home_stock/products/list"),t={};for(const s of e.products)t[s.id]=s.base_unit;this.produitsBaseUnit=t}catch{this.erreurUnites="Impossible de récupérer les informations du produit. Vérifiez la connexion."}}uniteConnue(){return this.result.known?this.result.product?.base_unit??null:"new"===this.productChoisi?this.newProductUnit:"number"==typeof this.productChoisi?this.produitsBaseUnit[this.productChoisi]??null:null}get poidsEffectif(){return function(e){const t=Pe(e);return null!==t&&t>0?t:null}(this.poidsPaquet)}get valeurPrix(){if(null!==this.prixSaisi)return this.prixSaisi;const e=this.uniteConnue(),t="piece"===e?null:this.poidsEffectif;return this.money?ze(this.result.price?.price_per_base_unit,e,t,this.money):""}get raisonBlocage(){if(!this.result)return null;if(!this.result.known){if(!this.connexion)return"Connexion indisponible.";if(null===this.productChoisi)return"Choisissez un produit.";if("new"===this.productChoisi&&!this.newProductName.trim())return"Donnez un nom au nouveau produit."}const e=this.uniteConnue();return null===e?this.erreurUnites??"Chargement des informations du produit…":"g"!==e&&"ml"!==e||null!==this.poidsEffectif?null:"Indiquez le poids du paquet pour calculer le prix."}get peutValider(){return!this.enCours&&null===this.raisonBlocage}enregistrerPoidsCorrige(e,t){const s={article_id:e,fields:{net_quantity:t}};this.file?this.file.ajouter("home_stock/article/update",s):this.connexion&&this.connexion.appeler("home_stock/article/update",s).catch(()=>{})}async valider(){if(this.peutValider){this.enCours=!0,this.erreurAction=null;try{const e=this.uniteConnue(),t="piece"===e?null:this.poidsEffectif,s=null===De(this.result);let i,r=[];if(this.result.known)i=this.result.article.id,null!==t&&s&&this.enregistrerPoidsCorrige(i,t);else{const e={code:this.result.code};this.result.off_raw&&(e.off=this.result.off_raw),this.result.off_source&&(e.off_source=this.result.off_source),"new"===this.productChoisi?e.new_product={name:this.newProductName.trim(),base_unit:this.newProductUnit}:e.product_id=this.productChoisi,null!==t&&s&&(e.fields={net_quantity:t});const n=await this.connexion.appeler("home_stock/article/create",e);i=n.article_id,r=n.off_dropped_fields??[]}const n={articleId:i,quantite:"piece"===e?this.quantitePaquets:t*this.quantitePaquets,prixUnitaire:Me(this.valeurPrix,e,t),mode:this.mode,offDroppedFields:r};this.dispatchEvent(new CustomEvent("article-pret",{detail:n,bubbles:!0,composed:!0})),"rangement"===this.mode&&(this.toPutAway=n)}catch(e){this.erreurAction=Oe(e)}finally{this.enCours=!1}}}mangerProduit(e){this.dispatchEvent(new CustomEvent("manger-produit",{detail:{product_id:e},bubbles:!0,composed:!0}))}async voirEffetConversion(){const e=this.result.conversion_offer;if(e&&this.connexion){this.erreurConversion=null;try{this.rapportConversion=await this.connexion.appeler("home_stock/product/convert_unit",{product_id:e.product_id,to_unit:e.to_unit,reference_quantity:e.reference_quantity,dry_run:!0})}catch(e){this.erreurConversion=Oe(e)}}}async appliquerConversion(){const e=this.result.conversion_offer;if(e&&this.connexion&&this.rapportConversion){this.erreurConversion=null;try{this.rapportConversion=await this.connexion.appeler("home_stock/product/convert_unit",{product_id:e.product_id,to_unit:e.to_unit,reference_quantity:e.reference_quantity,dry_run:!1})}catch(e){this.erreurConversion=Oe(e)}}}rendreRattachement(){return this.result.known?B:U`
       <section class="rattachement">
-        ${this.result.candidates.map(e=>I`
+        ${this.result.candidates.map(e=>U`
           <label class="candidat">
             <input type="radio" name="produit" .value=${String(e.product_id)}
               .checked=${this.productChoisi===e.product_id}
@@ -106,7 +134,7 @@ const ce=e=>(t,s)=>{void 0!==s?s.addInitializer(()=>{customElements.define(e,t)}
             @change=${()=>{this.productChoisi="new"}} />
           <span>Nouveau produit</span>
         </label>
-        ${"new"===this.productChoisi?I`
+        ${"new"===this.productChoisi?U`
           <div class="nouveau-produit">
             <input class="nom-nouveau" placeholder="Nom du produit" .value=${this.newProductName}
               @input=${e=>{this.newProductName=e.target.value}} />
@@ -117,41 +145,41 @@ const ce=e=>(t,s)=>{void 0!==s?s.addInitializer(()=>{customElements.define(e,t)}
               <option value="piece">à la pièce</option>
             </select>
           </div>`:B}
-        ${this.erreurUnites?I`
+        ${this.erreurUnites?U`
           <p class="erreur-unite">${this.erreurUnites}</p>
           <button class="reessayer-unite" @click=${()=>{this.chargerUnitesProduits()}}>
             Réessayer
           </button>`:B}
       </section>
-    `}rendreAlerteOff(){const e=this.result;return e.known||e.off?B:e.throttled?I`<p class="alerte-off">Open Food Facts limite les requêtes en ce moment — réessayez
-        dans un instant plutôt que de créer un doublon.</p>`:e.timed_out?I`<p class="alerte-off">Open Food Facts n'a pas répondu à temps — le produit existe
-        peut-être déjà là-bas, réessayez avant de créer un doublon.</p>`:B}rendreConversion(){const e=this.result.conversion_offer;return e?I`
+    `}rendreAlerteOff(){const e=this.result;return e.known||e.off?B:e.throttled?U`<p class="alerte-off">Open Food Facts limite les requêtes en ce moment — réessayez
+        dans un instant plutôt que de créer un doublon.</p>`:e.timed_out?U`<p class="alerte-off">Open Food Facts n'a pas répondu à temps — le produit existe
+        peut-être déjà là-bas, réessayez avant de créer un doublon.</p>`:B}rendreConversion(){const e=this.result.conversion_offer;return e?U`
       <section class="conversion-offre">
         <p>Passer de pièce à ${e.to_unit} — 1 unité = ${e.reference_quantity} ${e.to_unit}</p>
-        ${this.rapportConversion?I`
+        ${this.rapportConversion?U`
           <p class="rapport-conversion">
             ${this.rapportConversion.articles} article(s), ${this.rapportConversion.batches} lot(s),
             ${this.rapportConversion.movements} mouvement(s) concernés
-            ${this.rapportConversion.articles_using_reference.length?I`
+            ${this.rapportConversion.articles_using_reference.length?U`
               — dont ${this.rapportConversion.articles_using_reference.length} article(s) qui seront
               re-pesé(s) avec un poids de référence estimé, faute de poids propre.`:"."}
           </p>
-          ${this.rapportConversion.applied?I`<p class="conversion-appliquee">Conversion appliquée.</p>`:I`<button class="appliquer-conversion" @click=${this.appliquerConversion}>
+          ${this.rapportConversion.applied?U`<p class="conversion-appliquee">Conversion appliquée.</p>`:U`<button class="appliquer-conversion" @click=${this.appliquerConversion}>
                 Appliquer la conversion
               </button>`}
-        `:I`<button class="voir-effet" @click=${this.voirEffetConversion}>
+        `:U`<button class="voir-effet" @click=${this.voirEffetConversion}>
             Voir l'effet du changement d'unité
           </button>`}
-        ${this.erreurConversion?I`<p class="erreur-conversion">${this.erreurConversion}</p>`:B}
+        ${this.erreurConversion?U`<p class="erreur-conversion">${this.erreurConversion}</p>`:B}
       </section>
-    `:B}render(){if(!this.result)return B;const e=this.result,t=e.off?.label??e.article?.label??e.product?.name??"Article",s=e.off?.brand??e.article?.brand??null,i=e.article?.net_quantity??e.off?.net_quantity??null,r=e.product?.base_unit??e.off?.net_unit??"",n=e.off?.image??e.article?.image??null,a=e.off?.nutriscore??e.article?.nutriscore??null,o=function(e){const t=e.off?.nutrition_per_100?.kcal;if(null!=t)return t;const s=e.article?.kcal_per_base_unit,i=e.product?.base_unit;return null==s||"g"!==i&&"ml"!==i?null:100*s}(e),l=this.uniteConnue(),c="piece"===l?null:this.poidsEffectif,u="g"===l||"ml"===l?qe(this.valeurPrix,l,c):null,h=null!=u?1e3*u:null,d="ml"===l?"L":"kg";return I`
+    `:B}render(){if(!this.result)return B;const e=this.result,t=e.off?.label??e.article?.label??e.product?.name??"Article",s=e.off?.brand??e.article?.brand??null,i=e.article?.net_quantity??e.off?.net_quantity??null,r=e.product?.base_unit??e.off?.net_unit??"",n=e.off?.image??e.article?.image??null,a=e.off?.nutriscore??e.article?.nutriscore??null,o=function(e){const t=e.off?.nutrition_per_100?.kcal;if(null!=t)return t;const s=e.article?.kcal_per_base_unit,i=e.product?.base_unit;return null==s||"g"!==i&&"ml"!==i?null:100*s}(e),l=this.uniteConnue(),c="piece"===l?null:this.poidsEffectif,h="g"===l||"ml"===l?Me(this.valeurPrix,l,c):null,u=null!=h?1e3*h:null,d="ml"===l?"L":"kg";return U`
       <section class="entete">
-        ${n?I`<img class="image" src=${n} alt="" />`:B}
+        ${n?U`<img class="image" src=${n} alt="" />`:B}
         <h2 class="nom">${t}</h2>
-        ${s?I`<p class="marque">${s}</p>`:B}
-        ${i?I`<p class="poids">${i} ${r}</p>`:B}
-        ${a?I`<p class="nutriscore">Nutri-Score ${a.toUpperCase()}</p>`:B}
-        ${null!=o?I`<p class="kcal">${Math.round(o)} kcal / 100 g</p>`:B}
+        ${s?U`<p class="marque">${s}</p>`:B}
+        ${i?U`<p class="poids">${i} ${r}</p>`:B}
+        ${a?U`<p class="nutriscore">Nutri-Score ${a.toUpperCase()}</p>`:B}
+        ${null!=o?U`<p class="kcal">${Math.round(o)} kcal / 100 g</p>`:B}
       </section>
 
       ${this.rendreAlerteOff()}
@@ -159,7 +187,7 @@ const ce=e=>(t,s)=>{void 0!==s?s.addInitializer(()=>{customElements.define(e,t)}
 
       <section class="prix">
         <p class="prix-provenance">${p=e.price,p&&null!=p.price_per_base_unit&&p.source?"store"===p.source?p.store?`dernier prix ${p.store}`:"dernier prix en magasin":"open_prices"===p.source?"Open Prices":"dernier prix connu":"Aucun prix connu"}</p>
-        ${"g"!==l&&"ml"!==l||null!==Le(e)?B:I`
+        ${"g"!==l&&"ml"!==l||null!==De(e)?B:U`
           <label class="poids-label">
             Poids du paquet
             <input class="poids-champ" inputmode="decimal" placeholder="ex. 500" .value=${this.poidsPaquet}
@@ -167,13 +195,12 @@ const ce=e=>(t,s)=>{void 0!==s?s.addInitializer(()=>{customElements.define(e,t)}
             <span>${"ml"===l?"ml":"g"}</span>
           </label>`}
         <label class="prix-label">
-          ${"piece"===l?"Prix payé (€ / unité)":"Prix payé (paquet)"}
+          ${"piece"===l?`Prix payé (${this.money?ke(this.money):""} / unité)`:"Prix payé (paquet)"}
           <input class="prix-champ" inputmode="decimal" .value=${this.valeurPrix}
             @input=${e=>{this.prixSaisi=e.target.value}} />
         </label>
-        ${null!=h?I`
-          <p class="prix-detail">soit ${h.toFixed(2).replace(".",",")} €/${d}</p>
-        `:B}
+        ${null!=u&&this.money?U`
+          <p class="prix-detail">soit ${$e(u,this.money)}/${d}</p>`:B}
       </section>
 
       <section class="quantite">
@@ -187,18 +214,22 @@ const ce=e=>(t,s)=>{void 0!==s?s.addInitializer(()=>{customElements.define(e,t)}
 
       ${this.rendreConversion()}
 
-      ${this.raisonBlocage?I`<p class="motif-blocage">${this.raisonBlocage}</p>`:B}
-      ${this.erreurAction?I`<p class="erreur-action">${this.erreurAction}</p>`:B}
+      ${this.raisonBlocage?U`<p class="motif-blocage">${this.raisonBlocage}</p>`:B}
+      ${this.erreurAction?U`<p class="erreur-action">${this.erreurAction}</p>`:B}
 
+      ${this.toPutAway?U`
+        <home-stock-fiche-rangement .item=${this.toPutAway} .connexion=${this.connexion}
+          .file=${this.file} .defaultLocationId=${e.known?e.product?.default_location_id??null:null}>
+        </home-stock-fiche-rangement>`:U`
       <button class="action-principale" ?disabled=${!this.peutValider} @click=${this.valider}>
         ${"panier"===this.mode?"Au panier":"Ranger"}
-      </button>
-      ${null!=e.product?.id?I`
+      </button>`}
+      ${null!=e.product?.id?U`
         <button type="button" class="manger" @click=${()=>this.mangerProduit(e.product.id)}>
           Manger
         </button>
       `:B}
-    `;var p}};Pe.styles=[Ce,a`
+    `;var p}};Fe.styles=[xe,a`
     :host { display: block; padding: 12px; box-sizing: border-box; color: var(--hs-text); }
     .image { max-width: 100%; max-height: 160px; display: block; margin: 0 auto 8px; border-radius: 8px; }
     .nom { margin: 0; font-size: 1.2rem; }
@@ -249,8 +280,8 @@ const ce=e=>(t,s)=>{void 0!==s?s.addInitializer(()=>{customElements.define(e,t)}
       min-height: var(--hs-touch); width: 100%; border-radius: 8px; border: none;
       background: var(--hs-accent); color: var(--hs-on-accent);
     }
-  `],e([de({attribute:!1})],Pe.prototype,"result",void 0),e([de({attribute:!1})],Pe.prototype,"mode",void 0),e([de({attribute:!1})],Pe.prototype,"connexion",void 0),e([de({attribute:!1})],Pe.prototype,"file",void 0),e([pe()],Pe.prototype,"productChoisi",void 0),e([pe()],Pe.prototype,"newProductName",void 0),e([pe()],Pe.prototype,"newProductUnit",void 0),e([pe()],Pe.prototype,"prixSaisi",void 0),e([pe()],Pe.prototype,"poidsPaquet",void 0),e([pe()],Pe.prototype,"quantitePaquets",void 0),e([pe()],Pe.prototype,"produitsBaseUnit",void 0),e([pe()],Pe.prototype,"rapportConversion",void 0),e([pe()],Pe.prototype,"erreurConversion",void 0),e([pe()],Pe.prototype,"erreurAction",void 0),e([pe()],Pe.prototype,"erreurUnites",void 0),e([pe()],Pe.prototype,"enCours",void 0),Pe=e([ce("home-stock-fiche")],Pe);const Me=new Map;function ze(e,t){const s=`${t.locale}|${t.currency}`;let i=Me.get(s);return i||(i=new Intl.NumberFormat(t.locale,{style:"currency",currency:t.currency}),Me.set(s,i)),i.format(e)}let je=class extends oe{constructor(){super(...arguments),this.fenetre=window,this.derniereFiche=null,this.session=null,this.enAttente=0,this.saisieOuverte=!1,this.codeSaisi="",this.enCours=!1,this.erreur=null}obtenirScanner(){return this.scanner||(this.scanner=function(e){const t=new ye(e);if(t.disponible())return t;const s=new ke(e);return s.disponible()?s:new we}(this.fenetre??window)),this.scanner}async lancerScan(){const e=this.obtenirScanner();if("clavier"!==e.voie){this.enCours=!0,this.erreur=null;try{const t=await e.lire();t&&this.emettreCode(t)}catch{this.erreur="La caméra n’a pas pu être utilisée. Essayez la saisie manuelle."}finally{this.enCours=!1}}else this.saisieOuverte=!0}emettreCode(e){this.saisieOuverte=!1,this.codeSaisi="",this.dispatchEvent(new CustomEvent("code-lu",{detail:{code:e},bubbles:!0,composed:!0}))}validerSaisie(){const e=this.codeSaisi.trim();e&&this.emettreCode(e)}render(){return I`
-      ${this.session?I`
+  `],e([de({attribute:!1})],Fe.prototype,"result",void 0),e([de({attribute:!1})],Fe.prototype,"mode",void 0),e([de({attribute:!1})],Fe.prototype,"connexion",void 0),e([de({attribute:!1})],Fe.prototype,"money",void 0),e([de({attribute:!1})],Fe.prototype,"file",void 0),e([pe()],Fe.prototype,"productChoisi",void 0),e([pe()],Fe.prototype,"newProductName",void 0),e([pe()],Fe.prototype,"newProductUnit",void 0),e([pe()],Fe.prototype,"prixSaisi",void 0),e([pe()],Fe.prototype,"poidsPaquet",void 0),e([pe()],Fe.prototype,"quantitePaquets",void 0),e([pe()],Fe.prototype,"produitsBaseUnit",void 0),e([pe()],Fe.prototype,"rapportConversion",void 0),e([pe()],Fe.prototype,"erreurConversion",void 0),e([pe()],Fe.prototype,"erreurAction",void 0),e([pe()],Fe.prototype,"erreurUnites",void 0),e([pe()],Fe.prototype,"enCours",void 0),e([pe()],Fe.prototype,"toPutAway",void 0),Fe=e([ce("home-stock-fiche")],Fe);let Ue=class extends oe{constructor(){super(...arguments),this.fenetre=window,this.derniereFiche=null,this.session=null,this.enAttente=0,this.saisieOuverte=!1,this.codeSaisi="",this.enCours=!1,this.erreur=null}obtenirScanner(){return this.scanner||(this.scanner=function(e){const t=new ge(e);if(t.disponible())return t;const s=new ve(e);return s.disponible()?s:new fe}(this.fenetre??window)),this.scanner}async lancerScan(){const e=this.obtenirScanner();if("clavier"!==e.voie){this.enCours=!0,this.erreur=null;try{const t=await e.lire();t&&this.emettreCode(t)}catch{this.erreur="La caméra n’a pas pu être utilisée. Essayez la saisie manuelle."}finally{this.enCours=!1}}else this.saisieOuverte=!0}emettreCode(e){this.saisieOuverte=!1,this.codeSaisi="",this.dispatchEvent(new CustomEvent("code-lu",{detail:{code:e},bubbles:!0,composed:!0}))}validerSaisie(){const e=this.codeSaisi.trim();e&&this.emettreCode(e)}render(){return U`
+      ${this.session?U`
         <p class="session-banniere">
           Session ouverte${this.session.store?` — ${this.session.store}`:""}
         </p>`:B}
@@ -259,26 +290,26 @@ const ce=e=>(t,s)=>{void 0!==s?s.addInitializer(()=>{customElements.define(e,t)}
         ${this.enCours?"Scan en cours…":"Scanner un article"}
       </button>
 
-      ${this.erreur?I`<p class="erreur">${this.erreur}</p>`:B}
+      ${this.erreur?U`<p class="erreur">${this.erreur}</p>`:B}
 
-      ${this.derniereFiche?I`
+      ${this.derniereFiche?U`
         <section class="derniere-fiche">
-          ${this.derniereFiche.image?I`<img src=${this.derniereFiche.image} alt="" />`:B}
+          ${this.derniereFiche.image?U`<img src=${this.derniereFiche.image} alt="" />`:B}
           <p class="derniere-fiche-nom">
             ${this.derniereFiche.nom}${this.derniereFiche.marque?` — ${this.derniereFiche.marque}`:""}
           </p>
           <p class="derniere-fiche-statut">${this.derniereFiche.statut}</p>
-          ${void 0!==this.derniereFiche.quantite?I`
+          ${void 0!==this.derniereFiche.quantite?U`
             <p class="derniere-fiche-quantite">
-              Quantité : ${this.derniereFiche.quantite}${null!=this.derniereFiche.prixTotal?` — ${ze(this.derniereFiche.prixTotal,this.money)}`:""}
+              Quantité : ${this.derniereFiche.quantite}${null!=this.derniereFiche.prixTotal?` — ${$e(this.derniereFiche.prixTotal,this.money)}`:""}
             </p>`:B}
-          ${this.derniereFiche.ignores?.length?I`
+          ${this.derniereFiche.ignores?.length?U`
             <p class="derniere-fiche-ignores">
-              Ignoré par Open Food Facts : ${e=this.derniereFiche.ignores,e.map(e=>Ae[e]??e).join(", ")}
+              Ignoré par Open Food Facts : ${e=this.derniereFiche.ignores,e.map(e=>Ie[e]??e).join(", ")}
             </p>`:B}
         </section>`:B}
 
-      ${this.enAttente>0?I`
+      ${this.enAttente>0?U`
         <p class="en-attente">${this.enAttente} envoi${this.enAttente>1?"s":""} en attente de réseau</p>
       `:B}
 
@@ -286,14 +317,14 @@ const ce=e=>(t,s)=>{void 0!==s?s.addInitializer(()=>{customElements.define(e,t)}
         Saisir le code
       </button>
 
-      ${this.saisieOuverte?I`
+      ${this.saisieOuverte?U`
         <div class="saisie-manuelle">
           <input class="champ-code" inputmode="numeric" placeholder="Code-barres" .value=${this.codeSaisi}
             @input=${e=>{this.codeSaisi=e.target.value}}
             @keydown=${e=>{"Enter"===e.key&&this.validerSaisie()}} />
           <button class="valider-saisie" @click=${this.validerSaisie}>Valider</button>
         </div>`:B}
-    `;var e}};je.styles=[Ce,a`
+    `;var e}};Ue.styles=[xe,a`
     :host { display: block; padding: 12px; box-sizing: border-box; color: var(--hs-text); }
     .session-banniere {
       background: var(--hs-surface-2); padding: 8px 12px; border-radius: 8px;
@@ -329,333 +360,240 @@ const ce=e=>(t,s)=>{void 0!==s?s.addInitializer(()=>{customElements.define(e,t)}
       min-height: var(--hs-touch); min-width: var(--hs-touch); border-radius: 8px; border: none;
       background: var(--hs-accent); color: var(--hs-on-accent);
     }
-  `],e([de({attribute:!1})],je.prototype,"fenetre",void 0),e([de({attribute:!1})],je.prototype,"money",void 0),e([de({attribute:!1})],je.prototype,"derniereFiche",void 0),e([de({attribute:!1})],je.prototype,"session",void 0),e([de({attribute:!1})],je.prototype,"enAttente",void 0),e([pe()],je.prototype,"saisieOuverte",void 0),e([pe()],je.prototype,"codeSaisi",void 0),e([pe()],je.prototype,"enCours",void 0),e([pe()],je.prototype,"erreur",void 0),je=e([ce("home-stock-scanner")],je);let Ve=class extends oe{constructor(){super(...arguments),this.data=null,this.enAttente=0,this.ligneArmee=null,this.prixSaisiParLigne={},this.erreurPrixParLigne={},this.deltaParLigne={},this.quantiteVueParLigne={},this.seulementHorsListe=!1}willUpdate(e){if(e.has("data")){this.ligneArmee=null;for(const e of this.data?.lines??[])if(this.quantiteVueParLigne[e.id]!==e.quantity&&(this.quantiteVueParLigne[e.id]=e.quantity,this.deltaParLigne[e.id])){const{[e.id]:t,...s}=this.deltaParLigne;this.deltaParLigne=s}}}ecrire(e,t){if(!this.file)return Promise.resolve(!1);const s=this.file.ajouter(e,t);return this.avertirFile(),this.file.rejouer().then(()=>this.avertirFile()),s.sort.then(e=>"envoyee"===e)}avertirFile(){this.dispatchEvent(new CustomEvent("file-changee",{bubbles:!0,composed:!0}))}quantiteAffichee(e){return e.quantity+(this.deltaParLigne[e.id]??0)}ajusterQuantite(e,t){this.ligneArmee=null;const s=(this.deltaParLigne[e.id]??0)+t,i=e.quantity+s;i<=0||(this.deltaParLigne={...this.deltaParLigne,[e.id]:s},this.ecrire("home_stock/session/update_line",{line_id:e.id,quantity:i}))}saisirPrix(e,t){this.ligneArmee=null,this.prixSaisiParLigne={...this.prixSaisiParLigne,[e.id]:t}}validerPrix(e){this.ligneArmee=null;const t=this.prixSaisiParLigne[e.id];if(void 0===t)return;const s=qe(t,e.base_unit,e.net_quantity);if(null===s)return void(this.erreurPrixParLigne={...this.erreurPrixParLigne,[e.id]:"Prix non enregistré : poids du paquet inconnu."});if(this.erreurPrixParLigne[e.id]){const{[e.id]:t,...s}=this.erreurPrixParLigne;this.erreurPrixParLigne=s}this.ecrire("home_stock/session/update_line",{line_id:e.id,unit_price:s});const{[e.id]:i,...r}=this.prixSaisiParLigne;this.prixSaisiParLigne=r}supprimer(e){this.ecrire("home_stock/session/remove_line",{line_id:e.id}),this.ligneArmee=null}passerEnCaisse(){this.ligneArmee=null,this.ecrire("home_stock/session/checkout",{})}valeurPrix(e){const t=this.prixSaisiParLigne[e.id];return void 0!==t?t:Ee(e.unit_price,e.base_unit,e.net_quantity)}rendreLigne(e){const t=function(e){return"piece"===e.base_unit?1:e.net_quantity&&e.net_quantity>0?e.net_quantity:1}(e),s=this.quantiteAffichee(e),i=e.article_label??e.product_name;return I`
-      <article class="ligne">
-        ${e.image?I`<img class="image" src=${e.image} alt="" />`:B}
-        <div class="infos">
-          <p class="nom">${i}${e.brand?` — ${e.brand}`:""}</p>
-          <div class="quantite">
-            <button class="moins" aria-label="Retirer un paquet" ?disabled=${s<=t}
-              @click=${()=>this.ajusterQuantite(e,-t)}>−</button>
-            <span class="valeur-quantite">
-              ${s}${"piece"!==e.base_unit?` ${e.base_unit}`:""}
-            </span>
-            <button class="plus" aria-label="Ajouter un paquet"
-              @click=${()=>this.ajusterQuantite(e,t)}>+</button>
-          </div>
-          <label class="prix-label">
-            Prix
-            <input class="prix-champ" inputmode="decimal" .value=${this.valeurPrix(e)}
-              @input=${t=>this.saisirPrix(e,t.target.value)}
-              @change=${()=>this.validerPrix(e)} />
-          </label>
-          ${this.erreurPrixParLigne[e.id]?I`
-            <p class="erreur-prix">${this.erreurPrixParLigne[e.id]}</p>
-          `:B}
+  `],e([de({attribute:!1})],Ue.prototype,"fenetre",void 0),e([de({attribute:!1})],Ue.prototype,"money",void 0),e([de({attribute:!1})],Ue.prototype,"derniereFiche",void 0),e([de({attribute:!1})],Ue.prototype,"session",void 0),e([de({attribute:!1})],Ue.prototype,"enAttente",void 0),e([pe()],Ue.prototype,"saisieOuverte",void 0),e([pe()],Ue.prototype,"codeSaisi",void 0),e([pe()],Ue.prototype,"enCours",void 0),e([pe()],Ue.prototype,"erreur",void 0),Ue=e([ce("home-stock-scanner")],Ue);const Ne=new Map;function Be(e){return"undefined"!=typeof customElements&&Boolean(customElements.get(e))}function Qe(e,t){if(Be(e))return()=>{};const s=Ne.get(e);return s?s.push(t):(Ne.set(e,[t]),customElements.whenDefined(e).then(()=>{for(const t of Ne.get(e)??[])t();Ne.delete(e)})),()=>{const s=Ne.get(e);if(!s)return;const i=s.indexOf(t);i>=0&&s.splice(i,1),0===s.length&&Ne.delete(e)}}const Ze="ha-card";let Je=class extends oe{connectedCallback(){super.connectedCallback(),this.desabonner=Qe(Ze,()=>this.requestUpdate())}disconnectedCallback(){super.disconnectedCallback(),this.desabonner?.(),this.desabonner=void 0}render(){return Be(Ze)?U`<ha-card><slot></slot></ha-card>`:U`<div class="repli"><slot></slot></div>`}};function We(e,t){let s;return{get(i){if(void 0===s){let i=t.split("\t");s=new Map(function(e){let t=e.charCodeAt(0)-48,s=[],i=0;for(let r=1;r<e.length;){let n,a=0,o=1;do{n=e.charCodeAt(r++)-48,a+=(31&n)*o,o*=32}while(32&n);2&t&&(a=a%2?-(a+1)/2:a/2),1&t&&(a=i+=a),s.push(a)}return s}(e).map((e,t)=>[e,i[t]]))}return s.get(i)}}}Je.styles=[xe,a`
+    :host { display: block; }
+    .repli {
+      background: var(--hs-surface);
+      color: var(--hs-text);
+      border-radius: var(--hs-radius-m);
+      border: 1px solid var(--hs-divider);
+      overflow: hidden;
+    }
+  `],Je=e([ce("hs-card")],Je);const Ge=We("1Q21111111111111111111111111k2;111111111111111111111121111111Q12222222222222222222222222223222222221222222222222222222222221222212212113111212114121222123212112214812121222222223222222222112211222222222222222222222222222228121321112222g7[124972112211111111111111111112111111115B=11412222222222222131221311111111111111111111111111111111111111111111111111a12222222222222222:222222222222222222222222222122222232222222222222222222222222222222222222222222222231111111111111111111111111111111111111a1ih2111111111111111111111111111111111111126[I11111ST21111111117111111111111111111111111111111111111111111311Q:222222222222222222222222222222222222222222222222222222222222222222222222222111113222222222222222222222222222222222222222222222222:1111111911111;1111111911111119111113222322291111111A111111111111111111111111111111111111111111111113112111111241121111116131111171121111116112111111Z9417^1111111111111111DcI1111111111111111111111111ai111111111111111111111111111111111111111111111111a12113222111239112222222222222222222222222222222222222222222222222925^ZN2222222222222222222222D2222222222222X42222224222222222222222222222222222222;2212222523242222222222111121111222222221112212222222215CgK131111111111111111111111111111111111111111111111111111111111111111111111111111111QjC111111=1111ZP11111111111111111111111111VV1111111111111111111111111111111111111111Y411111111111111111111111111111111111m41111111111211111111111111211111121[g111111111111111111111111111111111111111111111111111n4111111111111111111111ki21111111111111111111111111111111Q\\E1111111111111111111111111111111Q2111111111111111111111111XTL8234G2224222222G[[2111111111111111111111111111111111","a\tb\tc\td\te\tf\tg\th\ti\tj\tk\tl\tm\tn\to\tp\tq\tr\ts\tt\tu\tv\tw\tx\ty\tz\tμ\tà\tá\tâ\tã\tä\tå\tæ\tç\tè\té\tê\të\tì\tí\tî\tï\tð\tñ\tò\tó\tô\tõ\tö\tø\tù\tú\tû\tü\tý\tþ\tss\tā\tă\tą\tć\tĉ\tċ\tč\tď\tđ\tē\tĕ\tė\tę\tě\tĝ\tğ\tġ\tģ\tĥ\tħ\tĩ\tī\tĭ\tį\ti̇\tĳ\tĵ\tķ\tĺ\tļ\tľ\tŀ\tł\tń\tņ\tň\tʼn\tŋ\tō\tŏ\tő\tœ\tŕ\tŗ\tř\tś\tŝ\tş\tš\tţ\tť\tŧ\tũ\tū\tŭ\tů\tű\tų\tŵ\tŷ\tÿ\tź\tż\tž\ts\tɓ\tƃ\tƅ\tɔ\tƈ\tɖ\tɗ\tƌ\tǝ\tə\tɛ\tƒ\tɠ\tɣ\tɩ\tɨ\tƙ\tɯ\tɲ\tɵ\tơ\tƣ\tƥ\tʀ\tƨ\tʃ\tƭ\tʈ\tư\tʊ\tʋ\tƴ\tƶ\tʒ\tƹ\tƽ\tǆ\tǆ\tǉ\tǉ\tǌ\tǌ\tǎ\tǐ\tǒ\tǔ\tǖ\tǘ\tǚ\tǜ\tǟ\tǡ\tǣ\tǥ\tǧ\tǩ\tǫ\tǭ\tǯ\tǰ\tǳ\tǳ\tǵ\tƕ\tƿ\tǹ\tǻ\tǽ\tǿ\tȁ\tȃ\tȅ\tȇ\tȉ\tȋ\tȍ\tȏ\tȑ\tȓ\tȕ\tȗ\tș\tț\tȝ\tȟ\tƞ\tȣ\tȥ\tȧ\tȩ\tȫ\tȭ\tȯ\tȱ\tȳ\tⱥ\tȼ\tƚ\tⱦ\tɂ\tƀ\tʉ\tʌ\tɇ\tɉ\tɋ\tɍ\tɏ\tι\tͱ\tͳ\tͷ\tϳ\tά\tέ\tή\tί\tό\tύ\tώ\tΐ\tα\tβ\tγ\tδ\tε\tζ\tη\tθ\tι\tκ\tλ\tμ\tν\tξ\tο\tπ\tρ\tσ\tτ\tυ\tφ\tχ\tψ\tω\tϊ\tϋ\tΰ\tσ\tϗ\tβ\tθ\tφ\tπ\tϙ\tϛ\tϝ\tϟ\tϡ\tϣ\tϥ\tϧ\tϩ\tϫ\tϭ\tϯ\tκ\tρ\tθ\tε\tϸ\tϲ\tϻ\tͻ\tͼ\tͽ\tѐ\tё\tђ\tѓ\tє\tѕ\tі\tї\tј\tљ\tњ\tћ\tќ\tѝ\tў\tџ\tа\tб\tв\tг\tд\tе\tж\tз\tи\tй\tк\tл\tм\tн\tо\tп\tр\tс\tт\tу\tф\tх\tц\tч\tш\tщ\tъ\tы\tь\tэ\tю\tя\tѡ\tѣ\tѥ\tѧ\tѩ\tѫ\tѭ\tѯ\tѱ\tѳ\tѵ\tѷ\tѹ\tѻ\tѽ\tѿ\tҁ\tҋ\tҍ\tҏ\tґ\tғ\tҕ\tҗ\tҙ\tқ\tҝ\tҟ\tҡ\tң\tҥ\tҧ\tҩ\tҫ\tҭ\tү\tұ\tҳ\tҵ\tҷ\tҹ\tһ\tҽ\tҿ\tӏ\tӂ\tӄ\tӆ\tӈ\tӊ\tӌ\tӎ\tӑ\tӓ\tӕ\tӗ\tә\tӛ\tӝ\tӟ\tӡ\tӣ\tӥ\tӧ\tө\tӫ\tӭ\tӯ\tӱ\tӳ\tӵ\tӷ\tӹ\tӻ\tӽ\tӿ\tԁ\tԃ\tԅ\tԇ\tԉ\tԋ\tԍ\tԏ\tԑ\tԓ\tԕ\tԗ\tԙ\tԛ\tԝ\tԟ\tԡ\tԣ\tԥ\tԧ\tԩ\tԫ\tԭ\tԯ\tա\tբ\tգ\tդ\tե\tզ\tէ\tը\tթ\tժ\tի\tլ\tխ\tծ\tկ\tհ\tձ\tղ\tճ\tմ\tյ\tն\tշ\tո\tչ\tպ\tջ\tռ\tս\tվ\tտ\tր\tց\tւ\tփ\tք\tօ\tֆ\tեւ\tⴀ\tⴁ\tⴂ\tⴃ\tⴄ\tⴅ\tⴆ\tⴇ\tⴈ\tⴉ\tⴊ\tⴋ\tⴌ\tⴍ\tⴎ\tⴏ\tⴐ\tⴑ\tⴒ\tⴓ\tⴔ\tⴕ\tⴖ\tⴗ\tⴘ\tⴙ\tⴚ\tⴛ\tⴜ\tⴝ\tⴞ\tⴟ\tⴠ\tⴡ\tⴢ\tⴣ\tⴤ\tⴥ\tⴧ\tⴭ\tᏰ\tᏱ\tᏲ\tᏳ\tᏴ\tᏵ\tв\tд\tо\tс\tт\tт\tъ\tѣ\tꙋ\tᲊ\tა\tბ\tგ\tდ\tე\tვ\tზ\tთ\tი\tკ\tლ\tმ\tნ\tო\tპ\tჟ\tრ\tს\tტ\tუ\tფ\tქ\tღ\tყ\tშ\tჩ\tც\tძ\tწ\tჭ\tხ\tჯ\tჰ\tჱ\tჲ\tჳ\tჴ\tჵ\tჶ\tჷ\tჸ\tჹ\tჺ\tჽ\tჾ\tჿ\tḁ\tḃ\tḅ\tḇ\tḉ\tḋ\tḍ\tḏ\tḑ\tḓ\tḕ\tḗ\tḙ\tḛ\tḝ\tḟ\tḡ\tḣ\tḥ\tḧ\tḩ\tḫ\tḭ\tḯ\tḱ\tḳ\tḵ\tḷ\tḹ\tḻ\tḽ\tḿ\tṁ\tṃ\tṅ\tṇ\tṉ\tṋ\tṍ\tṏ\tṑ\tṓ\tṕ\tṗ\tṙ\tṛ\tṝ\tṟ\tṡ\tṣ\tṥ\tṧ\tṩ\tṫ\tṭ\tṯ\tṱ\tṳ\tṵ\tṷ\tṹ\tṻ\tṽ\tṿ\tẁ\tẃ\tẅ\tẇ\tẉ\tẋ\tẍ\tẏ\tẑ\tẓ\tẕ\tẖ\tẗ\tẘ\tẙ\taʾ\tṡ\tss\tạ\tả\tấ\tầ\tẩ\tẫ\tậ\tắ\tằ\tẳ\tẵ\tặ\tẹ\tẻ\tẽ\tế\tề\tể\tễ\tệ\tỉ\tị\tọ\tỏ\tố\tồ\tổ\tỗ\tộ\tớ\tờ\tở\tỡ\tợ\tụ\tủ\tứ\từ\tử\tữ\tự\tỳ\tỵ\tỷ\tỹ\tỻ\tỽ\tỿ\tἀ\tἁ\tἂ\tἃ\tἄ\tἅ\tἆ\tἇ\tἐ\tἑ\tἒ\tἓ\tἔ\tἕ\tἠ\tἡ\tἢ\tἣ\tἤ\tἥ\tἦ\tἧ\tἰ\tἱ\tἲ\tἳ\tἴ\tἵ\tἶ\tἷ\tὀ\tὁ\tὂ\tὃ\tὄ\tὅ\tὐ\tὒ\tὔ\tὖ\tὑ\tὓ\tὕ\tὗ\tὠ\tὡ\tὢ\tὣ\tὤ\tὥ\tὦ\tὧ\tἀι\tἁι\tἂι\tἃι\tἄι\tἅι\tἆι\tἇι\tἀι\tἁι\tἂι\tἃι\tἄι\tἅι\tἆι\tἇι\tἠι\tἡι\tἢι\tἣι\tἤι\tἥι\tἦι\tἧι\tἠι\tἡι\tἢι\tἣι\tἤι\tἥι\tἦι\tἧι\tὠι\tὡι\tὢι\tὣι\tὤι\tὥι\tὦι\tὧι\tὠι\tὡι\tὢι\tὣι\tὤι\tὥι\tὦι\tὧι\tὰι\tαι\tάι\tᾶ\tᾶι\tᾰ\tᾱ\tὰ\tά\tαι\tι\tὴι\tηι\tήι\tῆ\tῆι\tὲ\tέ\tὴ\tή\tηι\tῒ\tΐ\tῖ\tῗ\tῐ\tῑ\tὶ\tί\tῢ\tΰ\tῤ\tῦ\tῧ\tῠ\tῡ\tὺ\tύ\tῥ\tὼι\tωι\tώι\tῶ\tῶι\tὸ\tό\tὼ\tώ\tωι\tω\tk\tå\tⅎ\tⅰ\tⅱ\tⅲ\tⅳ\tⅴ\tⅵ\tⅶ\tⅷ\tⅸ\tⅹ\tⅺ\tⅻ\tⅼ\tⅽ\tⅾ\tⅿ\tↄ\tⓐ\tⓑ\tⓒ\tⓓ\tⓔ\tⓕ\tⓖ\tⓗ\tⓘ\tⓙ\tⓚ\tⓛ\tⓜ\tⓝ\tⓞ\tⓟ\tⓠ\tⓡ\tⓢ\tⓣ\tⓤ\tⓥ\tⓦ\tⓧ\tⓨ\tⓩ\tⰰ\tⰱ\tⰲ\tⰳ\tⰴ\tⰵ\tⰶ\tⰷ\tⰸ\tⰹ\tⰺ\tⰻ\tⰼ\tⰽ\tⰾ\tⰿ\tⱀ\tⱁ\tⱂ\tⱃ\tⱄ\tⱅ\tⱆ\tⱇ\tⱈ\tⱉ\tⱊ\tⱋ\tⱌ\tⱍ\tⱎ\tⱏ\tⱐ\tⱑ\tⱒ\tⱓ\tⱔ\tⱕ\tⱖ\tⱗ\tⱘ\tⱙ\tⱚ\tⱛ\tⱜ\tⱝ\tⱞ\tⱟ\tⱡ\tɫ\tᵽ\tɽ\tⱨ\tⱪ\tⱬ\tɑ\tɱ\tɐ\tɒ\tⱳ\tⱶ\tȿ\tɀ\tⲁ\tⲃ\tⲅ\tⲇ\tⲉ\tⲋ\tⲍ\tⲏ\tⲑ\tⲓ\tⲕ\tⲗ\tⲙ\tⲛ\tⲝ\tⲟ\tⲡ\tⲣ\tⲥ\tⲧ\tⲩ\tⲫ\tⲭ\tⲯ\tⲱ\tⲳ\tⲵ\tⲷ\tⲹ\tⲻ\tⲽ\tⲿ\tⳁ\tⳃ\tⳅ\tⳇ\tⳉ\tⳋ\tⳍ\tⳏ\tⳑ\tⳓ\tⳕ\tⳗ\tⳙ\tⳛ\tⳝ\tⳟ\tⳡ\tⳣ\tⳬ\tⳮ\tⳳ\tꙁ\tꙃ\tꙅ\tꙇ\tꙉ\tꙋ\tꙍ\tꙏ\tꙑ\tꙓ\tꙕ\tꙗ\tꙙ\tꙛ\tꙝ\tꙟ\tꙡ\tꙣ\tꙥ\tꙧ\tꙩ\tꙫ\tꙭ\tꚁ\tꚃ\tꚅ\tꚇ\tꚉ\tꚋ\tꚍ\tꚏ\tꚑ\tꚓ\tꚕ\tꚗ\tꚙ\tꚛ\tꜣ\tꜥ\tꜧ\tꜩ\tꜫ\tꜭ\tꜯ\tꜳ\tꜵ\tꜷ\tꜹ\tꜻ\tꜽ\tꜿ\tꝁ\tꝃ\tꝅ\tꝇ\tꝉ\tꝋ\tꝍ\tꝏ\tꝑ\tꝓ\tꝕ\tꝗ\tꝙ\tꝛ\tꝝ\tꝟ\tꝡ\tꝣ\tꝥ\tꝧ\tꝩ\tꝫ\tꝭ\tꝯ\tꝺ\tꝼ\tᵹ\tꝿ\tꞁ\tꞃ\tꞅ\tꞇ\tꞌ\tɥ\tꞑ\tꞓ\tꞗ\tꞙ\tꞛ\tꞝ\tꞟ\tꞡ\tꞣ\tꞥ\tꞧ\tꞩ\tɦ\tɜ\tɡ\tɬ\tɪ\tʞ\tʇ\tʝ\tꭓ\tꞵ\tꞷ\tꞹ\tꞻ\tꞽ\tꞿ\tꟁ\tꟃ\tꞔ\tʂ\tᶎ\tꟈ\tꟊ\tɤ\tꟍ\t꟏\tꟑ\tꟓ\tꟕ\tꟗ\tꟙ\tꟛ\tƛ\tɷ\tɼ\tꟶ\tꭋ\tꭌ\tᎠ\tᎡ\tᎢ\tᎣ\tᎤ\tᎥ\tᎦ\tᎧ\tᎨ\tᎩ\tᎪ\tᎫ\tᎬ\tᎭ\tᎮ\tᎯ\tᎰ\tᎱ\tᎲ\tᎳ\tᎴ\tᎵ\tᎶ\tᎷ\tᎸ\tᎹ\tᎺ\tᎻ\tᎼ\tᎽ\tᎾ\tᎿ\tᏀ\tᏁ\tᏂ\tᏃ\tᏄ\tᏅ\tᏆ\tᏇ\tᏈ\tᏉ\tᏊ\tᏋ\tᏌ\tᏍ\tᏎ\tᏏ\tᏐ\tᏑ\tᏒ\tᏓ\tᏔ\tᏕ\tᏖ\tᏗ\tᏘ\tᏙ\tᏚ\tᏛ\tᏜ\tᏝ\tᏞ\tᏟ\tᏠ\tᏡ\tᏢ\tᏣ\tᏤ\tᏥ\tᏦ\tᏧ\tᏨ\tᏩ\tᏪ\tᏫ\tᏬ\tᏭ\tᏮ\tᏯ\tff\tfi\tfl\tffi\tffl\tst\tst\tմն\tմե\tմի\tվն\tմխ\tａ\tｂ\tｃ\tｄ\tｅ\tｆ\tｇ\tｈ\tｉ\tｊ\tｋ\tｌ\tｍ\tｎ\tｏ\tｐ\tｑ\tｒ\tｓ\tｔ\tｕ\tｖ\tｗ\tｘ\tｙ\tｚ\t𐐨\t𐐩\t𐐪\t𐐫\t𐐬\t𐐭\t𐐮\t𐐯\t𐐰\t𐐱\t𐐲\t𐐳\t𐐴\t𐐵\t𐐶\t𐐷\t𐐸\t𐐹\t𐐺\t𐐻\t𐐼\t𐐽\t𐐾\t𐐿\t𐑀\t𐑁\t𐑂\t𐑃\t𐑄\t𐑅\t𐑆\t𐑇\t𐑈\t𐑉\t𐑊\t𐑋\t𐑌\t𐑍\t𐑎\t𐑏\t𐓘\t𐓙\t𐓚\t𐓛\t𐓜\t𐓝\t𐓞\t𐓟\t𐓠\t𐓡\t𐓢\t𐓣\t𐓤\t𐓥\t𐓦\t𐓧\t𐓨\t𐓩\t𐓪\t𐓫\t𐓬\t𐓭\t𐓮\t𐓯\t𐓰\t𐓱\t𐓲\t𐓳\t𐓴\t𐓵\t𐓶\t𐓷\t𐓸\t𐓹\t𐓺\t𐓻\t𐖗\t𐖘\t𐖙\t𐖚\t𐖛\t𐖜\t𐖝\t𐖞\t𐖟\t𐖠\t𐖡\t𐖣\t𐖤\t𐖥\t𐖦\t𐖧\t𐖨\t𐖩\t𐖪\t𐖫\t𐖬\t𐖭\t𐖮\t𐖯\t𐖰\t𐖱\t𐖳\t𐖴\t𐖵\t𐖶\t𐖷\t𐖸\t𐖹\t𐖻\t𐖼\t𐳀\t𐳁\t𐳂\t𐳃\t𐳄\t𐳅\t𐳆\t𐳇\t𐳈\t𐳉\t𐳊\t𐳋\t𐳌\t𐳍\t𐳎\t𐳏\t𐳐\t𐳑\t𐳒\t𐳓\t𐳔\t𐳕\t𐳖\t𐳗\t𐳘\t𐳙\t𐳚\t𐳛\t𐳜\t𐳝\t𐳞\t𐳟\t𐳠\t𐳡\t𐳢\t𐳣\t𐳤\t𐳥\t𐳦\t𐳧\t𐳨\t𐳩\t𐳪\t𐳫\t𐳬\t𐳭\t𐳮\t𐳯\t𐳰\t𐳱\t𐳲\t𐵰\t𐵱\t𐵲\t𐵳\t𐵴\t𐵵\t𐵶\t𐵷\t𐵸\t𐵹\t𐵺\t𐵻\t𐵼\t𐵽\t𐵾\t𐵿\t𐶀\t𐶁\t𐶂\t𐶃\t𐶄\t𐶅\t𑣀\t𑣁\t𑣂\t𑣃\t𑣄\t𑣅\t𑣆\t𑣇\t𑣈\t𑣉\t𑣊\t𑣋\t𑣌\t𑣍\t𑣎\t𑣏\t𑣐\t𑣑\t𑣒\t𑣓\t𑣔\t𑣕\t𑣖\t𑣗\t𑣘\t𑣙\t𑣚\t𑣛\t𑣜\t𑣝\t𑣞\t𑣟\t𖹠\t𖹡\t𖹢\t𖹣\t𖹤\t𖹥\t𖹦\t𖹧\t𖹨\t𖹩\t𖹪\t𖹫\t𖹬\t𖹭\t𖹮\t𖹯\t𖹰\t𖹱\t𖹲\t𖹳\t𖹴\t𖹵\t𖹶\t𖹷\t𖹸\t𖹹\t𖹺\t𖹻\t𖹼\t𖹽\t𖹾\t𖹿\t𖺻\t𖺼\t𖺽\t𖺾\t𖺿\t𖻀\t𖻁\t𖻂\t𖻃\t𖻄\t𖻅\t𖻆\t𖻇\t𖻈\t𖻉\t𖻊\t𖻋\t𖻌\t𖻍\t𖻎\t𖻏\t𖻐\t𖻑\t𖻒\t𖻓\t𝽁\t𝽉\t𝽋\t𝽎\t𝽒\t𝽩\t𝽫\t𝽭\t𝽯\t𝽳\t𝽵\t𝽷\t𝽹\t𝽻\t𝽽\t𝽿\tss\t𞤢\t𞤣\t𞤤\t𞤥\t𞤦\t𞤧\t𞤨\t𞤩\t𞤪\t𞤫\t𞤬\t𞤭\t𞤮\t𞤯\t𞤰\t𞤱\t𞤲\t𞤳\t𞤴\t𞤵\t𞤶\t𞤷\t𞤸\t𞤹\t𞤺\t𞤻\t𞤼\t𞤽\t𞤾\t𞤿\t𞥀\t𞥁\t𞥂\t𞥃"),Ke=/\P{ASCII}/u;function Ye(e){if(
+/*! unicode-case-folding | MIT License | Includes data © Unicode, Inc., Unicode License v3 (https://www.unicode.org/license.txt) */
+function(e){if("string"!=typeof e)throw TypeError("Input must be a string")}(e),!Ke.test(e))return e.toLowerCase();let t="";for(let s of e)t+=Ge.get(s.codePointAt(0))??s;return t}const Xe=[[/œ/g,"oe"],[/æ/g,"ae"],[/Œ/g,"OE"],[/Æ/g,"AE"]],et=/\p{Script=Latin}/u,tt=/\p{M}/u;function st(e){let t=e;for(const[e,s]of Xe)t=t.replace(e,s);let s="",i="";for(const e of Ye(t).normalize("NFD")){if(tt.test(e)){if(et.test(i))continue}else i=e;s+=e}return s.normalize("NFC")}function it(e,t){const s=st(t.trim());return""===s||st(e).includes(s)}const rt=864e5;function nt(e){const[t,s,i]=e.split("-").map(Number);return Date.UTC(t,s-1,i)/rt}function at(e,t){return nt(t)-nt(e)}function ot(e,t){return e.best_before!==t.best_before?null===e.best_before?1:null===t.best_before||e.best_before<t.best_before?-1:1:e.id-t.id}function lt(e,t,s){return null!==e.best_before&&at(t,e.best_before)<=s}function ct(e){return{items:e,folded:e.map(e=>st(e.product_name))}}function ht(e,t){const s=st(t.trim());return""===s?e.items:e.items.filter((t,i)=>e.folded[i].includes(s))}const ut=new Map;function dt(e,t){let s=ut.get(t);s||(s=new Intl.RelativeTimeFormat(t,{numeric:"auto",style:"short"}),ut.set(t,s));const i=Math.abs(e);return i<14?s.format(e,"day"):i<60?s.format(Math.round(e/7),"week"):i<730?s.format(Math.round(e/30.4375),"month"):s.format(Math.round(e/365.25),"year")}function pt(e,t,s,i){if(null===e.best_before)return{texte:"date ?",ton:"inconnu"};const r=at(t,e.best_before),n=Boolean(e.best_before_estimated),a=`${n?"~":""}${dt(r,s)}`;return r<0?{texte:`${n?"~":""}périmé ${dt(r,s)}`,ton:"danger"}:n?{texte:a,ton:"estime"}:r<=i?{texte:a,ton:"warning"}:{texte:a,ton:"neutre"}}const mt={g:"gram",ml:"milliliter"},gt=new Map;function bt(e,t,s){const i=`${s}|${t}`;let r=gt.get(i);return r||(r="piece"===t?new Intl.NumberFormat(s,{maximumFractionDigits:2}):new Intl.NumberFormat(s,{style:"unit",unit:mt[t],unitDisplay:"short",maximumFractionDigits:2}),gt.set(i,r)),r.format(e)}function vt(e,t){return t?"termine":"shopping"===e?.session.state?"en-magasin":"avant"}function ft(e,t){const s=[];for(const i of e){const e=i.aisle_name??t,r=s[s.length-1];r&&r.aisle===e?r.items.push(i):s.push({aisle:e,items:[i]})}return s}function xt(e,t){const s=new Date(`${e}Z`);return Number.isNaN(s.getTime())?e:new Intl.DateTimeFormat(t,{dateStyle:"medium"}).format(s)}const yt="Le panier est vide : scannez un article pour l’y mettre.",$t="Sans rayon",_t="Sans enseigne",kt="Courses en cours",wt="sans prix",Ct="Prix payé (paquet)",At="Prix non enregistré : poids du paquet inconnu.",Et="Retirer un paquet",qt="Ajouter un paquet",St="Retirer du panier",Lt="Confirmer",zt="Annuler";function Pt(e,t,s){return e>1?s:t}let Mt=class extends oe{constructor(){super(...arguments),this.data=null,this.open=null,this.armed=null,this.typedPrice={},this.priceError={},this.delta={},this.seenQuantity={}}willUpdate(e){if(e.has("data")){this.armed=null;for(const e of this.data?.lines??[])if(this.seenQuantity[e.id]!==e.quantity&&(this.seenQuantity[e.id]=e.quantity,this.delta[e.id])){const{[e.id]:t,...s}=this.delta;this.delta=s}}}write(e,t){this.file&&(this.file.ajouter(e,t),this.notifyQueue(),this.file.rejouer().then(()=>this.notifyQueue()))}notifyQueue(){this.dispatchEvent(new CustomEvent("file-changee",{bubbles:!0,composed:!0}))}shownQuantity(e){return e.quantity+(this.delta[e.id]??0)}step(e,t){this.armed=null;const s=(this.delta[e.id]??0)+t,i=e.quantity+s;i<=0||(this.delta={...this.delta,[e.id]:s},this.write("home_stock/session/update_line",{line_id:e.id,quantity:i}))}commitPrice(e){this.armed=null;const t=this.typedPrice[e.id];if(void 0===t)return;const s=Me(t,e.base_unit,e.net_quantity);if(null===s)return void(this.priceError={...this.priceError,[e.id]:At});const{[e.id]:i,...r}=this.priceError,{[e.id]:n,...a}=this.typedPrice;this.priceError=r,this.typedPrice=a,this.write("home_stock/session/update_line",{line_id:e.id,unit_price:s})}removeLine(e){this.write("home_stock/session/remove_line",{line_id:e.id}),this.armed=null,this.open=null}lineName(e){const t=e.article_label??e.product_name;return e.brand?`${t} — ${e.brand}`:t}renderEditor(e){const t=function(e){return"piece"===e.base_unit?1:e.net_quantity&&e.net_quantity>0?e.net_quantity:1}(e),s=this.shownQuantity(e),i=this.typedPrice[e.id]??(this.money?ze(e.unit_price,e.base_unit,e.net_quantity,this.money):"");return U`
+      <div class="editor">
+        <div class="quantity">
+          <button class="less" aria-label=${Et} ?disabled=${s<=t}
+            @click=${()=>this.step(e,-t)}>−</button>
+          <span class="quantity-value">${bt(s,e.base_unit,this.locale)}</span>
+          <button class="more" aria-label=${qt}
+            @click=${()=>this.step(e,t)}>+</button>
         </div>
-        ${this.ligneArmee===e.id?I`
-          <div class="confirmation-suppression">
-            <button class="confirmer-suppression" @click=${()=>this.supprimer(e)}>Confirmer</button>
-            <button class="annuler-suppression" @click=${()=>{this.ligneArmee=null}}>Annuler</button>
-          </div>
-        `:I`
-          <button class="supprimer" aria-label="Retirer du panier" @click=${()=>{this.ligneArmee=e.id}}>
-            ×
-          </button>
-        `}
-      </article>
-    `}rendreRepartition(e){if(void 0===e.estimated)return B;const t=e.unpriced_lines??0,s=(e.list_items??0)>0?`${e.checked_items??0} / ${e.list_items} de la liste`:null;return I`
-      <p class="repartition">${`dont ${ze(e.estimated,this.money)} estimé`+(t>0?`, ${t} ligne${t>1?"s":""} sans prix`:"")}</p>
-      ${s?I`<p class="progression">${s}</p>`:B}
-    `}render(){const e=this.data;if(!e)return I`<p class="vide">Aucune session de courses ouverte.</p>`;const t=function(e){const t=[];for(const s of e){const e=s.aisle_name??"Sans rayon",i=t[t.length-1];i&&i.rayon===e?i.lignes.push(s):t.push({rayon:e,lignes:[s]})}return t}(e.lines),s="shopping"!==e.session.state,i=ze(e.totals.total,this.money);return I`
-      <section class="entete">
-        <p class="magasin">${e.session.store??"Sans enseigne"}</p>
-        <p class="total">${i}</p>
-      </section>
-
-      ${this.rendreRepartition(e.totals)}
-
-      ${this.enAttente>0?I`
-        <p class="en-attente">${this.enAttente} envoi${this.enAttente>1?"s":""} en attente de réseau</p>
-      `:B}
-
-      ${0===e.lines.length?I`<p class="vide">Le panier est vide.</p>`:B}
-
-      ${(e.totals.off_list_lines??0)>0?I`
-        <button class="hors-liste"
-          aria-pressed=${this.seulementHorsListe?"true":"false"}
-          @click=${()=>{this.seulementHorsListe=!this.seulementHorsListe}}>
-          ${`${e.totals.off_list_lines} hors liste`}
-        </button>
-      `:B}
-
-      ${t.map(e=>I`
-        <section class="rayon">
-          <h3 class="rayon-nom">${e.rayon}</h3>
-          ${e.lignes.map(e=>this.rendreLigne(e))}
-        </section>
-      `)}
-
-      <button class="checkout" ?disabled=${0===e.totals.lines||s} @click=${this.passerEnCaisse}>
-        ${s?"Déjà en caisse":"Passage en caisse"}
+        <label class="price-label">
+          ${"piece"===e.base_unit?(r=this.money,`Prix payé (${r?ke(r):""} / unité)`):Ct}
+          <input class="price" inputmode="decimal" .value=${i}
+            @input=${t=>{this.armed=null,this.typedPrice={...this.typedPrice,[e.id]:t.target.value}}}
+            @change=${()=>this.commitPrice(e)} />
+        </label>
+        ${this.priceError[e.id]?U`<p class="error">${this.priceError[e.id]}</p>`:B}
+        ${this.armed===e.id?U`
+          <div class="confirm-remove">
+            <button class="confirm" @click=${()=>this.removeLine(e)}>${Lt}</button>
+            <button class="cancel" @click=${()=>{this.armed=null}}>${zt}</button>
+          </div>`:U`
+          <button class="remove" @click=${()=>{this.armed=e.id}}>${St}</button>`}
+      </div>`;var r}renderLine(e){const t=this.open===e.id,s=this.shownQuantity(e),i=bt(s,e.base_unit,this.locale),r=null!==e.unit_price&&this.money?$e(s*e.unit_price,this.money):wt;return U`
+      <button class="row" data-line=${e.id} aria-expanded=${t?"true":"false"}
+        @click=${()=>{this.armed=null,this.open=t?null:e.id}}>
+        <span class="text">
+          <span class="name">${this.lineName(e)}</span>
+          <span class="detail">${i}</span>
+        </span>
+        <span class="amount">${r}</span>
       </button>
-    `}};Ve.styles=[Ce,a`
-    :host { display: block; padding: 12px; box-sizing: border-box; color: var(--hs-text); }
-    .entete { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 8px; }
-    .magasin { font-weight: 600; margin: 0; }
-    .total { font-size: 1.3rem; font-weight: 700; margin: 0; }
-    .repartition, .progression { margin: 0 0 4px; font-size: 0.85rem; color: var(--hs-text-2); }
-    .hors-liste {
-      min-height: var(--hs-touch); width: 100%; border-radius: 8px; border: none; font-size: 0.9rem;
-      background: var(--hs-surface-2); color: var(--hs-text);
-      margin-bottom: 8px;
+      ${t?this.renderEditor(e):B}`}renderBreakdown(e){const t=[];void 0!==e.estimated&&e.estimated>0&&this.money&&t.push(`dont ${$e(e.estimated,this.money)} estimé`);const s=e.unpriced_lines??0;s>0&&t.push(`${s} ${Pt(s,"ligne sans prix","lignes sans prix")}`);const i=e.off_list_lines??0;return i>0&&t.push(`${i} hors liste`),(e.list_items??0)>0&&t.push(`${e.checked_items??0} / ${e.list_items} de la liste`),t.length?U`<p class="breakdown">${t.join(" · ")}</p>`:B}render(){const e=this.data;if(!e)return B;const t=e.session.store??_t,s=e.totals.lines;return U`
+      <hs-card class="card">
+        <h2 class="card-title">${`${kt} · ${t}`}</h2>
+        ${0===e.lines.length?U`<p class="empty">${yt}</p>`:B}
+        ${ft(e.lines,$t).map(e=>U`
+          <h3 class="aisle">${e.aisle}</h3>
+          ${e.items.map(e=>this.renderLine(e))}`)}
+        <div class="total">
+          <span>${`${s} ${Pt(s,"article","articles")}`}</span>
+          <span class="total-amount">${this.money?$e(e.totals.total,this.money):""}</span>
+        </div>
+        ${this.renderBreakdown(e.totals)}
+      </hs-card>`}};Mt.styles=[xe,a`
+    :host { display: block; }
+    .card-title {
+      margin: 0; padding: var(--hs-space-3) var(--hs-space-4) var(--hs-space-1);
+      font-size: 0.875rem; font-weight: 500; color: var(--hs-text-2);
     }
-    .hors-liste[aria-pressed='true'] { background: var(--hs-accent); color: var(--hs-on-accent); }
-    .en-attente { text-align: center; color: var(--hs-text-2); font-size: 0.85rem; margin: 4px 0 8px; }
-    .vide { color: var(--hs-text-2); text-align: center; }
-    .rayon-nom {
-      margin: 16px 0 4px; font-size: 0.9rem; text-transform: uppercase;
-      color: var(--hs-text-2); letter-spacing: 0.04em;
+    .aisle {
+      margin: 0; padding: var(--hs-space-2) var(--hs-space-4) 0;
+      font-size: 0.75rem; font-weight: 500; color: var(--hs-text-2); letter-spacing: 0.04em;
     }
-    .ligne {
-      display: flex; align-items: center; gap: 8px; padding: 8px 0;
-      border-bottom: 1px solid var(--hs-divider);
+    .row {
+      display: flex; align-items: center; gap: var(--hs-space-3);
+      width: 100%; box-sizing: border-box; min-height: var(--hs-touch);
+      padding: var(--hs-space-2) var(--hs-space-4);
+      border: none; border-top: 1px solid var(--hs-divider);
+      background: none; color: var(--hs-text);
+      font-family: var(--hs-font); font-size: 1rem; text-align: start; cursor: pointer;
     }
-    .image { width: 48px; height: 48px; object-fit: cover; border-radius: 6px; flex-shrink: 0; }
-    .infos { flex: 1; min-width: 0; }
-    .nom { margin: 0 0 4px; }
-    .quantite { display: flex; align-items: center; gap: 8px; }
-    .quantite button {
-      min-width: var(--hs-touch); min-height: var(--hs-touch); font-size: 1.3rem; border-radius: 8px; border: none;
-      background: var(--hs-accent); color: var(--hs-on-accent);
+    .aisle + .row { border-top: none; }
+    .text { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+    .name { overflow-wrap: anywhere; }
+    .detail, .amount { color: var(--hs-text-2); font-size: 0.875rem; }
+    .amount { flex-shrink: 0; white-space: nowrap; }
+    .editor { padding: 0 var(--hs-space-4) var(--hs-space-3); }
+    .quantity { display: flex; align-items: center; gap: var(--hs-space-2); }
+    .quantity button {
+      min-width: var(--hs-touch); min-height: var(--hs-touch); font-size: 1.3rem;
+      border-radius: var(--hs-radius-s); border: 1px solid var(--hs-divider);
+      background: var(--hs-surface-2); color: var(--hs-text); cursor: pointer;
     }
-    .quantite button:disabled { opacity: 0.5; }
-    .valeur-quantite { min-width: 56px; text-align: center; }
-    .prix-label { display: block; font-size: 0.85rem; margin-top: 4px; }
-    .prix-champ { min-height: var(--hs-touch); width: 100%; box-sizing: border-box; font-size: 1rem; padding: 4px 8px; }
-    /* Pas d'aplat sous du texte (§ 6.1 ter) : le texte reste --hs-text, la
-       bordure porte --hs-danger. */
-    .erreur-prix {
-      color: var(--hs-text); border-left: 3px solid var(--hs-danger);
-      padding-left: 8px; font-size: 0.8rem; margin: 4px 0 0;
+    .quantity button:disabled { opacity: 0.5; }
+    .quantity-value { min-width: 72px; text-align: center; }
+    .price-label { display: block; margin-top: var(--hs-space-2); font-size: 0.875rem; color: var(--hs-text-2); }
+    .price {
+      display: block; width: 100%; box-sizing: border-box; min-height: var(--hs-touch);
+      margin-top: var(--hs-space-1); padding: 0 var(--hs-space-3);
+      border: 1px solid var(--hs-divider); border-radius: var(--hs-radius-s);
+      background: var(--hs-surface); color: var(--hs-text);
+      font-family: var(--hs-font); font-size: 1rem;
     }
-    .supprimer {
-      min-width: var(--hs-touch); min-height: var(--hs-touch); border-radius: 8px; border: 2px solid var(--hs-danger);
-      background: var(--hs-surface); color: var(--hs-text); font-size: 1.2rem; flex-shrink: 0;
+    .remove, .confirm, .cancel {
+      min-height: var(--hs-touch); padding: 0 var(--hs-space-4); margin-top: var(--hs-space-2);
+      border-radius: var(--hs-radius-s); font-family: var(--hs-font); font-size: 0.95rem; cursor: pointer;
     }
-    .confirmation-suppression { display: flex; flex-direction: column; gap: 4px; flex-shrink: 0; }
-    .confirmer-suppression, .annuler-suppression {
-      min-height: var(--hs-touch); min-width: var(--hs-touch); border-radius: 8px; border: none; font-size: 0.9rem;
-    }
-    .confirmer-suppression {
+    /* A border, not a fill: no text holds 4.5:1 on --hs-danger. */
+    .remove, .confirm {
       background: var(--hs-surface); color: var(--hs-text); border: 2px solid var(--hs-danger);
     }
-    .annuler-suppression { background: var(--hs-surface-2); color: var(--hs-text); }
-    .checkout {
-      display: block; width: 100%; min-height: var(--hs-touch); font-size: 1.2rem; border-radius: 12px; border: none;
-      background: var(--hs-accent); color: var(--hs-on-accent); margin-top: 16px;
+    .cancel { background: var(--hs-surface-2); color: var(--hs-text); border: none; }
+    .confirm-remove { display: flex; gap: var(--hs-space-2); }
+    .total {
+      display: flex; justify-content: space-between; gap: var(--hs-space-3);
+      padding: var(--hs-space-3) var(--hs-space-4); border-top: 1px solid var(--hs-divider);
+      font-weight: 500;
     }
-    .checkout:disabled { opacity: 0.5; }
-  `],e([de({attribute:!1})],Ve.prototype,"data",void 0),e([de({attribute:!1})],Ve.prototype,"connexion",void 0),e([de({attribute:!1})],Ve.prototype,"money",void 0),e([de({attribute:!1})],Ve.prototype,"file",void 0),e([de({attribute:!1})],Ve.prototype,"enAttente",void 0),e([pe()],Ve.prototype,"ligneArmee",void 0),e([pe()],Ve.prototype,"prixSaisiParLigne",void 0),e([pe()],Ve.prototype,"erreurPrixParLigne",void 0),e([pe()],Ve.prototype,"deltaParLigne",void 0),e([pe()],Ve.prototype,"seulementHorsListe",void 0),Ve=e([ce("home-stock-panier")],Ve);let Re=class extends oe{constructor(){super(...arguments),this.data=null,this.enAttente=0,this.magasins=[],this.magasinChoisi=null,this.magasinSaisi="",this.erreurMagasins=null,this.clotureArmee=!1,this.enCours=!1,this.message=null}connectedCallback(){super.connectedCallback(),this.chargerMagasins()}willUpdate(e){e.has("data")&&(this.clotureArmee=!1)}async chargerMagasins(){if(this.erreurMagasins=null,this.data?.stores?.length&&(this.magasins=this.data.stores),this.connexion)try{const e=await this.connexion.appeler("home_stock/stores/list");this.magasins=e.stores}catch{this.erreurMagasins="Impossible de récupérer les magasins connus. Saisissez-en un."}}ecrire(e,t){if(!this.file)return Promise.resolve(!1);const s=this.file.ajouter(e,t);return this.avertirFile(),this.file.rejouer().then(()=>this.avertirFile()),s.sort.then(e=>"envoyee"===e)}avertirFile(){this.dispatchEvent(new CustomEvent("file-changee",{bubbles:!0,composed:!0}))}get chargeMagasin(){const e=this.magasinSaisi.trim();return e?{store:e}:this.magasinChoisi?{store_id:this.magasinChoisi.id}:{}}get magasinRetenu(){const e=this.magasinSaisi.trim();return e||(this.magasinChoisi?.name??null)}async ouvrir(){if(this.enCours)return;this.enCours=!0,this.message=null;const e=await this.ecrire("home_stock/session/start",this.chargeMagasin);this.enCours=!1,e?this.dispatchEvent(new CustomEvent("session-changee",{detail:{action:"ouverte"},bubbles:!0,composed:!0})):this.message="Envoi en attente de réseau : la session s’ouvrira à la reconnexion."}async clore(){if(!this.clotureArmee||this.enCours)return;this.enCours=!0,this.message=null;const e=await this.ecrire("home_stock/session/close",{});this.enCours=!1,this.clotureArmee=!1,e?this.dispatchEvent(new CustomEvent("session-changee",{detail:{action:"fermee"},bubbles:!0,composed:!0})):this.message="Envoi en attente de réseau : la session se clora à la reconnexion."}rendreOuverture(){return I`
-      <h2 class="titre">Nouvelle session de courses</h2>
-      <p class="explication">
-        Choisissez le magasin : les scans partiront au panier au lieu d’aller directement au rangement.
-      </p>
-
-      ${this.magasins.length?I`
-        <div class="pastilles">
-          ${this.magasins.map(e=>I`
-            <button class="pastille ${this.magasinChoisi?.id===e.id?"choisie":""}"
-              aria-pressed=${this.magasinChoisi?.id===e.id?"true":"false"}
-              @click=${()=>{this.magasinChoisi=e,this.magasinSaisi=""}}>
-              ${e.name}
-            </button>
-          `)}
-        </div>`:B}
-
-      ${this.erreurMagasins?I`<p class="erreur">${this.erreurMagasins}</p>`:B}
-
-      <label class="magasin-label">
-        Autre magasin
-        <input class="champ-magasin" placeholder="ex. Leclerc" .value=${this.magasinSaisi}
-          @input=${e=>{this.magasinSaisi=e.target.value,this.magasinChoisi=null}} />
-      </label>
-
-      <p class="magasin-retenu">
-        ${this.magasinRetenu?`Magasin : ${this.magasinRetenu}`:"Aucun magasin choisi — la session sera sans enseigne."}
-      </p>
-
-      <button class="ouvrir-session" ?disabled=${this.enCours} @click=${this.ouvrir}>
-        ${this.enCours?"Ouverture…":"Ouvrir la session"}
-      </button>
-    `}rendreCloture(e){const t="shopping"===e.session.state,s=e.totals.pending,i=ze(e.totals.total,this.money);return I`
-      <h2 class="titre">${t?"Session en cours":"Courses à ranger"}</h2>
-      <p class="magasin-retenu">${e.session.store??"Sans enseigne"}</p>
-      <p class="resume">
-        ${e.totals.lines} ligne${e.totals.lines>1?"s":""} —
-        ${i}
-      </p>
-      ${t&&(e.totals.list_items??0)>0?I`
-        <button class="emporter-liste" @click=${()=>this.dispatchEvent(new CustomEvent("aller-liste",{bubbles:!0,composed:!0}))}>
-          ${`Emporter la liste (${e.totals.list_items})`}
-        </button>
-      `:B}
-
-      ${t?B:I`
-        <button class="photographier" @click=${()=>this.dispatchEvent(new CustomEvent("ticket-ouvert",{detail:{ticket:null,agent_configure:!0},bubbles:!0,composed:!0}))}>
-          Photographier le ticket
-        </button>
-      `}
-
-      ${s>0?I`
-        <p class="restantes">
-          ${s} ligne${s>1?"s":""} pas encore rangée${s>1?"s":""}.
-          Clore la session les abandonne : rien n’entrera en stock pour elles.
-        </p>`:B}
-
-      ${this.clotureArmee?I`
-        <div class="confirmation-cloture">
-          <button class="confirmer-cloture" ?disabled=${this.enCours} @click=${this.clore}>
-            Confirmer la clôture
-          </button>
-          <button class="annuler-cloture" @click=${()=>{this.clotureArmee=!1}}>
-            Annuler
-          </button>
+    .breakdown, .empty {
+      margin: 0; padding: 0 var(--hs-space-4) var(--hs-space-3);
+      font-size: 0.875rem; color: var(--hs-text-2);
+    }
+    .error {
+      color: var(--hs-text); border-inline-start: 3px solid var(--hs-danger);
+      padding-inline-start: var(--hs-space-2); margin: var(--hs-space-2) 0 0; font-size: 0.875rem;
+    }
+  `],e([de({attribute:!1})],Mt.prototype,"data",void 0),e([de({attribute:!1})],Mt.prototype,"file",void 0),e([de({attribute:!1})],Mt.prototype,"money",void 0),e([de({attribute:!1})],Mt.prototype,"locale",void 0),e([pe()],Mt.prototype,"open",void 0),e([pe()],Mt.prototype,"armed",void 0),e([pe()],Mt.prototype,"typedPrice",void 0),e([pe()],Mt.prototype,"priceError",void 0),e([pe()],Mt.prototype,"delta",void 0),Mt=e([ce("home-stock-courses-panier")],Mt);const jt={start:"Commencer les courses",starting:"Ouverture…",otherStore:"Autre magasin",otherStorePlaceholder:"ex. Leclerc",noStore:"Sans enseigne",storesError:"Impossible de récupérer les magasins connus. Saisissez-en un.",startQueued:"Envoi en attente de réseau : les courses s’ouvriront à la reconnexion.",onList:"Encore sur la liste",noAisle:"Sans rayon",openList:"Ouvrir la liste",finish:"Terminer les courses",abandon:"Abandonner les courses",abandonWarning:"Rien de ce panier n’entrera en stock.",abandonConfirm:"Confirmer l’abandon",cancel:"Annuler",abandonQueued:"Envoi en attente de réseau : les courses seront abandonnées à la reconnexion.",done:"Courses terminées",last:"Dernières courses",queued:"En attente d’envoi : le résultat s’affichera au retour du réseau. Les articles scannés hors ligne n’y sont pas encore comptés.",photo:"Photographier le ticket",close:"Fermer"};function Vt(e,t,s){return e>1?s:t}let Ht=class extends oe{constructor(){super(...arguments),this.session=null,this.finished=null,this.stores=[],this.chosen=null,this.typedStore="",this.storesError=null,this.lastFinished=null,this.listItems=[],this.busy=!1,this.message=null,this.abandonArmed=!1}willUpdate(e){e.has("session")&&(this.abandonArmed=!1);vt(e.has("session")?e.get("session"):this.session,e.has("finished")?e.get("finished"):this.finished)!==vt(this.session,this.finished)&&(this.message=null)}updated(e){if(!e.has("session")&&!e.has("finished"))return;const t=vt(this.session,this.finished);"avant"===t?(this.loadStores(),this.loadLastFinished()):"en-magasin"===t&&this.loadList()}async loadStores(){if(this.connexion){this.storesError=null;try{const[e,t]=await Promise.all([this.connexion.appeler("home_stock/stores/list"),this.connexion.appeler("home_stock/list/items")]);this.stores=e.stores,this.chosen||(this.chosen=function(e,t){return e.find(e=>e.id===t)??e[0]??null}(this.stores,t.store_id))}catch{this.storesError=jt.storesError}}}async loadLastFinished(){if(this.connexion)try{this.lastFinished=await this.connexion.appeler("home_stock/session/last_finished")}catch{this.lastFinished=null}}photograph(e){this.emit("ticket-ouvert",{ticket:null,agent_configure:!0,session_id:e})}renderLastFinished(e){const t=this.money?.locale??this.locale??navigator.language,s=[jt.last,e.store??jt.noStore,xt(e.finished_at,t)].join(" · ");return U`
+      <hs-card class="card card-last">
+        <h2 class="card-title">${s}</h2>
+        <div class="row"><span class="name">${this.money?$e(e.total,this.money):""}</span></div>
+        <button class="link last-photo" @click=${()=>this.photograph(e.session_id)}>${jt.photo}</button>
+      </hs-card>`}async loadList(){if(this.connexion)try{const e=await this.connexion.appeler("home_stock/list/items");this.listItems=e.items.filter(e=>null===e.checked_at&&null===e.removed_at)}catch{}}async write(e,t){if(!this.file)return"refused";const s=this.file.ajouter(e,t);this.emit("file-changee"),this.file.rejouer().then(()=>this.emit("file-changee"));const i=await s.sort;return"refusee"===i?"refused":(this.emit("session-changee",{settled:s.settled}),"envoyee"===i?"sent":"queued")}emit(e,t){this.dispatchEvent(new CustomEvent(e,{detail:t,bubbles:!0,composed:!0}))}async start(){if(this.busy)return;const e=this.typedStore.trim(),t=e?{store:e}:this.chosen?{store_id:this.chosen.id}:{};this.busy=!0,this.message=null;const s=await this.write("home_stock/session/start",t);this.busy=!1,"queued"===s&&(this.message=jt.startQueued)}async abandon(){if(!this.abandonArmed||this.busy)return;this.busy=!0,this.message=null;const e=await this.write("home_stock/session/close",{});this.busy=!1,this.abandonArmed=!1,"queued"===e&&(this.message=jt.abandonQueued)}finish(e){this.emit("terminer-courses",{sessionId:e.session.id,store:e.session.store,cartLines:e.totals.lines,cartTotal:e.totals.total,result:null})}renderBefore(){const e=this.typedStore.trim();return U`
+      ${this.lastFinished?this.renderLastFinished(this.lastFinished):B}
+      <hs-card class="card">
+        <div class="pad">
+          ${this.stores.length?U`
+            <div class="pills" role="group" aria-label=${jt.otherStore}>
+              ${this.stores.map(t=>{const s=!e&&this.chosen?.id===t.id;return U`
+                  <button class="pill ${s?"on":""}" aria-pressed=${s?"true":"false"}
+                    @click=${()=>{this.chosen=t,this.typedStore=""}}>${t.name}</button>`})}
+            </div>`:B}
+          ${this.storesError?U`<p class="error">${this.storesError}</p>`:B}
+          <label class="field-label">${jt.otherStore}
+            <input class="other-store" placeholder=${jt.otherStorePlaceholder} .value=${this.typedStore}
+              @input=${e=>{this.typedStore=e.target.value}} />
+          </label>
         </div>
-      `:I`
-        <button class="clore-session" @click=${()=>{this.clotureArmee=!0}}>
-          Clore la session
-        </button>
-      `}
-    `}render(){return I`
-      ${this.enAttente>0?I`
-        <p class="en-attente">${this.enAttente} envoi${this.enAttente>1?"s":""} en attente de réseau</p>
-      `:B}
-      ${this.data?this.rendreCloture(this.data):this.rendreOuverture()}
-      ${this.message?I`<p class="message">${this.message}</p>`:B}
-    `}};function He(e,t){const s=new Date(t.getFullYear(),t.getMonth(),t.getDate()+e);return`${String(s.getFullYear()).padStart(4,"0")}-${String(s.getMonth()+1).padStart(2,"0")}-${String(s.getDate()).padStart(2,"0")}`}Re.styles=[Ce,a`
-    :host { display: block; padding: 12px; box-sizing: border-box; color: var(--hs-text); }
-    .titre { margin: 0 0 8px; font-size: 1.2rem; }
-    .explication, .resume, .magasin-retenu { margin: 4px 0; color: var(--hs-text-2); }
-    .en-attente { text-align: center; color: var(--hs-text-2); font-size: 0.85rem; margin: 0 0 8px; }
-    .pastilles { display: flex; flex-wrap: wrap; gap: 8px; margin: 8px 0; }
-    .pastille {
-      min-height: var(--hs-touch); min-width: var(--hs-touch); padding: 0 16px; border-radius: 24px; border: none;
-      font-size: 1rem; background: var(--hs-surface-2); color: var(--hs-text);
-    }
-    .pastille.choisie { background: var(--hs-accent); color: var(--hs-on-accent); }
-    .emporter-liste, .photographier {
-      display: block; width: 100%; min-height: var(--hs-touch); font-size: 1.05rem; border-radius: 12px;
-      border: none; margin: 8px 0; background: var(--hs-surface-2);
+      </hs-card>
+      <button class="primary start" ?disabled=${this.busy} @click=${this.start}>
+        ${this.busy?jt.starting:jt.start}
+      </button>`}renderListCard(){return 0===this.listItems.length?B:U`
+      <hs-card class="card card-list">
+        <h2 class="card-title">${`${jt.onList} · ${this.listItems.length}`}</h2>
+        ${ft(this.listItems,jt.noAisle).map(e=>e.items.map(t=>U`
+          <div class="row">
+            <span class="name">${t.product_name??t.free_text??""}</span>
+            <span class="detail">${null!==t.quantity?`${bt(t.quantity,t.base_unit??"piece",this.locale)} · ${e.aisle}`:e.aisle}</span>
+          </div>`))}
+        <button class="link" @click=${()=>this.emit("aller-liste")}>${jt.openList}</button>
+      </hs-card>`}renderShopping(e){return U`
+      <home-stock-courses-panier .data=${e} .file=${this.file} .money=${this.money}
+        .locale=${this.locale}></home-stock-courses-panier>
+      ${this.renderListCard()}
+      <button class="primary finish" ?disabled=${this.busy} @click=${()=>this.finish(e)}>
+        ${jt.finish}
+      </button>
+      ${this.abandonArmed?U`
+        <p class="warning">${jt.abandonWarning}</p>
+        <div class="pair">
+          <button class="danger confirm-abandon" ?disabled=${this.busy} @click=${this.abandon}>
+            ${jt.abandonConfirm}</button>
+          <button class="quiet" @click=${()=>{this.abandonArmed=!1}}>${jt.cancel}</button>
+        </div>`:U`
+        <button class="quiet abandon" @click=${()=>{this.abandonArmed=!0}}>${jt.abandon}</button>`}`}renderDone(e){const t=function(e){if(!e.result)return{pending:!0,lines:e.cartLines,total:e.cartTotal};const t=e.result;return{pending:!1,stored:t.stored.length,toStore:t.to_store.length,untickedRemoved:t.unticked_removed,total:t.total}}(e),s=e=>this.money?$e(e,this.money):"",i=t.pending?[`${t.lines} ${Vt(t.lines,"article","articles")} · ${s(t.total)}`]:[`${t.stored} ${Vt(t.stored,"article mis en stock","articles mis en stock")}`,...t.toStore>0?[`${t.toStore} à ranger : voir la carte « À ranger » du Stock`]:[],...t.untickedRemoved>0?[`${t.untickedRemoved} ${Vt(t.untickedRemoved,"article coché à la main retiré de la liste","articles cochés à la main retirés de la liste")}`]:[],`Total : ${s(t.total)}`];return U`
+      <hs-card class="card card-done">
+        <h2 class="card-title">${`${jt.done} · ${e.store??jt.noStore}`}</h2>
+        ${i.map(e=>U`<div class="row"><span class="name">${e}</span></div>`)}
+        ${t.pending?U`<p class="pending" role="status">${jt.queued}</p>`:B}
+      </hs-card>
+      <button class="primary photo" ?disabled=${t.pending}
+        @click=${()=>this.photograph(e.result.session_id)}>
+        ${jt.photo}
+      </button>
+      <button class="quiet close" @click=${()=>this.emit("courses-fermees")}>${jt.close}</button>`}render(){const e=vt(this.session,this.finished);return U`
+      ${"termine"===e?this.renderDone(this.finished):"en-magasin"===e?this.renderShopping(this.session):this.renderBefore()}
+      ${this.message?U`<p class="message" role="status">${this.message}</p>`:B}`}};Ht.styles=[xe,a`
+    :host {
+      display: block; box-sizing: border-box; max-width: 600px; margin: 0 auto;
+      /* Room under the last button for the floating Scan button. */
+      padding: var(--hs-space-3) var(--hs-space-3) calc(var(--hs-touch) + var(--hs-space-6));
       color: var(--hs-text);
     }
-    .magasin-label { display: block; margin: 8px 0; }
-    .champ-magasin {
-      min-height: var(--hs-touch); width: 100%; box-sizing: border-box; font-size: 1rem; padding: 4px 8px;
+    .card { display: block; margin-bottom: var(--hs-space-3); }
+    .pad { padding: var(--hs-space-3) var(--hs-space-4); }
+    .card-title {
+      margin: 0; padding: var(--hs-space-3) var(--hs-space-4) var(--hs-space-1);
+      font-size: 0.875rem; font-weight: 500; color: var(--hs-text-2);
     }
-    /* Pas d'aplat sous du texte (§ 6.1 ter) : le texte reste --hs-text, la
-       bordure porte --hs-danger. */
-    .erreur { color: var(--hs-text); border-left: 3px solid var(--hs-danger); padding-left: 8px; font-size: 0.9rem; }
-    .restantes { color: var(--hs-text); border-left: 3px solid var(--hs-danger); padding-left: 8px; font-size: 0.9rem; }
-    .message { color: var(--hs-text-2); font-size: 0.9rem; }
-    .ouvrir-session {
-      display: block; width: 100%; min-height: var(--hs-touch); font-size: 1.2rem; border-radius: 12px;
-      border: none; background: var(--hs-accent); color: var(--hs-on-accent);
-      margin-top: 16px;
+    .row {
+      display: flex; align-items: center; gap: var(--hs-space-3);
+      min-height: var(--hs-touch); box-sizing: border-box;
+      padding: var(--hs-space-2) var(--hs-space-4); border-top: 1px solid var(--hs-divider);
     }
-    .ouvrir-session:disabled { opacity: 0.5; }
-    .clore-session, .confirmer-cloture, .annuler-cloture {
-      display: block; width: 100%; min-height: var(--hs-touch); font-size: 1.1rem; border-radius: 12px;
-      border: none; margin-top: 12px;
-    }
-    .clore-session, .confirmer-cloture {
-      background: var(--hs-surface); color: var(--hs-text); border: 2px solid var(--hs-danger);
-    }
-    .annuler-cloture {
+    .card-title + .row { border-top: none; }
+    .name { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+    .detail { flex-shrink: 0; color: var(--hs-text-2); font-size: 0.875rem; }
+    .pills { display: flex; flex-wrap: wrap; gap: var(--hs-space-2); margin-bottom: var(--hs-space-3); }
+    .pill {
+      min-height: var(--hs-touch); min-width: var(--hs-touch); padding: 0 var(--hs-space-4);
+      border-radius: var(--hs-radius-s); border: 1px solid var(--hs-divider);
       background: var(--hs-surface-2); color: var(--hs-text);
+      font-family: var(--hs-font); font-size: 1rem; cursor: pointer;
     }
-    .confirmation-cloture { display: block; }
-  `],e([de({attribute:!1})],Re.prototype,"data",void 0),e([de({attribute:!1})],Re.prototype,"connexion",void 0),e([de({attribute:!1})],Re.prototype,"money",void 0),e([de({attribute:!1})],Re.prototype,"file",void 0),e([de({attribute:!1})],Re.prototype,"enAttente",void 0),e([pe()],Re.prototype,"magasins",void 0),e([pe()],Re.prototype,"magasinChoisi",void 0),e([pe()],Re.prototype,"magasinSaisi",void 0),e([pe()],Re.prototype,"erreurMagasins",void 0),e([pe()],Re.prototype,"clotureArmee",void 0),e([pe()],Re.prototype,"enCours",void 0),e([pe()],Re.prototype,"message",void 0),Re=e([ce("home-stock-session")],Re);let Te=class extends oe{constructor(){super(...arguments),this.lignes=[],this.enAttente=0,this.emplacements=[],this.erreurEmplacements=null,this.emplacementChoisi={},this.enCours=new Set,this.aEuDesLignes=!1,this.termineEnvoye=!1}connectedCallback(){super.connectedCallback(),this.chargerEmplacements()}willUpdate(e){e.has("lignes")&&this.lignes.length>0&&(this.aEuDesLignes=!0)}updated(){this.aEuDesLignes&&0===this.lignes.length&&!this.termineEnvoye&&(this.termineEnvoye=!0,this.dispatchEvent(new CustomEvent("termine",{bubbles:!0,composed:!0})))}async chargerEmplacements(){if(this.connexion){this.erreurEmplacements=null;try{const e=await this.connexion.appeler("home_stock/locations/list");this.emplacements=e.locations}catch{this.erreurEmplacements="Impossible de récupérer les emplacements. Vérifiez la connexion."}}}emplacementPour(e){const t=this.emplacementChoisi[String(e.id)];return void 0!==t?t:e.default_location_id}ecrire(e,t){if(!this.file)return Promise.resolve(!1);const s=this.file.ajouter(e,t);return this.avertirFile(),this.file.rejouer().then(()=>this.avertirFile()),s.sort.then(e=>"envoyee"===e)}avertirFile(){this.dispatchEvent(new CustomEvent("file-changee",{bubbles:!0,composed:!0}))}ranger(e,t){const s=this.emplacementPour(e);if(null===s)return;const i=String(e.id);if(this.enCours.has(i))return;this.enCours=new Set(this.enCours).add(i);const r=()=>{const e=new Set(this.enCours);e.delete(i),this.enCours=e};"session"===e.source?this.ecrire("home_stock/session/store_line",{line_id:e.id,location_id:s,best_before:t.date}).then(r):this.ecrire("home_stock/stock/add",{article_id:e.article_id,quantity:e.quantity,location_id:s,best_before:t.date,price_per_base_unit:e.unit_price,idempotency_key:`rangement:${e.id}`}).then(t=>{r(),t&&this.dispatchEvent(new CustomEvent("ligne-autonome-rangee",{detail:{id:e.id},bubbles:!0,composed:!0}))})}rendreLigne(e){const t=String(e.id),s=this.enCours.has(t),i=this.emplacementPour(e),r=function(e,t){const s=[];t&&t>0&&s.push({libelle:`+${t} j (habituel)`,date:He(t,e)}),s.push({libelle:"+3 j",date:He(3,e)},{libelle:"+1 sem",date:He(7,e)},{libelle:"+1 mois",date:He(31,e)});const i=new Set,r=s.filter(e=>e.date&&!i.has(e.date)&&i.add(e.date));return[...r,{libelle:"Sans DLC",date:null}]}(new Date,e.default_shelf_life_days);return I`
-      <article class="ligne">
-        ${e.image?I`<img class="image" src=${e.image} alt="" />`:B}
-        <div class="infos">
-          <p class="nom">${function(e){return"session"===e.source?e.article_label??e.product_name:e.product_name}(e)}${e.brand?` — ${e.brand}`:""}</p>
-          <p class="quantite">
-            ${e.quantity}${"piece"!==e.base_unit?` ${e.base_unit}`:""}
-          </p>
-          <label class="emplacement-label">
-            Emplacement
-            <select class="emplacement-champ" .value=${null!==i?String(i):""}
-              ?disabled=${s}
-              @change=${e=>{this.emplacementChoisi={...this.emplacementChoisi,[t]:Number(e.target.value)}}}>
-              ${null===i?I`
-                <option value="" disabled selected>Choisir…</option>
-              `:B}
-              ${this.emplacements.map(e=>I`
-                <option value=${String(e.id)} ?selected=${e.id===i}>${e.name}</option>
-              `)}
-            </select>
-          </label>
-          ${null===i?I`
-            <p class="emplacement-manquant">Choisissez un emplacement avant de ranger.</p>
-          `:B}
-          ${this.erreurEmplacements?I`<p class="erreur">${this.erreurEmplacements}</p>`:B}
-          <div class="raccourcis-dlc">
-            ${r.map(t=>I`
-              <button class="raccourci-dlc" ?disabled=${s||null===i}
-                @click=${()=>this.ranger(e,t)}>
-                ${s?"Rangement…":t.libelle}
-              </button>
-            `)}
-          </div>
-        </div>
-      </article>
-    `}render(){if(0===this.lignes.length)return I`<p class="tout-range">Tout est rangé.</p>`;const e=function(e,t,s=e=>e.default_location_id){const i=e=>null===e?"Emplacement à choisir":t.find(t=>t.id===e)?.name??"Emplacement à choisir",r=[];for(const t of e){const e=s(t);let n=r.find(t=>t.emplacementId===e);n||(n={emplacementId:e,nom:i(e),lignes:[]},r.push(n)),n.lignes.push(t)}return r}(this.lignes,this.emplacements,e=>this.emplacementPour(e));return I`
-      ${this.enAttente>0?I`
-        <p class="en-attente">${this.enAttente} envoi${this.enAttente>1?"s":""} en attente de réseau</p>
-      `:B}
-      ${e.map(e=>I`
-        <section class="emplacement">
-          <h3 class="emplacement-nom">${e.nom}</h3>
-          ${e.lignes.map(e=>this.rendreLigne(e))}
-        </section>
-      `)}
-    `}};function Oe(e){const t=e.trim();if(""===t)return{ok:!0,valeur:null};const s=Number(t.replace(",","."));return Number.isFinite(s)?{ok:!0,valeur:s}:{ok:!1}}function De(e){return(Math.round(100*e)/100).toString().replace(".",",")}Te.styles=[Ce,a`
-    :host { display: block; padding: 12px; box-sizing: border-box; color: var(--hs-text); }
-    .tout-range { text-align: center; font-size: 1.2rem; margin-top: 32px; }
-    .en-attente { text-align: center; color: var(--hs-text-2); font-size: 0.85rem; margin: 0 0 8px; }
-    .emplacement-nom {
-      margin: 16px 0 4px; font-size: 0.9rem; text-transform: uppercase;
-      color: var(--hs-text-2); letter-spacing: 0.04em;
+    .pill.on { background: var(--hs-accent); color: var(--hs-on-accent); border-color: var(--hs-accent); }
+    .field-label { display: block; font-size: 0.875rem; color: var(--hs-text-2); }
+    .other-store {
+      display: block; width: 100%; box-sizing: border-box; min-height: var(--hs-touch);
+      margin-top: var(--hs-space-1); padding: 0 var(--hs-space-3);
+      border: 1px solid var(--hs-divider); border-radius: var(--hs-radius-s);
+      background: var(--hs-surface); color: var(--hs-text); font-family: var(--hs-font); font-size: 1rem;
     }
-    .ligne {
-      display: flex; gap: 8px; padding: 8px 0; border-bottom: 1px solid var(--hs-divider);
+    .primary, .quiet, .danger, .link {
+      display: block; width: 100%; min-height: var(--hs-touch); box-sizing: border-box;
+      margin-bottom: var(--hs-space-2); padding: 0 var(--hs-space-4);
+      border-radius: var(--hs-radius-l); font-family: var(--hs-font); font-size: 1rem; cursor: pointer;
     }
-    .image { width: 48px; height: 48px; object-fit: cover; border-radius: 6px; flex-shrink: 0; }
-    .infos { flex: 1; min-width: 0; }
-    .nom { margin: 0 0 4px; }
-    .quantite { margin: 0 0 4px; color: var(--hs-text-2); }
-    .emplacement-label { display: block; font-size: 0.85rem; margin-bottom: 8px; }
-    .emplacement-champ { min-height: var(--hs-touch); width: 100%; box-sizing: border-box; font-size: 1rem; }
-    /* Pas d'aplat sous du texte (§ 6.1 ter) : le texte reste --hs-text, la
-       bordure porte --hs-danger. */
-    .emplacement-manquant {
-      color: var(--hs-text); border-left: 3px solid var(--hs-danger);
-      padding-left: 8px; font-size: 0.85rem; margin: 0 0 8px;
+    .primary { border: none; background: var(--hs-accent); color: var(--hs-on-accent); font-weight: 500; }
+    .finish { background: var(--hs-surface); color: var(--hs-text); border: 1px solid var(--hs-accent); }
+    .primary:disabled { opacity: 0.5; cursor: default; }
+    .quiet { border: none; background: none; color: var(--hs-text-2); }
+    /* A border, not a fill: no text holds 4.5:1 on --hs-danger. */
+    .danger { background: var(--hs-surface); color: var(--hs-text); border: 2px solid var(--hs-danger); }
+    .link { border: none; border-top: 1px solid var(--hs-divider); border-radius: 0; margin: 0;
+            background: none; color: var(--hs-text); text-align: start; }
+    .pair { display: flex; gap: var(--hs-space-2); }
+    .warning, .error {
+      color: var(--hs-text); border-inline-start: 3px solid var(--hs-danger);
+      padding-inline-start: var(--hs-space-2); margin: 0 0 var(--hs-space-2); font-size: 0.9rem;
     }
-    .erreur {
-      color: var(--hs-text); border-left: 3px solid var(--hs-danger);
-      padding-left: 8px; font-size: 0.85rem;
-    }
-    .raccourcis-dlc { display: flex; flex-wrap: wrap; gap: 8px; }
-    .raccourci-dlc {
-      min-height: var(--hs-touch); min-width: var(--hs-touch); padding: 0 12px; border-radius: 8px; border: none; font-size: 0.95rem;
-      background: var(--hs-accent); color: var(--hs-on-accent);
-    }
-    .raccourci-dlc:disabled { opacity: 0.5; }
-  `],e([de({attribute:!1})],Te.prototype,"lignes",void 0),e([de({attribute:!1})],Te.prototype,"connexion",void 0),e([de({attribute:!1})],Te.prototype,"file",void 0),e([de({attribute:!1})],Te.prototype,"enAttente",void 0),e([pe()],Te.prototype,"emplacements",void 0),e([pe()],Te.prototype,"erreurEmplacements",void 0),e([pe()],Te.prototype,"emplacementChoisi",void 0),e([pe()],Te.prototype,"enCours",void 0),Te=e([ce("home-stock-rangement")],Te);const Ne=[[1/4,"¼"],[1/3,"⅓"],[.5,"½"],[2/3,"⅔"],[3/4,"¾"]];const Fe={g:"g",ml:"ml",piece:""};function Ie(e,t,s,i){if(null===e)return"";const r=i??s;return r?`${De(e)} ${function(e,t){if(t<2)return e;const[s,...i]=e.split(" ");return[s.endsWith("s")?s:`${s}s`,...i].join(" ")}(r,e)}`:"piece"===t?function(e){const t=Math.floor(e),s=e-t;if(s<.005)return String(t);for(const[e,i]of Ne)if(Math.abs(s-e)<.005)return 0===t?i:`${t} ${i}`;return De(e)}(e):`${De(e)} ${Fe[t]}`.trim()}let Ue=class extends oe{constructor(){super(...arguments),this.variant="neutral",this.disabled=!1,this.full=!1}render(){const e=`${this.variant}${this.full?" full":""}`;return I`<button class=${e} ?disabled=${this.disabled}>
+    .pending, .message { margin: 0; padding: 0 var(--hs-space-4) var(--hs-space-3); color: var(--hs-text-2); }
+  `],e([de({attribute:!1})],Ht.prototype,"connexion",void 0),e([de({attribute:!1})],Ht.prototype,"file",void 0),e([de({attribute:!1})],Ht.prototype,"money",void 0),e([de({attribute:!1})],Ht.prototype,"locale",void 0),e([de({attribute:!1})],Ht.prototype,"session",void 0),e([de({attribute:!1})],Ht.prototype,"finished",void 0),e([pe()],Ht.prototype,"stores",void 0),e([pe()],Ht.prototype,"chosen",void 0),e([pe()],Ht.prototype,"typedStore",void 0),e([pe()],Ht.prototype,"storesError",void 0),e([pe()],Ht.prototype,"lastFinished",void 0),e([pe()],Ht.prototype,"listItems",void 0),e([pe()],Ht.prototype,"busy",void 0),e([pe()],Ht.prototype,"message",void 0),e([pe()],Ht.prototype,"abandonArmed",void 0),Ht=e([ce("home-stock-courses")],Ht);let Rt=class extends oe{constructor(){super(...arguments),this.variant="neutral",this.disabled=!1,this.full=!1}render(){const e=`${this.variant}${this.full?" full":""}`;return U`<button class=${e} ?disabled=${this.disabled}>
       <slot></slot>
-    </button>`}};function Be(e,t){let s;return{get(i){if(void 0===s){let i=t.split("\t");s=new Map(function(e){let t=e.charCodeAt(0)-48,s=[],i=0;for(let r=1;r<e.length;){let n,a=0,o=1;do{n=e.charCodeAt(r++)-48,a+=(31&n)*o,o*=32}while(32&n);2&t&&(a=a%2?-(a+1)/2:a/2),1&t&&(a=i+=a),s.push(a)}return s}(e).map((e,t)=>[e,i[t]]))}return s.get(i)}}}Ue.styles=[Ce,a`
+    </button>`}};var Tt;function It(e){return{name:e.name,aisle_id:null!==e.aisle_id?String(e.aisle_id):"",default_location_id:null!==e.default_location_id?String(e.default_location_id):"",min_quantity:null!==e.min_quantity?String(e.min_quantity):"",default_shelf_life_days:null!==e.default_shelf_life_days?String(e.default_shelf_life_days):"",manual_portion:null!==e.manual_portion?String(e.manual_portion):""}}function Dt(e){const t=e.trim();return""===t?null:Number(t)}Rt.styles=[xe,a`
     :host { display: inline-block; }
     :host([disabled]) { pointer-events: none; opacity: 0.5; }
     button {
@@ -678,9 +616,7 @@ const ce=e=>(t,s)=>{void 0!==s?s.addInitializer(()=>{customElements.define(e,t)}
        danger se dit par une bordure, le texte restant --hs-text. */
     .danger  { background: var(--hs-surface); color: var(--hs-text);
                border-color: var(--hs-danger); border-width: 2px; }
-  `],e([de({type:String})],Ue.prototype,"variant",void 0),e([de({type:Boolean,reflect:!0})],Ue.prototype,"disabled",void 0),e([de({type:Boolean})],Ue.prototype,"full",void 0),Ue=e([ce("hs-button")],Ue);const Ze=Be("1Q21111111111111111111111111k2;111111111111111111111121111111Q12222222222222222222222222223222222221222222222222222222222221222212212113111212114121222123212112214812121222222223222222222112211222222222222222222222222222228121321112222g7[124972112211111111111111111112111111115B=11412222222222222131221311111111111111111111111111111111111111111111111111a12222222222222222:222222222222222222222222222122222232222222222222222222222222222222222222222222222231111111111111111111111111111111111111a1ih2111111111111111111111111111111111111126[I11111ST21111111117111111111111111111111111111111111111111111311Q:222222222222222222222222222222222222222222222222222222222222222222222222222111113222222222222222222222222222222222222222222222222:1111111911111;1111111911111119111113222322291111111A111111111111111111111111111111111111111111111113112111111241121111116131111171121111116112111111Z9417^1111111111111111DcI1111111111111111111111111ai111111111111111111111111111111111111111111111111a12113222111239112222222222222222222222222222222222222222222222222925^ZN2222222222222222222222D2222222222222X42222224222222222222222222222222222222;2212222523242222222222111121111222222221112212222222215CgK131111111111111111111111111111111111111111111111111111111111111111111111111111111QjC111111=1111ZP11111111111111111111111111VV1111111111111111111111111111111111111111Y411111111111111111111111111111111111m41111111111211111111111111211111121[g111111111111111111111111111111111111111111111111111n4111111111111111111111ki21111111111111111111111111111111Q\\E1111111111111111111111111111111Q2111111111111111111111111XTL8234G2224222222G[[2111111111111111111111111111111111","a\tb\tc\td\te\tf\tg\th\ti\tj\tk\tl\tm\tn\to\tp\tq\tr\ts\tt\tu\tv\tw\tx\ty\tz\tμ\tà\tá\tâ\tã\tä\tå\tæ\tç\tè\té\tê\të\tì\tí\tî\tï\tð\tñ\tò\tó\tô\tõ\tö\tø\tù\tú\tû\tü\tý\tþ\tss\tā\tă\tą\tć\tĉ\tċ\tč\tď\tđ\tē\tĕ\tė\tę\tě\tĝ\tğ\tġ\tģ\tĥ\tħ\tĩ\tī\tĭ\tį\ti̇\tĳ\tĵ\tķ\tĺ\tļ\tľ\tŀ\tł\tń\tņ\tň\tʼn\tŋ\tō\tŏ\tő\tœ\tŕ\tŗ\tř\tś\tŝ\tş\tš\tţ\tť\tŧ\tũ\tū\tŭ\tů\tű\tų\tŵ\tŷ\tÿ\tź\tż\tž\ts\tɓ\tƃ\tƅ\tɔ\tƈ\tɖ\tɗ\tƌ\tǝ\tə\tɛ\tƒ\tɠ\tɣ\tɩ\tɨ\tƙ\tɯ\tɲ\tɵ\tơ\tƣ\tƥ\tʀ\tƨ\tʃ\tƭ\tʈ\tư\tʊ\tʋ\tƴ\tƶ\tʒ\tƹ\tƽ\tǆ\tǆ\tǉ\tǉ\tǌ\tǌ\tǎ\tǐ\tǒ\tǔ\tǖ\tǘ\tǚ\tǜ\tǟ\tǡ\tǣ\tǥ\tǧ\tǩ\tǫ\tǭ\tǯ\tǰ\tǳ\tǳ\tǵ\tƕ\tƿ\tǹ\tǻ\tǽ\tǿ\tȁ\tȃ\tȅ\tȇ\tȉ\tȋ\tȍ\tȏ\tȑ\tȓ\tȕ\tȗ\tș\tț\tȝ\tȟ\tƞ\tȣ\tȥ\tȧ\tȩ\tȫ\tȭ\tȯ\tȱ\tȳ\tⱥ\tȼ\tƚ\tⱦ\tɂ\tƀ\tʉ\tʌ\tɇ\tɉ\tɋ\tɍ\tɏ\tι\tͱ\tͳ\tͷ\tϳ\tά\tέ\tή\tί\tό\tύ\tώ\tΐ\tα\tβ\tγ\tδ\tε\tζ\tη\tθ\tι\tκ\tλ\tμ\tν\tξ\tο\tπ\tρ\tσ\tτ\tυ\tφ\tχ\tψ\tω\tϊ\tϋ\tΰ\tσ\tϗ\tβ\tθ\tφ\tπ\tϙ\tϛ\tϝ\tϟ\tϡ\tϣ\tϥ\tϧ\tϩ\tϫ\tϭ\tϯ\tκ\tρ\tθ\tε\tϸ\tϲ\tϻ\tͻ\tͼ\tͽ\tѐ\tё\tђ\tѓ\tє\tѕ\tі\tї\tј\tљ\tњ\tћ\tќ\tѝ\tў\tџ\tа\tб\tв\tг\tд\tе\tж\tз\tи\tй\tк\tл\tм\tн\tо\tп\tр\tс\tт\tу\tф\tх\tц\tч\tш\tщ\tъ\tы\tь\tэ\tю\tя\tѡ\tѣ\tѥ\tѧ\tѩ\tѫ\tѭ\tѯ\tѱ\tѳ\tѵ\tѷ\tѹ\tѻ\tѽ\tѿ\tҁ\tҋ\tҍ\tҏ\tґ\tғ\tҕ\tҗ\tҙ\tқ\tҝ\tҟ\tҡ\tң\tҥ\tҧ\tҩ\tҫ\tҭ\tү\tұ\tҳ\tҵ\tҷ\tҹ\tһ\tҽ\tҿ\tӏ\tӂ\tӄ\tӆ\tӈ\tӊ\tӌ\tӎ\tӑ\tӓ\tӕ\tӗ\tә\tӛ\tӝ\tӟ\tӡ\tӣ\tӥ\tӧ\tө\tӫ\tӭ\tӯ\tӱ\tӳ\tӵ\tӷ\tӹ\tӻ\tӽ\tӿ\tԁ\tԃ\tԅ\tԇ\tԉ\tԋ\tԍ\tԏ\tԑ\tԓ\tԕ\tԗ\tԙ\tԛ\tԝ\tԟ\tԡ\tԣ\tԥ\tԧ\tԩ\tԫ\tԭ\tԯ\tա\tբ\tգ\tդ\tե\tզ\tէ\tը\tթ\tժ\tի\tլ\tխ\tծ\tկ\tհ\tձ\tղ\tճ\tմ\tյ\tն\tշ\tո\tչ\tպ\tջ\tռ\tս\tվ\tտ\tր\tց\tւ\tփ\tք\tօ\tֆ\tեւ\tⴀ\tⴁ\tⴂ\tⴃ\tⴄ\tⴅ\tⴆ\tⴇ\tⴈ\tⴉ\tⴊ\tⴋ\tⴌ\tⴍ\tⴎ\tⴏ\tⴐ\tⴑ\tⴒ\tⴓ\tⴔ\tⴕ\tⴖ\tⴗ\tⴘ\tⴙ\tⴚ\tⴛ\tⴜ\tⴝ\tⴞ\tⴟ\tⴠ\tⴡ\tⴢ\tⴣ\tⴤ\tⴥ\tⴧ\tⴭ\tᏰ\tᏱ\tᏲ\tᏳ\tᏴ\tᏵ\tв\tд\tо\tс\tт\tт\tъ\tѣ\tꙋ\tᲊ\tა\tბ\tგ\tდ\tე\tვ\tზ\tთ\tი\tკ\tლ\tმ\tნ\tო\tპ\tჟ\tრ\tს\tტ\tუ\tფ\tქ\tღ\tყ\tშ\tჩ\tც\tძ\tწ\tჭ\tხ\tჯ\tჰ\tჱ\tჲ\tჳ\tჴ\tჵ\tჶ\tჷ\tჸ\tჹ\tჺ\tჽ\tჾ\tჿ\tḁ\tḃ\tḅ\tḇ\tḉ\tḋ\tḍ\tḏ\tḑ\tḓ\tḕ\tḗ\tḙ\tḛ\tḝ\tḟ\tḡ\tḣ\tḥ\tḧ\tḩ\tḫ\tḭ\tḯ\tḱ\tḳ\tḵ\tḷ\tḹ\tḻ\tḽ\tḿ\tṁ\tṃ\tṅ\tṇ\tṉ\tṋ\tṍ\tṏ\tṑ\tṓ\tṕ\tṗ\tṙ\tṛ\tṝ\tṟ\tṡ\tṣ\tṥ\tṧ\tṩ\tṫ\tṭ\tṯ\tṱ\tṳ\tṵ\tṷ\tṹ\tṻ\tṽ\tṿ\tẁ\tẃ\tẅ\tẇ\tẉ\tẋ\tẍ\tẏ\tẑ\tẓ\tẕ\tẖ\tẗ\tẘ\tẙ\taʾ\tṡ\tss\tạ\tả\tấ\tầ\tẩ\tẫ\tậ\tắ\tằ\tẳ\tẵ\tặ\tẹ\tẻ\tẽ\tế\tề\tể\tễ\tệ\tỉ\tị\tọ\tỏ\tố\tồ\tổ\tỗ\tộ\tớ\tờ\tở\tỡ\tợ\tụ\tủ\tứ\từ\tử\tữ\tự\tỳ\tỵ\tỷ\tỹ\tỻ\tỽ\tỿ\tἀ\tἁ\tἂ\tἃ\tἄ\tἅ\tἆ\tἇ\tἐ\tἑ\tἒ\tἓ\tἔ\tἕ\tἠ\tἡ\tἢ\tἣ\tἤ\tἥ\tἦ\tἧ\tἰ\tἱ\tἲ\tἳ\tἴ\tἵ\tἶ\tἷ\tὀ\tὁ\tὂ\tὃ\tὄ\tὅ\tὐ\tὒ\tὔ\tὖ\tὑ\tὓ\tὕ\tὗ\tὠ\tὡ\tὢ\tὣ\tὤ\tὥ\tὦ\tὧ\tἀι\tἁι\tἂι\tἃι\tἄι\tἅι\tἆι\tἇι\tἀι\tἁι\tἂι\tἃι\tἄι\tἅι\tἆι\tἇι\tἠι\tἡι\tἢι\tἣι\tἤι\tἥι\tἦι\tἧι\tἠι\tἡι\tἢι\tἣι\tἤι\tἥι\tἦι\tἧι\tὠι\tὡι\tὢι\tὣι\tὤι\tὥι\tὦι\tὧι\tὠι\tὡι\tὢι\tὣι\tὤι\tὥι\tὦι\tὧι\tὰι\tαι\tάι\tᾶ\tᾶι\tᾰ\tᾱ\tὰ\tά\tαι\tι\tὴι\tηι\tήι\tῆ\tῆι\tὲ\tέ\tὴ\tή\tηι\tῒ\tΐ\tῖ\tῗ\tῐ\tῑ\tὶ\tί\tῢ\tΰ\tῤ\tῦ\tῧ\tῠ\tῡ\tὺ\tύ\tῥ\tὼι\tωι\tώι\tῶ\tῶι\tὸ\tό\tὼ\tώ\tωι\tω\tk\tå\tⅎ\tⅰ\tⅱ\tⅲ\tⅳ\tⅴ\tⅵ\tⅶ\tⅷ\tⅸ\tⅹ\tⅺ\tⅻ\tⅼ\tⅽ\tⅾ\tⅿ\tↄ\tⓐ\tⓑ\tⓒ\tⓓ\tⓔ\tⓕ\tⓖ\tⓗ\tⓘ\tⓙ\tⓚ\tⓛ\tⓜ\tⓝ\tⓞ\tⓟ\tⓠ\tⓡ\tⓢ\tⓣ\tⓤ\tⓥ\tⓦ\tⓧ\tⓨ\tⓩ\tⰰ\tⰱ\tⰲ\tⰳ\tⰴ\tⰵ\tⰶ\tⰷ\tⰸ\tⰹ\tⰺ\tⰻ\tⰼ\tⰽ\tⰾ\tⰿ\tⱀ\tⱁ\tⱂ\tⱃ\tⱄ\tⱅ\tⱆ\tⱇ\tⱈ\tⱉ\tⱊ\tⱋ\tⱌ\tⱍ\tⱎ\tⱏ\tⱐ\tⱑ\tⱒ\tⱓ\tⱔ\tⱕ\tⱖ\tⱗ\tⱘ\tⱙ\tⱚ\tⱛ\tⱜ\tⱝ\tⱞ\tⱟ\tⱡ\tɫ\tᵽ\tɽ\tⱨ\tⱪ\tⱬ\tɑ\tɱ\tɐ\tɒ\tⱳ\tⱶ\tȿ\tɀ\tⲁ\tⲃ\tⲅ\tⲇ\tⲉ\tⲋ\tⲍ\tⲏ\tⲑ\tⲓ\tⲕ\tⲗ\tⲙ\tⲛ\tⲝ\tⲟ\tⲡ\tⲣ\tⲥ\tⲧ\tⲩ\tⲫ\tⲭ\tⲯ\tⲱ\tⲳ\tⲵ\tⲷ\tⲹ\tⲻ\tⲽ\tⲿ\tⳁ\tⳃ\tⳅ\tⳇ\tⳉ\tⳋ\tⳍ\tⳏ\tⳑ\tⳓ\tⳕ\tⳗ\tⳙ\tⳛ\tⳝ\tⳟ\tⳡ\tⳣ\tⳬ\tⳮ\tⳳ\tꙁ\tꙃ\tꙅ\tꙇ\tꙉ\tꙋ\tꙍ\tꙏ\tꙑ\tꙓ\tꙕ\tꙗ\tꙙ\tꙛ\tꙝ\tꙟ\tꙡ\tꙣ\tꙥ\tꙧ\tꙩ\tꙫ\tꙭ\tꚁ\tꚃ\tꚅ\tꚇ\tꚉ\tꚋ\tꚍ\tꚏ\tꚑ\tꚓ\tꚕ\tꚗ\tꚙ\tꚛ\tꜣ\tꜥ\tꜧ\tꜩ\tꜫ\tꜭ\tꜯ\tꜳ\tꜵ\tꜷ\tꜹ\tꜻ\tꜽ\tꜿ\tꝁ\tꝃ\tꝅ\tꝇ\tꝉ\tꝋ\tꝍ\tꝏ\tꝑ\tꝓ\tꝕ\tꝗ\tꝙ\tꝛ\tꝝ\tꝟ\tꝡ\tꝣ\tꝥ\tꝧ\tꝩ\tꝫ\tꝭ\tꝯ\tꝺ\tꝼ\tᵹ\tꝿ\tꞁ\tꞃ\tꞅ\tꞇ\tꞌ\tɥ\tꞑ\tꞓ\tꞗ\tꞙ\tꞛ\tꞝ\tꞟ\tꞡ\tꞣ\tꞥ\tꞧ\tꞩ\tɦ\tɜ\tɡ\tɬ\tɪ\tʞ\tʇ\tʝ\tꭓ\tꞵ\tꞷ\tꞹ\tꞻ\tꞽ\tꞿ\tꟁ\tꟃ\tꞔ\tʂ\tᶎ\tꟈ\tꟊ\tɤ\tꟍ\t꟏\tꟑ\tꟓ\tꟕ\tꟗ\tꟙ\tꟛ\tƛ\tɷ\tɼ\tꟶ\tꭋ\tꭌ\tᎠ\tᎡ\tᎢ\tᎣ\tᎤ\tᎥ\tᎦ\tᎧ\tᎨ\tᎩ\tᎪ\tᎫ\tᎬ\tᎭ\tᎮ\tᎯ\tᎰ\tᎱ\tᎲ\tᎳ\tᎴ\tᎵ\tᎶ\tᎷ\tᎸ\tᎹ\tᎺ\tᎻ\tᎼ\tᎽ\tᎾ\tᎿ\tᏀ\tᏁ\tᏂ\tᏃ\tᏄ\tᏅ\tᏆ\tᏇ\tᏈ\tᏉ\tᏊ\tᏋ\tᏌ\tᏍ\tᏎ\tᏏ\tᏐ\tᏑ\tᏒ\tᏓ\tᏔ\tᏕ\tᏖ\tᏗ\tᏘ\tᏙ\tᏚ\tᏛ\tᏜ\tᏝ\tᏞ\tᏟ\tᏠ\tᏡ\tᏢ\tᏣ\tᏤ\tᏥ\tᏦ\tᏧ\tᏨ\tᏩ\tᏪ\tᏫ\tᏬ\tᏭ\tᏮ\tᏯ\tff\tfi\tfl\tffi\tffl\tst\tst\tմն\tմե\tմի\tվն\tմխ\tａ\tｂ\tｃ\tｄ\tｅ\tｆ\tｇ\tｈ\tｉ\tｊ\tｋ\tｌ\tｍ\tｎ\tｏ\tｐ\tｑ\tｒ\tｓ\tｔ\tｕ\tｖ\tｗ\tｘ\tｙ\tｚ\t𐐨\t𐐩\t𐐪\t𐐫\t𐐬\t𐐭\t𐐮\t𐐯\t𐐰\t𐐱\t𐐲\t𐐳\t𐐴\t𐐵\t𐐶\t𐐷\t𐐸\t𐐹\t𐐺\t𐐻\t𐐼\t𐐽\t𐐾\t𐐿\t𐑀\t𐑁\t𐑂\t𐑃\t𐑄\t𐑅\t𐑆\t𐑇\t𐑈\t𐑉\t𐑊\t𐑋\t𐑌\t𐑍\t𐑎\t𐑏\t𐓘\t𐓙\t𐓚\t𐓛\t𐓜\t𐓝\t𐓞\t𐓟\t𐓠\t𐓡\t𐓢\t𐓣\t𐓤\t𐓥\t𐓦\t𐓧\t𐓨\t𐓩\t𐓪\t𐓫\t𐓬\t𐓭\t𐓮\t𐓯\t𐓰\t𐓱\t𐓲\t𐓳\t𐓴\t𐓵\t𐓶\t𐓷\t𐓸\t𐓹\t𐓺\t𐓻\t𐖗\t𐖘\t𐖙\t𐖚\t𐖛\t𐖜\t𐖝\t𐖞\t𐖟\t𐖠\t𐖡\t𐖣\t𐖤\t𐖥\t𐖦\t𐖧\t𐖨\t𐖩\t𐖪\t𐖫\t𐖬\t𐖭\t𐖮\t𐖯\t𐖰\t𐖱\t𐖳\t𐖴\t𐖵\t𐖶\t𐖷\t𐖸\t𐖹\t𐖻\t𐖼\t𐳀\t𐳁\t𐳂\t𐳃\t𐳄\t𐳅\t𐳆\t𐳇\t𐳈\t𐳉\t𐳊\t𐳋\t𐳌\t𐳍\t𐳎\t𐳏\t𐳐\t𐳑\t𐳒\t𐳓\t𐳔\t𐳕\t𐳖\t𐳗\t𐳘\t𐳙\t𐳚\t𐳛\t𐳜\t𐳝\t𐳞\t𐳟\t𐳠\t𐳡\t𐳢\t𐳣\t𐳤\t𐳥\t𐳦\t𐳧\t𐳨\t𐳩\t𐳪\t𐳫\t𐳬\t𐳭\t𐳮\t𐳯\t𐳰\t𐳱\t𐳲\t𐵰\t𐵱\t𐵲\t𐵳\t𐵴\t𐵵\t𐵶\t𐵷\t𐵸\t𐵹\t𐵺\t𐵻\t𐵼\t𐵽\t𐵾\t𐵿\t𐶀\t𐶁\t𐶂\t𐶃\t𐶄\t𐶅\t𑣀\t𑣁\t𑣂\t𑣃\t𑣄\t𑣅\t𑣆\t𑣇\t𑣈\t𑣉\t𑣊\t𑣋\t𑣌\t𑣍\t𑣎\t𑣏\t𑣐\t𑣑\t𑣒\t𑣓\t𑣔\t𑣕\t𑣖\t𑣗\t𑣘\t𑣙\t𑣚\t𑣛\t𑣜\t𑣝\t𑣞\t𑣟\t𖹠\t𖹡\t𖹢\t𖹣\t𖹤\t𖹥\t𖹦\t𖹧\t𖹨\t𖹩\t𖹪\t𖹫\t𖹬\t𖹭\t𖹮\t𖹯\t𖹰\t𖹱\t𖹲\t𖹳\t𖹴\t𖹵\t𖹶\t𖹷\t𖹸\t𖹹\t𖹺\t𖹻\t𖹼\t𖹽\t𖹾\t𖹿\t𖺻\t𖺼\t𖺽\t𖺾\t𖺿\t𖻀\t𖻁\t𖻂\t𖻃\t𖻄\t𖻅\t𖻆\t𖻇\t𖻈\t𖻉\t𖻊\t𖻋\t𖻌\t𖻍\t𖻎\t𖻏\t𖻐\t𖻑\t𖻒\t𖻓\t𝽁\t𝽉\t𝽋\t𝽎\t𝽒\t𝽩\t𝽫\t𝽭\t𝽯\t𝽳\t𝽵\t𝽷\t𝽹\t𝽻\t𝽽\t𝽿\tss\t𞤢\t𞤣\t𞤤\t𞤥\t𞤦\t𞤧\t𞤨\t𞤩\t𞤪\t𞤫\t𞤬\t𞤭\t𞤮\t𞤯\t𞤰\t𞤱\t𞤲\t𞤳\t𞤴\t𞤵\t𞤶\t𞤷\t𞤸\t𞤹\t𞤺\t𞤻\t𞤼\t𞤽\t𞤾\t𞤿\t𞥀\t𞥁\t𞥂\t𞥃"),Qe=/\P{ASCII}/u;function Je(e){if(
-/*! unicode-case-folding | MIT License | Includes data © Unicode, Inc., Unicode License v3 (https://www.unicode.org/license.txt) */
-function(e){if("string"!=typeof e)throw TypeError("Input must be a string")}(e),!Qe.test(e))return e.toLowerCase();let t="";for(let s of e)t+=Ze.get(s.codePointAt(0))??s;return t}const Ge=[[/œ/g,"oe"],[/æ/g,"ae"],[/Œ/g,"OE"],[/Æ/g,"AE"]],We=/\p{Script=Latin}/u,Ke=/\p{M}/u;function Ye(e){let t=e;for(const[e,s]of Ge)t=t.replace(e,s);let s="",i="";for(const e of Je(t).normalize("NFD")){if(Ke.test(e)){if(We.test(i))continue}else i=e;s+=e}return s.normalize("NFC")}function Xe(e,t){const s=Ye(t.trim());return""===s||Ye(e).includes(s)}var et;function tt(e){return{name:e.name,aisle_id:null!==e.aisle_id?String(e.aisle_id):"",default_location_id:null!==e.default_location_id?String(e.default_location_id):"",min_quantity:null!==e.min_quantity?String(e.min_quantity):"",default_shelf_life_days:null!==e.default_shelf_life_days?String(e.default_shelf_life_days):"",manual_portion:null!==e.manual_portion?String(e.manual_portion):""}}function st(e){const t=e.trim();return""===t?null:Number(t)}const it={min_quantity:"Seuil de réapprovisionnement",default_shelf_life_days:"Durée de conservation",manual_portion:"Ma portion"};function rt(e,t,s,i){const r=Oe(t[e]);return r.ok?(r.valeur!==s[e]&&(i[e]=r.valeur),null):`${it[e]} : nombre invalide (« ${t[e]} »).`}let nt=et=class extends oe{constructor(){super(...arguments),this.large=!1,this.enAttente=0,this.produits=[],this.rayons=[],this.emplacements=[],this.quantitesParProduit={},this.erreurChargement=null,this.recherche="",this.nbAffiches=et.FENETRE,this.produitEditeId=null,this.produitEnEdition=null,this.brouillon=null,this.erreurEdition=null,this.enCours=!1,this.enAttenteEnvoi=!1,this.nomRayon=e=>null===e?"Sans rayon":this.rayons.find(t=>t.id===e)?.name??"Sans rayon"}connectedCallback(){super.connectedCallback(),this.charger()}async charger(){if(this.connexion){this.erreurChargement=null;try{const[e,t,s,i]=await Promise.all([this.connexion.appeler("home_stock/products/list"),this.connexion.appeler("home_stock/aisles/list"),this.connexion.appeler("home_stock/locations/list"),this.connexion.appeler("home_stock/batches/list")]);this.produits=e.products,this.rayons=t.aisles,this.emplacements=s.locations;const r={};for(const e of i.batches)r[e.product_id]=(r[e.product_id]??0)+e.remaining;this.quantitesParProduit=r}catch{this.erreurChargement="Impossible de récupérer le catalogue. Vérifiez la connexion."}}}nomEmplacement(e){return null===e?"Aucun":this.emplacements.find(t=>t.id===e)?.name??"Aucun"}get produitsFiltres(){return e=this.produits,t=this.recherche,s=this.nomRayon,t.trim()?e.filter(e=>Xe(e.name,t)||Xe(s(e.aisle_id),t)):e;var e,t,s}get produitsVisibles(){return this.produitsFiltres.slice(0,this.nbAffiches)}async ouvrirEdition(e){if(this.produitEditeId=e.id,this.produitEnEdition=e,this.brouillon=tt(e),this.erreurEdition=null,this.enAttenteEnvoi=!1,this.connexion)try{const t=await this.connexion.appeler("home_stock/product/get",{product_id:e.id});this.produitEditeId===e.id&&(this.produitEnEdition=t.product,this.brouillon=tt(t.product))}catch{}}fermerEdition(){this.produitEditeId=null,this.produitEnEdition=null,this.brouillon=null,this.erreurEdition=null,this.enAttenteEnvoi=!1}modifierBrouillon(e,t){this.brouillon&&(this.brouillon={...this.brouillon,[e]:t})}ecrire(e,t){if(!this.file)return Promise.resolve(!1);const s=this.file.ajouter(e,t);return this.avertirFile(),this.file.rejouer().then(()=>this.avertirFile()),s.sort.then(e=>"envoyee"===e)}avertirFile(){this.dispatchEvent(new CustomEvent("file-changee",{bubbles:!0,composed:!0}))}mangerProduit(e){this.dispatchEvent(new CustomEvent("manger-produit",{detail:{product_id:e.id},bubbles:!0,composed:!0}))}async enregistrer(){const e=this.produitEnEdition,t=this.brouillon;if(!e||!t||this.enCours)return;const s=function(e,t){const s={},i=e.name.trim();i&&i!==t.name&&(s.name=i),st(e.aisle_id)!==t.aisle_id&&(s.aisle_id=st(e.aisle_id)),st(e.default_location_id)!==t.default_location_id&&(s.default_location_id=st(e.default_location_id));const r=rt("min_quantity",e,t,s);if(r)return{ok:!1,erreur:r};const n=rt("default_shelf_life_days",e,t,s);if(n)return{ok:!1,erreur:n};const a=rt("manual_portion",e,t,s);return a?{ok:!1,erreur:a}:{ok:!0,champs:s}}(t,e);if(!s.ok)return void(this.erreurEdition=s.erreur);if(0===Object.keys(s.champs).length)return void this.fermerEdition();this.enCours=!0,this.erreurEdition=null,this.enAttenteEnvoi=!1;const i=await this.ecrire("home_stock/product/update",{product_id:e.id,fields:s.champs});this.enCours=!1,i?(await this.charger(),this.fermerEdition()):this.enAttenteEnvoi=!0}rendreEdition(e){const t=this.brouillon;return t?I`
+  `],e([de({type:String})],Rt.prototype,"variant",void 0),e([de({type:Boolean,reflect:!0})],Rt.prototype,"disabled",void 0),e([de({type:Boolean})],Rt.prototype,"full",void 0),Rt=e([ce("hs-button")],Rt);const Ot={min_quantity:"Seuil de réapprovisionnement",default_shelf_life_days:"Durée de conservation",manual_portion:"Ma portion"};function Ft(e,t,s,i){const r=Ce(t[e]);return r.ok?(r.valeur!==s[e]&&(i[e]=r.valeur),null):`${Ot[e]} : nombre invalide (« ${t[e]} »).`}let Ut=Tt=class extends oe{constructor(){super(...arguments),this.large=!1,this.enAttente=0,this.produits=[],this.rayons=[],this.emplacements=[],this.quantitesParProduit={},this.erreurChargement=null,this.recherche="",this.nbAffiches=Tt.FENETRE,this.produitEditeId=null,this.produitEnEdition=null,this.brouillon=null,this.erreurEdition=null,this.enCours=!1,this.enAttenteEnvoi=!1,this.nomRayon=e=>null===e?"Sans rayon":this.rayons.find(t=>t.id===e)?.name??"Sans rayon"}connectedCallback(){super.connectedCallback(),this.charger()}async charger(){if(this.connexion){this.erreurChargement=null;try{const[e,t,s,i]=await Promise.all([this.connexion.appeler("home_stock/products/list"),this.connexion.appeler("home_stock/aisles/list"),this.connexion.appeler("home_stock/locations/list"),this.connexion.appeler("home_stock/batches/list")]);this.produits=e.products,this.rayons=t.aisles,this.emplacements=s.locations;const r={};for(const e of i.batches)r[e.product_id]=(r[e.product_id]??0)+e.remaining;this.quantitesParProduit=r}catch{this.erreurChargement="Impossible de récupérer le catalogue. Vérifiez la connexion."}}}nomEmplacement(e){return null===e?"Aucun":this.emplacements.find(t=>t.id===e)?.name??"Aucun"}get produitsFiltres(){return e=this.produits,t=this.recherche,s=this.nomRayon,t.trim()?e.filter(e=>it(e.name,t)||it(s(e.aisle_id),t)):e;var e,t,s}get produitsVisibles(){return this.produitsFiltres.slice(0,this.nbAffiches)}async ouvrirEdition(e){if(this.produitEditeId=e.id,this.produitEnEdition=e,this.brouillon=It(e),this.erreurEdition=null,this.enAttenteEnvoi=!1,this.connexion)try{const t=await this.connexion.appeler("home_stock/product/get",{product_id:e.id});this.produitEditeId===e.id&&(this.produitEnEdition=t.product,this.brouillon=It(t.product))}catch{}}fermerEdition(){this.produitEditeId=null,this.produitEnEdition=null,this.brouillon=null,this.erreurEdition=null,this.enAttenteEnvoi=!1}modifierBrouillon(e,t){this.brouillon&&(this.brouillon={...this.brouillon,[e]:t})}ecrire(e,t){if(!this.file)return Promise.resolve(!1);const s=this.file.ajouter(e,t);return this.avertirFile(),this.file.rejouer().then(()=>this.avertirFile()),s.sort.then(e=>"envoyee"===e)}avertirFile(){this.dispatchEvent(new CustomEvent("file-changee",{bubbles:!0,composed:!0}))}mangerProduit(e){this.dispatchEvent(new CustomEvent("manger-produit",{detail:{product_id:e.id},bubbles:!0,composed:!0}))}async enregistrer(){const e=this.produitEnEdition,t=this.brouillon;if(!e||!t||this.enCours)return;const s=function(e,t){const s={},i=e.name.trim();i&&i!==t.name&&(s.name=i),Dt(e.aisle_id)!==t.aisle_id&&(s.aisle_id=Dt(e.aisle_id)),Dt(e.default_location_id)!==t.default_location_id&&(s.default_location_id=Dt(e.default_location_id));const r=Ft("min_quantity",e,t,s);if(r)return{ok:!1,erreur:r};const n=Ft("default_shelf_life_days",e,t,s);if(n)return{ok:!1,erreur:n};const a=Ft("manual_portion",e,t,s);return a?{ok:!1,erreur:a}:{ok:!0,champs:s}}(t,e);if(!s.ok)return void(this.erreurEdition=s.erreur);if(0===Object.keys(s.champs).length)return void this.fermerEdition();this.enCours=!0,this.erreurEdition=null,this.enAttenteEnvoi=!1;const i=await this.ecrire("home_stock/product/update",{product_id:e.id,fields:s.champs});this.enCours=!1,i?(await this.charger(),this.fermerEdition()):this.enAttenteEnvoi=!0}rendreEdition(e){const t=this.brouillon;return t?U`
       <div class="edition">
         <label class="champ">
           Nom
@@ -692,7 +628,7 @@ function(e){if("string"!=typeof e)throw TypeError("Input must be a string")}(e),
           <select class="champ-rayon" .value=${t.aisle_id}
             @change=${e=>this.modifierBrouillon("aisle_id",e.target.value)}>
             <option value="">Sans rayon</option>
-            ${this.rayons.map(e=>I`<option value=${String(e.id)}>${e.name}</option>`)}
+            ${this.rayons.map(e=>U`<option value=${String(e.id)}>${e.name}</option>`)}
           </select>
         </label>
         <label class="champ">
@@ -700,7 +636,7 @@ function(e){if("string"!=typeof e)throw TypeError("Input must be a string")}(e),
           <select class="champ-emplacement" .value=${t.default_location_id}
             @change=${e=>this.modifierBrouillon("default_location_id",e.target.value)}>
             <option value="">Aucun</option>
-            ${this.emplacements.map(e=>I`<option value=${String(e.id)}>${e.name}</option>`)}
+            ${this.emplacements.map(e=>U`<option value=${String(e.id)}>${e.name}</option>`)}
           </select>
         </label>
         <label class="champ">
@@ -713,7 +649,7 @@ function(e){if("string"!=typeof e)throw TypeError("Input must be a string")}(e),
           <input class="champ-conservation" inputmode="decimal" placeholder="ex. 5" .value=${t.default_shelf_life_days}
             @input=${e=>this.modifierBrouillon("default_shelf_life_days",e.target.value)} />
         </label>
-        ${"piece"!==e.base_unit?I`
+        ${"piece"!==e.base_unit?U`
           <label class="champ">
             Ma portion (${e.base_unit})
             <input class="champ-portion" inputmode="decimal" placeholder="ex. 45" .value=${t.manual_portion}
@@ -729,10 +665,10 @@ function(e){if("string"!=typeof e)throw TypeError("Input must be a string")}(e),
           Unité de base : ${"piece"===e.base_unit?"à la pièce":e.base_unit}
           — se change uniquement par une conversion, pas depuis cet écran.
         </p>
-        ${this.enAttenteEnvoi?I`
+        ${this.enAttenteEnvoi?U`
           <p class="etat-envoi">Enregistrement en file d'attente (hors ligne) ou refusé — voir le message ci-dessus.</p>
         `:B}
-        ${this.erreurEdition?I`<p class="erreur">${this.erreurEdition}</p>`:B}
+        ${this.erreurEdition?U`<p class="erreur">${this.erreurEdition}</p>`:B}
         <div class="actions-edition">
           <button class="enregistrer" ?disabled=${this.enCours} @click=${this.enregistrer}>
             ${this.enCours?"Enregistrement…":"Enregistrer"}
@@ -740,13 +676,13 @@ function(e){if("string"!=typeof e)throw TypeError("Input must be a string")}(e),
           <button class="annuler" ?disabled=${this.enCours} @click=${()=>this.fermerEdition()}>Annuler</button>
         </div>
       </div>
-    `:B}rendreLigne(e){const t=this.quantitesParProduit[e.id]??0,s="piece"!==e.base_unit?` ${e.base_unit}`:"";return I`
+    `:B}rendreLigne(e){const t=this.quantitesParProduit[e.id]??0,s="piece"!==e.base_unit?` ${e.base_unit}`:"";return U`
       <article class="ligne">
         <div class="infos">
           <p class="nom">${e.name}</p>
           <p class="meta">
             ${this.nomRayon(e.aisle_id)} · en stock : ${t}${s}
-            ${null!==e.min_quantity?I` · seuil : ${e.min_quantity}${s}`:B}
+            ${null!==e.min_quantity?U` · seuil : ${e.min_quantity}${s}`:B}
             · emplacement : ${this.nomEmplacement(e.default_location_id)}
           </p>
         </div>
@@ -754,7 +690,7 @@ function(e){if("string"!=typeof e)throw TypeError("Input must be a string")}(e),
         <button class="modifier" @click=${()=>this.ouvrirEdition(e)}>Modifier</button>
         ${this.produitEditeId===e.id?this.rendreEdition(this.produitEnEdition??e):B}
       </article>
-    `}rendreLigneTableau(e){const t="piece"!==e.base_unit?` ${e.base_unit}`:"";return I`
+    `}rendreLigneTableau(e){const t="piece"!==e.base_unit?` ${e.base_unit}`:"";return U`
       <tr class="ligne ${this.produitEditeId===e.id?"ligne-editee":""}">
         <td class="nom">${e.name}</td>
         <td class="cellule-unite">${"piece"===e.base_unit?"à la pièce":e.base_unit}</td>
@@ -766,24 +702,24 @@ function(e){if("string"!=typeof e)throw TypeError("Input must be a string")}(e),
           <button class="modifier" @click=${()=>this.ouvrirEdition(e)}>Modifier</button>
         </td>
       </tr>
-    `}rendreEntete(){return I`
+    `}rendreEntete(){return U`
       <input class="recherche" type="search" placeholder="Rechercher un produit ou un rayon…"
         .value=${this.recherche}
-        @input=${e=>{this.recherche=e.target.value,this.nbAffiches=et.FENETRE}} />
+        @input=${e=>{this.recherche=e.target.value,this.nbAffiches=Tt.FENETRE}} />
 
-      ${this.enAttente>0?I`
+      ${this.enAttente>0?U`
         <p class="en-attente">${this.enAttente} envoi${this.enAttente>1?"s":""} en attente de réseau</p>
       `:B}
 
-      ${this.erreurChargement?I`
+      ${this.erreurChargement?U`
         <p class="erreur">${this.erreurChargement}</p>
         <button class="reessayer" @click=${()=>{this.charger()}}>Réessayer</button>
       `:B}
 
-      ${this.erreurChargement||0!==this.produitsFiltres.length?B:I`
+      ${this.erreurChargement||0!==this.produitsFiltres.length?B:U`
         <p class="vide">Aucun produit.</p>
       `}
-    `}rendreDense(){const e=this.produitEnEdition;return I`
+    `}rendreDense(){const e=this.produitEnEdition;return U`
       ${this.rendreEntete()}
       <div class="dense">
         <table class="tableau">
@@ -795,22 +731,22 @@ function(e){if("string"!=typeof e)throw TypeError("Input must be a string")}(e),
           </thead>
           <tbody>${this.produitsVisibles.map(e=>this.rendreLigneTableau(e))}</tbody>
         </table>
-        ${null!==e?I`
+        ${null!==e?U`
           <aside class="volet-edition">${this.rendreEdition(e)}</aside>
         `:B}
       </div>
       ${this.rendreVoirPlus()}
-    `}render(){return this.large?this.rendreDense():I`
+    `}render(){return this.large?this.rendreDense():U`
       ${this.rendreEntete()}
       <div class="liste">
         ${this.produitsVisibles.map(e=>this.rendreLigne(e))}
       </div>
       ${this.rendreVoirPlus()}
-    `}rendreVoirPlus(){const e=this.produitsFiltres.length-this.nbAffiches;return e<=0?B:I`
-      <hs-button full @click=${()=>{this.nbAffiches+=et.FENETRE}}>
-        Voir ${Math.min(et.FENETRE,e)} produits de plus (${e} restants)
+    `}rendreVoirPlus(){const e=this.produitsFiltres.length-this.nbAffiches;return e<=0?B:U`
+      <hs-button full @click=${()=>{this.nbAffiches+=Tt.FENETRE}}>
+        Voir ${Math.min(Tt.FENETRE,e)} produits de plus (${e} restants)
       </hs-button>
-    `}};nt.FENETRE=50,nt.styles=[Ce,a`
+    `}};Ut.FENETRE=50,Ut.styles=[xe,a`
     :host { display: block; padding: 12px; box-sizing: border-box; color: var(--hs-text); }
     .recherche {
       display: block; width: 100%; min-height: var(--hs-touch); box-sizing: border-box; font-size: 1rem;
@@ -886,27 +822,18 @@ function(e){if("string"!=typeof e)throw TypeError("Input must be a string")}(e),
       max-height: calc(100vh - 24px); overflow-y: auto;
     }
     .volet-edition .edition { margin-top: 0; }
-  `],e([de({attribute:!1})],nt.prototype,"connexion",void 0),e([de({type:Boolean})],nt.prototype,"large",void 0),e([de({attribute:!1})],nt.prototype,"file",void 0),e([de({attribute:!1})],nt.prototype,"enAttente",void 0),e([pe()],nt.prototype,"produits",void 0),e([pe()],nt.prototype,"rayons",void 0),e([pe()],nt.prototype,"emplacements",void 0),e([pe()],nt.prototype,"quantitesParProduit",void 0),e([pe()],nt.prototype,"erreurChargement",void 0),e([pe()],nt.prototype,"recherche",void 0),e([pe()],nt.prototype,"nbAffiches",void 0),e([pe()],nt.prototype,"produitEditeId",void 0),e([pe()],nt.prototype,"produitEnEdition",void 0),e([pe()],nt.prototype,"brouillon",void 0),e([pe()],nt.prototype,"erreurEdition",void 0),e([pe()],nt.prototype,"enCours",void 0),e([pe()],nt.prototype,"enAttenteEnvoi",void 0),nt=et=e([ce("home-stock-catalogue")],nt);const at=new Map;function ot(e){return"undefined"!=typeof customElements&&Boolean(customElements.get(e))}function lt(e,t){if(ot(e))return()=>{};const s=at.get(e);return s?s.push(t):(at.set(e,[t]),customElements.whenDefined(e).then(()=>{for(const t of at.get(e)??[])t();at.delete(e)})),()=>{const s=at.get(e);if(!s)return;const i=s.indexOf(t);i>=0&&s.splice(i,1),0===s.length&&at.delete(e)}}const ct="ha-card";let ut=class extends oe{connectedCallback(){super.connectedCallback(),this.desabonner=lt(ct,()=>this.requestUpdate())}disconnectedCallback(){super.disconnectedCallback(),this.desabonner?.(),this.desabonner=void 0}render(){return ot(ct)?I`<ha-card><slot></slot></ha-card>`:I`<div class="repli"><slot></slot></div>`}};ut.styles=[Ce,a`
-    :host { display: block; }
-    .repli {
-      background: var(--hs-surface);
-      color: var(--hs-text);
-      border-radius: var(--hs-radius-m);
-      border: 1px solid var(--hs-divider);
-      overflow: hidden;
-    }
-  `],ut=e([ce("hs-card")],ut);const ht={cart:"M17,18C15.89,18 15,18.89 15,20A2,2 0 0,0 17,22A2,2 0 0,0 19,20C19,18.89 18.1,18 17,18M1,2V4H3L6.6,11.59L5.24,14.04C5.09,14.32 5,14.65 5,15A2,2 0 0,0 7,17H19V15H7.42A0.25,0.25 0 0,1 7.17,14.75C7.17,14.7 7.18,14.66 7.2,14.63L8.1,13H15.55C16.3,13 16.96,12.58 17.3,11.97L20.88,5.5C20.95,5.34 21,5.17 21,5A1,1 0 0,0 20,4H5.21L4.27,2M7,18C5.89,18 5,18.89 5,20A2,2 0 0,0 7,22A2,2 0 0,0 9,20C9,18.89 8.1,18 7,18Z",package:"M2,10.96C1.5,10.68 1.35,10.07 1.63,9.59L3.13,7C3.24,6.8 3.41,6.66 3.6,6.58L11.43,2.18C11.59,2.06 11.79,2 12,2C12.21,2 12.41,2.06 12.57,2.18L20.47,6.62C20.66,6.72 20.82,6.88 20.91,7.08L22.36,9.6C22.64,10.08 22.47,10.69 22,10.96L21,11.54V16.5C21,16.88 20.79,17.21 20.47,17.38L12.57,21.82C12.41,21.94 12.21,22 12,22C11.79,22 11.59,21.94 11.43,21.82L3.53,17.38C3.21,17.21 3,16.88 3,16.5V10.96C2.7,11.13 2.32,11.14 2,10.96M12,4.15V4.15L12,10.85V10.85L17.96,7.5L12,4.15M5,15.91L11,19.29V12.58L5,9.21V15.91M19,15.91V12.5L13,15.86V19.29L19,15.91M13.85,13.36L19.5,10.5L18.5,8.75L13.85,13.36Z",cutlery:"M11,9H9V2H7V9H5V2H3V9C3,11.12 4.66,12.84 6.75,12.97V22H9.25V12.97C11.34,12.84 13,11.12 13,9V2H11V9M16,6V14H18.5V22H21V2C18.24,2 16,4.24 16,6Z",home:"M12,3L2,12H5V20H19V12H22L12,3M12,7.7L17,12.2V18H15V14H9V18H7V12.2L12,7.7Z",back:"M20,11V13H8L13.5,18.5L12.08,19.92L4.16,12L12.08,4.08L13.5,5.5L8,11H20Z",scan:"M4,6H6V18H4V6M7,6H8V18H7V6M9,6H12V18H9V6M13,6H14V18H13V6M16,6H18V18H16V6M19,6H20V18H19V6M2,4V8H0V4A2,2 0 0,1 2,2H6V4H2M22,2A2,2 0 0,1 24,4V8H22V4H18V2H22M2,16V20H6V22H2A2,2 0 0,1 0,20V16H2M22,20V16H24V20A2,2 0 0,1 22,22H18V20H22Z",plus:"M19,13H13V19H11V13H5V11H11V5H13V11H19V13Z",check:"M21,7L9,19L3.5,13.5L4.91,12.09L9,16.17L19.59,5.59L21,7Z",close:"M19,6.41L17.59,5L12,10.59L6.41,5L5,6.41L10.59,12L5,17.59L6.41,19L12,13.41L17.59,19L19,17.59L13.41,12L19,6.41Z",search:"M9.5,3A6.5,6.5 0 0,1 16,9.5C16,11.11 15.41,12.59 14.44,13.73L14.71,14H15.5L20.5,19L19,20.5L14,15.5V14.71L13.73,14.44C12.59,15.41 11.11,16 9.5,16A6.5,6.5 0 0,1 3,9.5A6.5,6.5 0 0,1 9.5,3M9.5,5C7,5 5,7 5,9.5C5,12 7,14 9.5,14C12,14 14,12 14,9.5C14,7 12,5 9.5,5Z",settings:"M12,8A4,4 0 0,1 16,12A4,4 0 0,1 12,16A4,4 0 0,1 8,12A4,4 0 0,1 12,8M12,10A2,2 0 0,0 10,12A2,2 0 0,0 12,14A2,2 0 0,0 14,12A2,2 0 0,0 12,10M10,22C9.75,22 9.54,21.82 9.5,21.58L9.13,18.93C8.5,18.68 7.96,18.34 7.44,17.94L4.95,18.95C4.73,19.03 4.46,18.95 4.34,18.73L2.34,15.27C2.21,15.05 2.27,14.78 2.46,14.63L4.57,12.97L4.5,12L4.57,11L2.46,9.37C2.27,9.22 2.21,8.95 2.34,8.73L4.34,5.27C4.46,5.05 4.73,4.96 4.95,5.05L7.44,6.05C7.96,5.66 8.5,5.32 9.13,5.07L9.5,2.42C9.54,2.18 9.75,2 10,2H14C14.25,2 14.46,2.18 14.5,2.42L14.87,5.07C15.5,5.32 16.04,5.66 16.56,6.05L19.05,5.05C19.27,4.96 19.54,5.05 19.66,5.27L21.66,8.73C21.79,8.95 21.73,9.22 21.54,9.37L19.43,11L19.5,12L19.43,13L21.54,14.63C21.73,14.78 21.79,15.05 21.66,15.27L19.66,18.73C19.54,18.95 19.27,19.04 19.05,18.95L16.56,17.95C16.04,18.34 15.5,18.68 14.87,18.93L14.5,21.58C14.46,21.82 14.25,22 14,22H10M11.25,4L10.88,6.61C9.68,6.86 8.62,7.5 7.85,8.39L5.44,7.35L4.69,8.65L6.8,10.2C6.4,11.37 6.4,12.64 6.8,13.8L4.68,15.36L5.43,16.66L7.86,15.62C8.63,16.5 9.68,17.14 10.87,17.38L11.24,20H12.76L13.13,17.39C14.32,17.14 15.37,16.5 16.14,15.62L18.57,16.66L19.32,15.36L17.2,13.81C17.6,12.64 17.6,11.37 17.2,10.2L19.31,8.65L18.56,7.35L16.15,8.39C15.38,7.5 14.32,6.86 13.12,6.62L12.75,4H11.25Z",battery:"M12,2A2,2 0 0,1 14,4V6H15A2,2 0 0,1 17,8V20A2,2 0 0,1 15,22H9A2,2 0 0,1 7,20V8A2,2 0 0,1 9,6H10V4A2,2 0 0,1 12,2M9,8V20H15V8H9M11,10H13V15H11V10M11,16H13V18H11V16Z",menu:"M3,6H21V8H3V6M3,11H21V13H3V11M3,16H21V18H3V16Z",alert:"M11,15H13V17H11V15M11,7H13V13H11V7M12,2C6.47,2 2,6.5 2,12A10,10 0 0,0 12,22A10,10 0 0,0 22,12A10,10 0 0,0 12,2M12,20A8,8 0 0,1 4,12A8,8 0 0,1 12,4A8,8 0 0,1 20,12A8,8 0 0,1 12,20Z",clock:"M12,20A8,8 0 0,0 20,12A8,8 0 0,0 12,4A8,8 0 0,0 4,12A8,8 0 0,0 12,20M12,2A10,10 0 0,1 22,12A10,10 0 0,1 12,22C6.47,22 2,17.5 2,12A10,10 0 0,1 12,2M12.5,7V12.25L17,14.92L16.25,16.15L11,13V7H12.5Z",list:"M3,5H9V11H3V5M5,7V9H7V7H5M11,7H21V9H11V7M11,15H21V17H11V15M5,20L1.5,16.5L2.91,15.09L5,17.17L9.59,12.59L11,14L5,20Z",more:"M16,12A2,2 0 0,1 18,10A2,2 0 0,1 20,12A2,2 0 0,1 18,14A2,2 0 0,1 16,12M10,12A2,2 0 0,1 12,10A2,2 0 0,1 14,12A2,2 0 0,1 12,14A2,2 0 0,1 10,12M4,12A2,2 0 0,1 6,10A2,2 0 0,1 8,12A2,2 0 0,1 6,14A2,2 0 0,1 4,12Z",chevron:"M8.59,16.58L13.17,12L8.59,7.41L10,6L16,12L10,18L8.59,16.58Z",calendar:"M7 11H9V13H7V11M21 5V19C21 20.11 20.11 21 19 21H5C3.89 21 3 20.1 3 19V5C3 3.9 3.9 3 5 3H6V1H8V3H16V1H18V3H19C20.11 3 21 3.9 21 5M5 7H19V5H5V7M19 19V9H5V19H19M15 13V11H17V13H15M11 13V11H13V13H11M7 15H9V17H7V15M15 17V15H17V17H15M11 17V15H13V17H11Z",recipe:"M19 1L14 6V17L19 12.5V1M21 5V18.5C19.9 18.15 18.7 18 17.5 18C15.8 18 13.35 18.65 12 19.5V6C10.55 4.9 8.45 4.5 6.5 4.5C4.55 4.5 2.45 4.9 1 6V20.65C1 20.9 1.25 21.15 1.5 21.15C1.6 21.15 1.65 21.1 1.75 21.1C3.1 20.45 5.05 20 6.5 20C8.45 20 10.55 20.4 12 21.5C13.35 20.65 15.8 20 17.5 20C19.15 20 20.85 20.3 22.25 21.05C22.35 21.1 22.4 21.1 22.5 21.1C22.75 21.1 23 20.85 23 20.6V6C22.4 5.55 21.75 5.25 21 5M10 18.41C8.75 18.09 7.5 18 6.5 18C5.44 18 4.18 18.19 3 18.5V7.13C3.91 6.73 5.14 6.5 6.5 6.5C7.86 6.5 9.09 6.73 10 7.13V18.41Z",eat:"M20,10C18.58,7.57 15.5,6.69 13,8V3H11V8C8.5,6.69 5.42,7.57 4,10C2,13 7,22 9,22C11,22 11,21 12,21C13,21 13,22 15,22C17,22 22,13 20,10M18.25,13.38C17.63,15.85 16.41,18.12 14.7,20C14.5,20 14.27,19.9 14.1,19.75C12.87,18.76 11.13,18.76 9.9,19.75C9.73,19.9 9.5,20 9.3,20C7.59,18.13 6.36,15.85 5.75,13.39C5.5,12.66 5.45,11.87 5.66,11.12C6.24,10.09 7.32,9.43 8.5,9.4C9.06,9.41 9.61,9.54 10.11,9.79L11,10.24H13L13.89,9.79C14.39,9.54 14.94,9.41 15.5,9.4C16.68,9.43 17.76,10.08 18.34,11.11C18.55,11.86 18.5,12.65 18.25,13.38M11,5C5.38,8.07 4.11,3.78 4.11,3.78C4.11,3.78 6.77,0.19 11,5Z",tools:"M20 8H17V6C17 4.9 16.1 4 15 4H9C7.9 4 7 4.9 7 6V8H4C2.9 8 2 8.9 2 10V20H22V10C22 8.9 21.1 8 20 8M9 6H15V8H9V6M20 18H4V15H6V16H8V15H16V16H18V15H20V18M18 13V12H16V13H8V12H6V13H4V10H20V13H18Z",history:"M13.5,8H12V13L16.28,15.54L17,14.33L13.5,12.25V8M13,3A9,9 0 0,0 4,12H1L4.96,16.03L9,12H6A7,7 0 0,1 13,5A7,7 0 0,1 20,12A7,7 0 0,1 13,19C11.07,19 9.32,18.21 8.06,16.94L6.64,18.36C8.27,20 10.5,21 13,21A9,9 0 0,0 22,12A9,9 0 0,0 13,3",receipt:"M19.5 3.5L18 2L16.5 3.5L15 2L13.5 3.5L12 2L10.5 3.5L9 2L7.5 3.5L6 2L4.5 3.5L3 2V22L4.5 20.5L6 22L7.5 20.5L9 22L10.5 20.5L12 22L13.5 20.5L15 22L16.5 20.5L18 22L19.5 20.5L21 22V2L19.5 3.5M19 19H5V5H19V19M6 15H18V17H6M6 11H18V13H6M6 7H18V9H6V7Z",catalog:"M20 21H4V10H6V19H18V10H20V21M3 3H21V9H3V3M9.5 11H14.5C14.78 11 15 11.22 15 11.5V13H9V11.5C9 11.22 9.22 11 9.5 11M5 5V7H19V5H5Z"},dt="ha-svg-icon";let pt=class extends oe{constructor(){super(...arguments),this.name="home",this.label=null,this.annulerAbonnementHaSvgIcon=null}connectedCallback(){super.connectedCallback(),this.annulerAbonnementHaSvgIcon=lt(dt,()=>this.requestUpdate())}disconnectedCallback(){super.disconnectedCallback(),this.annulerAbonnementHaSvgIcon?.(),this.annulerAbonnementHaSvgIcon=null}willUpdate(){this.label?(this.setAttribute("role","img"),this.setAttribute("aria-label",this.label),this.removeAttribute("aria-hidden")):(this.removeAttribute("role"),this.removeAttribute("aria-label"),this.setAttribute("aria-hidden","true"))}render(){const e=ht[this.name];return ot(dt)?I`<ha-svg-icon .path=${e}></ha-svg-icon>`:I`
+  `],e([de({attribute:!1})],Ut.prototype,"connexion",void 0),e([de({type:Boolean})],Ut.prototype,"large",void 0),e([de({attribute:!1})],Ut.prototype,"file",void 0),e([de({attribute:!1})],Ut.prototype,"enAttente",void 0),e([pe()],Ut.prototype,"produits",void 0),e([pe()],Ut.prototype,"rayons",void 0),e([pe()],Ut.prototype,"emplacements",void 0),e([pe()],Ut.prototype,"quantitesParProduit",void 0),e([pe()],Ut.prototype,"erreurChargement",void 0),e([pe()],Ut.prototype,"recherche",void 0),e([pe()],Ut.prototype,"nbAffiches",void 0),e([pe()],Ut.prototype,"produitEditeId",void 0),e([pe()],Ut.prototype,"produitEnEdition",void 0),e([pe()],Ut.prototype,"brouillon",void 0),e([pe()],Ut.prototype,"erreurEdition",void 0),e([pe()],Ut.prototype,"enCours",void 0),e([pe()],Ut.prototype,"enAttenteEnvoi",void 0),Ut=Tt=e([ce("home-stock-catalogue")],Ut);const Nt={cart:"M17,18C15.89,18 15,18.89 15,20A2,2 0 0,0 17,22A2,2 0 0,0 19,20C19,18.89 18.1,18 17,18M1,2V4H3L6.6,11.59L5.24,14.04C5.09,14.32 5,14.65 5,15A2,2 0 0,0 7,17H19V15H7.42A0.25,0.25 0 0,1 7.17,14.75C7.17,14.7 7.18,14.66 7.2,14.63L8.1,13H15.55C16.3,13 16.96,12.58 17.3,11.97L20.88,5.5C20.95,5.34 21,5.17 21,5A1,1 0 0,0 20,4H5.21L4.27,2M7,18C5.89,18 5,18.89 5,20A2,2 0 0,0 7,22A2,2 0 0,0 9,20C9,18.89 8.1,18 7,18Z",package:"M2,10.96C1.5,10.68 1.35,10.07 1.63,9.59L3.13,7C3.24,6.8 3.41,6.66 3.6,6.58L11.43,2.18C11.59,2.06 11.79,2 12,2C12.21,2 12.41,2.06 12.57,2.18L20.47,6.62C20.66,6.72 20.82,6.88 20.91,7.08L22.36,9.6C22.64,10.08 22.47,10.69 22,10.96L21,11.54V16.5C21,16.88 20.79,17.21 20.47,17.38L12.57,21.82C12.41,21.94 12.21,22 12,22C11.79,22 11.59,21.94 11.43,21.82L3.53,17.38C3.21,17.21 3,16.88 3,16.5V10.96C2.7,11.13 2.32,11.14 2,10.96M12,4.15V4.15L12,10.85V10.85L17.96,7.5L12,4.15M5,15.91L11,19.29V12.58L5,9.21V15.91M19,15.91V12.5L13,15.86V19.29L19,15.91M13.85,13.36L19.5,10.5L18.5,8.75L13.85,13.36Z",cutlery:"M11,9H9V2H7V9H5V2H3V9C3,11.12 4.66,12.84 6.75,12.97V22H9.25V12.97C11.34,12.84 13,11.12 13,9V2H11V9M16,6V14H18.5V22H21V2C18.24,2 16,4.24 16,6Z",home:"M12,3L2,12H5V20H19V12H22L12,3M12,7.7L17,12.2V18H15V14H9V18H7V12.2L12,7.7Z",back:"M20,11V13H8L13.5,18.5L12.08,19.92L4.16,12L12.08,4.08L13.5,5.5L8,11H20Z",scan:"M4,6H6V18H4V6M7,6H8V18H7V6M9,6H12V18H9V6M13,6H14V18H13V6M16,6H18V18H16V6M19,6H20V18H19V6M2,4V8H0V4A2,2 0 0,1 2,2H6V4H2M22,2A2,2 0 0,1 24,4V8H22V4H18V2H22M2,16V20H6V22H2A2,2 0 0,1 0,20V16H2M22,20V16H24V20A2,2 0 0,1 22,22H18V20H22Z",plus:"M19,13H13V19H11V13H5V11H11V5H13V11H19V13Z",check:"M21,7L9,19L3.5,13.5L4.91,12.09L9,16.17L19.59,5.59L21,7Z",close:"M19,6.41L17.59,5L12,10.59L6.41,5L5,6.41L10.59,12L5,17.59L6.41,19L12,13.41L17.59,19L19,17.59L13.41,12L19,6.41Z",search:"M9.5,3A6.5,6.5 0 0,1 16,9.5C16,11.11 15.41,12.59 14.44,13.73L14.71,14H15.5L20.5,19L19,20.5L14,15.5V14.71L13.73,14.44C12.59,15.41 11.11,16 9.5,16A6.5,6.5 0 0,1 3,9.5A6.5,6.5 0 0,1 9.5,3M9.5,5C7,5 5,7 5,9.5C5,12 7,14 9.5,14C12,14 14,12 14,9.5C14,7 12,5 9.5,5Z",settings:"M12,8A4,4 0 0,1 16,12A4,4 0 0,1 12,16A4,4 0 0,1 8,12A4,4 0 0,1 12,8M12,10A2,2 0 0,0 10,12A2,2 0 0,0 12,14A2,2 0 0,0 14,12A2,2 0 0,0 12,10M10,22C9.75,22 9.54,21.82 9.5,21.58L9.13,18.93C8.5,18.68 7.96,18.34 7.44,17.94L4.95,18.95C4.73,19.03 4.46,18.95 4.34,18.73L2.34,15.27C2.21,15.05 2.27,14.78 2.46,14.63L4.57,12.97L4.5,12L4.57,11L2.46,9.37C2.27,9.22 2.21,8.95 2.34,8.73L4.34,5.27C4.46,5.05 4.73,4.96 4.95,5.05L7.44,6.05C7.96,5.66 8.5,5.32 9.13,5.07L9.5,2.42C9.54,2.18 9.75,2 10,2H14C14.25,2 14.46,2.18 14.5,2.42L14.87,5.07C15.5,5.32 16.04,5.66 16.56,6.05L19.05,5.05C19.27,4.96 19.54,5.05 19.66,5.27L21.66,8.73C21.79,8.95 21.73,9.22 21.54,9.37L19.43,11L19.5,12L19.43,13L21.54,14.63C21.73,14.78 21.79,15.05 21.66,15.27L19.66,18.73C19.54,18.95 19.27,19.04 19.05,18.95L16.56,17.95C16.04,18.34 15.5,18.68 14.87,18.93L14.5,21.58C14.46,21.82 14.25,22 14,22H10M11.25,4L10.88,6.61C9.68,6.86 8.62,7.5 7.85,8.39L5.44,7.35L4.69,8.65L6.8,10.2C6.4,11.37 6.4,12.64 6.8,13.8L4.68,15.36L5.43,16.66L7.86,15.62C8.63,16.5 9.68,17.14 10.87,17.38L11.24,20H12.76L13.13,17.39C14.32,17.14 15.37,16.5 16.14,15.62L18.57,16.66L19.32,15.36L17.2,13.81C17.6,12.64 17.6,11.37 17.2,10.2L19.31,8.65L18.56,7.35L16.15,8.39C15.38,7.5 14.32,6.86 13.12,6.62L12.75,4H11.25Z",battery:"M12,2A2,2 0 0,1 14,4V6H15A2,2 0 0,1 17,8V20A2,2 0 0,1 15,22H9A2,2 0 0,1 7,20V8A2,2 0 0,1 9,6H10V4A2,2 0 0,1 12,2M9,8V20H15V8H9M11,10H13V15H11V10M11,16H13V18H11V16Z",menu:"M3,6H21V8H3V6M3,11H21V13H3V11M3,16H21V18H3V16Z",alert:"M11,15H13V17H11V15M11,7H13V13H11V7M12,2C6.47,2 2,6.5 2,12A10,10 0 0,0 12,22A10,10 0 0,0 22,12A10,10 0 0,0 12,2M12,20A8,8 0 0,1 4,12A8,8 0 0,1 12,4A8,8 0 0,1 20,12A8,8 0 0,1 12,20Z",clock:"M12,20A8,8 0 0,0 20,12A8,8 0 0,0 12,4A8,8 0 0,0 4,12A8,8 0 0,0 12,20M12,2A10,10 0 0,1 22,12A10,10 0 0,1 12,22C6.47,22 2,17.5 2,12A10,10 0 0,1 12,2M12.5,7V12.25L17,14.92L16.25,16.15L11,13V7H12.5Z",list:"M3,5H9V11H3V5M5,7V9H7V7H5M11,7H21V9H11V7M11,15H21V17H11V15M5,20L1.5,16.5L2.91,15.09L5,17.17L9.59,12.59L11,14L5,20Z",more:"M16,12A2,2 0 0,1 18,10A2,2 0 0,1 20,12A2,2 0 0,1 18,14A2,2 0 0,1 16,12M10,12A2,2 0 0,1 12,10A2,2 0 0,1 14,12A2,2 0 0,1 12,14A2,2 0 0,1 10,12M4,12A2,2 0 0,1 6,10A2,2 0 0,1 8,12A2,2 0 0,1 6,14A2,2 0 0,1 4,12Z",chevron:"M8.59,16.58L13.17,12L8.59,7.41L10,6L16,12L10,18L8.59,16.58Z",calendar:"M7 11H9V13H7V11M21 5V19C21 20.11 20.11 21 19 21H5C3.89 21 3 20.1 3 19V5C3 3.9 3.9 3 5 3H6V1H8V3H16V1H18V3H19C20.11 3 21 3.9 21 5M5 7H19V5H5V7M19 19V9H5V19H19M15 13V11H17V13H15M11 13V11H13V13H11M7 15H9V17H7V15M15 17V15H17V17H15M11 17V15H13V17H11Z",recipe:"M19 1L14 6V17L19 12.5V1M21 5V18.5C19.9 18.15 18.7 18 17.5 18C15.8 18 13.35 18.65 12 19.5V6C10.55 4.9 8.45 4.5 6.5 4.5C4.55 4.5 2.45 4.9 1 6V20.65C1 20.9 1.25 21.15 1.5 21.15C1.6 21.15 1.65 21.1 1.75 21.1C3.1 20.45 5.05 20 6.5 20C8.45 20 10.55 20.4 12 21.5C13.35 20.65 15.8 20 17.5 20C19.15 20 20.85 20.3 22.25 21.05C22.35 21.1 22.4 21.1 22.5 21.1C22.75 21.1 23 20.85 23 20.6V6C22.4 5.55 21.75 5.25 21 5M10 18.41C8.75 18.09 7.5 18 6.5 18C5.44 18 4.18 18.19 3 18.5V7.13C3.91 6.73 5.14 6.5 6.5 6.5C7.86 6.5 9.09 6.73 10 7.13V18.41Z",eat:"M20,10C18.58,7.57 15.5,6.69 13,8V3H11V8C8.5,6.69 5.42,7.57 4,10C2,13 7,22 9,22C11,22 11,21 12,21C13,21 13,22 15,22C17,22 22,13 20,10M18.25,13.38C17.63,15.85 16.41,18.12 14.7,20C14.5,20 14.27,19.9 14.1,19.75C12.87,18.76 11.13,18.76 9.9,19.75C9.73,19.9 9.5,20 9.3,20C7.59,18.13 6.36,15.85 5.75,13.39C5.5,12.66 5.45,11.87 5.66,11.12C6.24,10.09 7.32,9.43 8.5,9.4C9.06,9.41 9.61,9.54 10.11,9.79L11,10.24H13L13.89,9.79C14.39,9.54 14.94,9.41 15.5,9.4C16.68,9.43 17.76,10.08 18.34,11.11C18.55,11.86 18.5,12.65 18.25,13.38M11,5C5.38,8.07 4.11,3.78 4.11,3.78C4.11,3.78 6.77,0.19 11,5Z",tools:"M20 8H17V6C17 4.9 16.1 4 15 4H9C7.9 4 7 4.9 7 6V8H4C2.9 8 2 8.9 2 10V20H22V10C22 8.9 21.1 8 20 8M9 6H15V8H9V6M20 18H4V15H6V16H8V15H16V16H18V15H20V18M18 13V12H16V13H8V12H6V13H4V10H20V13H18Z",history:"M13.5,8H12V13L16.28,15.54L17,14.33L13.5,12.25V8M13,3A9,9 0 0,0 4,12H1L4.96,16.03L9,12H6A7,7 0 0,1 13,5A7,7 0 0,1 20,12A7,7 0 0,1 13,19C11.07,19 9.32,18.21 8.06,16.94L6.64,18.36C8.27,20 10.5,21 13,21A9,9 0 0,0 22,12A9,9 0 0,0 13,3",receipt:"M19.5 3.5L18 2L16.5 3.5L15 2L13.5 3.5L12 2L10.5 3.5L9 2L7.5 3.5L6 2L4.5 3.5L3 2V22L4.5 20.5L6 22L7.5 20.5L9 22L10.5 20.5L12 22L13.5 20.5L15 22L16.5 20.5L18 22L19.5 20.5L21 22V2L19.5 3.5M19 19H5V5H19V19M6 15H18V17H6M6 11H18V13H6M6 7H18V9H6V7Z",catalog:"M20 21H4V10H6V19H18V10H20V21M3 3H21V9H3V3M9.5 11H14.5C14.78 11 15 11.22 15 11.5V13H9V11.5C9 11.22 9.22 11 9.5 11M5 5V7H19V5H5Z"},Bt="ha-svg-icon";let Qt=class extends oe{constructor(){super(...arguments),this.name="home",this.label=null,this.annulerAbonnementHaSvgIcon=null}connectedCallback(){super.connectedCallback(),this.annulerAbonnementHaSvgIcon=Qe(Bt,()=>this.requestUpdate())}disconnectedCallback(){super.disconnectedCallback(),this.annulerAbonnementHaSvgIcon?.(),this.annulerAbonnementHaSvgIcon=null}willUpdate(){this.label?(this.setAttribute("role","img"),this.setAttribute("aria-label",this.label),this.removeAttribute("aria-hidden")):(this.removeAttribute("role"),this.removeAttribute("aria-label"),this.setAttribute("aria-hidden","true"))}render(){const e=Nt[this.name];return Be(Bt)?U`<ha-svg-icon .path=${e}></ha-svg-icon>`:U`
       <svg viewBox="0 0 24 24" aria-hidden="true">
         <path d=${e}></path>
-      </svg>`}};pt.styles=[Ce,a`
+      </svg>`}};Qt.styles=[xe,a`
     :host { display: inline-flex; width: 24px; height: 24px; }
     svg, ha-svg-icon { width: 100%; height: 100%; fill: currentColor; }
-  `],e([de({type:String})],pt.prototype,"name",void 0),e([de({type:String})],pt.prototype,"label",void 0),pt=e([ce("hs-icon")],pt);const mt='button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), a[href], [tabindex]:not([tabindex="-1"])';let gt=class extends oe{constructor(){super(...arguments),this.label="",this.onKeydown=e=>{if("Escape"===e.key)return e.preventDefault(),void this.close();if("Tab"!==e.key)return;const t=this.focusables();if(0===t.length)return void e.preventDefault();const s=function(){let e=document.activeElement;for(;e?.shadowRoot?.activeElement;)e=e.shadowRoot.activeElement;return e}(),i=null!==s&&t.includes(s),r=t[0],n=t[t.length-1];!e.shiftKey||i&&s!==r?e.shiftKey||i&&s!==n||(e.preventDefault(),r.focus()):(e.preventDefault(),n.focus())}}connectedCallback(){super.connectedCallback(),document.addEventListener("keydown",this.onKeydown)}disconnectedCallback(){super.disconnectedCallback(),document.removeEventListener("keydown",this.onKeydown)}firstUpdated(){this.focusables()[0]?.focus()}focusables(){const e=[];for(const t of this.slotElement?.assignedElements({flatten:!0})??[])t.matches(mt)&&e.push(t),e.push(...Array.from(t.querySelectorAll(mt)));return e}close(){this.dispatchEvent(new CustomEvent("sheet-close"))}render(){return I`
+  `],e([de({type:String})],Qt.prototype,"name",void 0),e([de({type:String})],Qt.prototype,"label",void 0),Qt=e([ce("hs-icon")],Qt);const Zt='button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), a[href], [tabindex]:not([tabindex="-1"])';let Jt=class extends oe{constructor(){super(...arguments),this.label="",this.onKeydown=e=>{if("Escape"===e.key)return e.preventDefault(),void this.close();if("Tab"!==e.key)return;const t=this.focusables();if(0===t.length)return void e.preventDefault();const s=function(){let e=document.activeElement;for(;e?.shadowRoot?.activeElement;)e=e.shadowRoot.activeElement;return e}(),i=null!==s&&t.includes(s),r=t[0],n=t[t.length-1];!e.shiftKey||i&&s!==r?e.shiftKey||i&&s!==n||(e.preventDefault(),r.focus()):(e.preventDefault(),n.focus())}}connectedCallback(){super.connectedCallback(),document.addEventListener("keydown",this.onKeydown)}disconnectedCallback(){super.disconnectedCallback(),document.removeEventListener("keydown",this.onKeydown)}firstUpdated(){this.focusables()[0]?.focus()}focusables(){const e=[];for(const t of this.slotElement?.assignedElements({flatten:!0})??[])t.matches(Zt)&&e.push(t),e.push(...Array.from(t.querySelectorAll(Zt)));return e}close(){this.dispatchEvent(new CustomEvent("sheet-close"))}render(){return U`
       <div class="scrim" @click=${()=>this.close()}></div>
       <div class="panel" role="dialog" aria-modal="true" aria-label=${this.label}>
         <div class="handle" aria-hidden="true"></div>
         <slot></slot>
-      </div>`}};gt.styles=[Ce,a`
+      </div>`}};Jt.styles=[xe,a`
     .scrim {
       position: fixed; top: 0; right: 0; bottom: 0; left: 0; z-index: 10;
       background: var(--ha-bottom-sheet-scrim-color,
@@ -941,24 +868,24 @@ function(e){if("string"!=typeof e)throw TypeError("Input must be a string")}(e),
     @media (prefers-reduced-motion: reduce) {
       .panel { animation: none; }
     }
-  `],e([de({type:String})],gt.prototype,"label",void 0),e([
+  `],e([de({type:String})],Jt.prototype,"label",void 0),e([
 /**
  * @license
  * Copyright 2017 Google LLC
  * SPDX-License-Identifier: BSD-3-Clause
  */
-function(e){return(t,s,i)=>((e,t,s)=>(s.configurable=!0,s.enumerable=!0,Reflect.decorate&&"object"!=typeof t&&Object.defineProperty(e,t,s),s))(t,s,{get(){return(t=>t.renderRoot?.querySelector(e)??null)(this)}})}("slot")],gt.prototype,"slotElement",void 0),gt=e([ce("hs-sheet")],gt);const bt=864e5;function vt(e){const[t,s,i]=e.split("-").map(Number);return Date.UTC(t,s-1,i)/bt}function ft(e,t){return vt(t)-vt(e)}function xt(e,t){return e.best_before!==t.best_before?null===e.best_before?1:null===t.best_before||e.best_before<t.best_before?-1:1:e.id-t.id}function $t(e,t,s){return null!==e.best_before&&ft(t,e.best_before)<=s}function yt(e){return{items:e,folded:e.map(e=>Ye(e.product_name))}}function _t(e,t){const s=Ye(t.trim());return""===s?e.items:e.items.filter((t,i)=>e.folded[i].includes(s))}const kt=new Map;function wt(e,t){let s=kt.get(t);s||(s=new Intl.RelativeTimeFormat(t,{numeric:"auto",style:"short"}),kt.set(t,s));const i=Math.abs(e);return i<14?s.format(e,"day"):i<60?s.format(Math.round(e/7),"week"):i<730?s.format(Math.round(e/30.4375),"month"):s.format(Math.round(e/365.25),"year")}function Ct(e,t,s,i){if(null===e.best_before)return{texte:"date ?",ton:"inconnu"};const r=ft(t,e.best_before),n=Boolean(e.best_before_estimated),a=`${n?"~":""}${wt(r,s)}`;return r<0?{texte:`${n?"~":""}périmé ${wt(r,s)}`,ton:"danger"}:n?{texte:a,ton:"estime"}:r<=i?{texte:a,ton:"warning"}:{texte:a,ton:"neutre"}}const At={g:"gram",ml:"milliliter"},Et=new Map;function qt(e,t,s){const i=`${s}|${t}`;let r=Et.get(i);return r||(r="piece"===t?new Intl.NumberFormat(s,{maximumFractionDigits:2}):new Intl.NumberFormat(s,{style:"unit",unit:At[t],unitDisplay:"short",maximumFractionDigits:2}),Et.set(i,r)),r.format(e)}const Lt=[{days:7,label:"+1 sem"},{days:31,label:"+1 mois"}],St=new Map;function Pt(e,t,s){const i=`${t}|${s}`;let r=St.get(i);r||(r=new Intl.DateTimeFormat(t,s?{day:"numeric",month:"short",timeZone:"UTC"}:{dateStyle:"medium",timeZone:"UTC"}),St.set(i,r));const[n,a,o]=e.split("-").map(Number);return r.format(new Date(Date.UTC(n,a-1,o)))}let Mt=class extends oe{constructor(){super(...arguments),this.emplacements=[],this.sending=!1,this.queued=!1,this.discardArmed=!1,this.moveOpen=!1,this.error=null}close(e){this.dispatchEvent(new CustomEvent("fermee",{detail:{changed:e},bubbles:!0,composed:!0}))}notifyQueue(){this.dispatchEvent(new CustomEvent("file-changee",{bubbles:!0,composed:!0}))}send(e,t){if(!this.file||this.sending||this.queued)return;this.sending=!0,this.error=null;const s=this.file.ajouter(e,t);this.notifyQueue(),this.file.rejouer().then(()=>this.notifyQueue()),Promise.all([s.sort,s.refusal]).then(([e,t])=>{this.sending=!1,"envoyee"===e?this.close(!0):"refusee"===e?this.error=t:(this.queued=!0,this.error="Pas de réseau : le geste est en file et partira au retour de la connexion.")})}setDate(e,t){this.send("home_stock/batch/set_best_before",{batch_id:e.id,best_before:t})}pickDate(e,t){const s=t.target,i=s.value;s.value="",i&&this.setDate(e,i)}eat(e){this.dispatchEvent(new CustomEvent("manger-produit",{detail:{product_id:e.product_id,batch_id:e.id},bubbles:!0,composed:!0})),this.close(!1)}async armDiscard(e){this.discardArmed=e,await this.updateComplete,this.renderRoot.querySelector(e?".confirm-discard":".discard")?.focus()}discard(e){this.send("home_stock/stock/consume",{product_id:e.product_id,batch_id:e.id,quantity:e.remaining,reason:"waste"})}move(e,t){this.send("home_stock/batch/transfer",{batch_id:e.id,location_id:t.id})}renderDates(e,t,s){const i=Boolean(e.best_before_estimated),r=e.best_before;return I`
+function(e){return(t,s,i)=>((e,t,s)=>(s.configurable=!0,s.enumerable=!0,Reflect.decorate&&"object"!=typeof t&&Object.defineProperty(e,t,s),s))(t,s,{get(){return(t=>t.renderRoot?.querySelector(e)??null)(this)}})}("slot")],Jt.prototype,"slotElement",void 0),Jt=e([ce("hs-sheet")],Jt);const Wt=[{days:7,label:"+1 sem"},{days:31,label:"+1 mois"}],Gt=new Map;function Kt(e,t,s){const i=`${t}|${s}`;let r=Gt.get(i);r||(r=new Intl.DateTimeFormat(t,s?{day:"numeric",month:"short",timeZone:"UTC"}:{dateStyle:"medium",timeZone:"UTC"}),Gt.set(i,r));const[n,a,o]=e.split("-").map(Number);return r.format(new Date(Date.UTC(n,a-1,o)))}let Yt=class extends oe{constructor(){super(...arguments),this.emplacements=[],this.sending=!1,this.queued=!1,this.discardArmed=!1,this.moveOpen=!1,this.error=null}close(e){this.dispatchEvent(new CustomEvent("fermee",{detail:{changed:e},bubbles:!0,composed:!0}))}notifyQueue(){this.dispatchEvent(new CustomEvent("file-changee",{bubbles:!0,composed:!0}))}send(e,t){if(!this.file||this.sending||this.queued)return;this.sending=!0,this.error=null;const s=this.file.ajouter(e,t);this.notifyQueue(),this.file.rejouer().then(()=>this.notifyQueue()),Promise.all([s.sort,s.refusal]).then(([e,t])=>{this.sending=!1,"envoyee"===e?this.close(!0):"refusee"===e?this.error=t:(this.queued=!0,this.error="Pas de réseau : le geste est en file et partira au retour de la connexion.")})}setDate(e,t){this.send("home_stock/batch/set_best_before",{batch_id:e.id,best_before:t})}pickDate(e,t){const s=t.target,i=s.value;s.value="",i&&this.setDate(e,i)}eat(e){this.dispatchEvent(new CustomEvent("manger-produit",{detail:{product_id:e.product_id,batch_id:e.id},bubbles:!0,composed:!0})),this.close(!1)}async armDiscard(e){this.discardArmed=e,await this.updateComplete,this.renderRoot.querySelector(e?".confirm-discard":".discard")?.focus()}discard(e){this.send("home_stock/stock/consume",{product_id:e.product_id,batch_id:e.id,quantity:e.remaining,reason:"waste"})}move(e,t){this.send("home_stock/batch/transfer",{batch_id:e.id,location_id:t.id})}renderDates(e,t,s){const i=Boolean(e.best_before_estimated),r=e.best_before;return U`
       <div class="chips" role="group" aria-label=${"Date limite"}>
-        ${null!==r?I`
+        ${null!==r?U`
           <button class="chip date-confirm ${i?"":"on"}" ?disabled=${s}
             aria-pressed=${i?"false":"true"} @click=${()=>this.setDate(e,r)}>
-            ${i?"Confirmer ":""}${Ct(e,t,this.locale,0).texte}
+            ${i?"Confirmer ":""}${pt(e,t,this.locale,0).texte}
           </button>`:B}
-        ${Lt.map(({days:i,label:r})=>{const n=function(e,t){const s=new Date((vt(e)+t)*bt);return`${String(s.getUTCFullYear()).padStart(4,"0")}-${String(s.getUTCMonth()+1).padStart(2,"0")}-${String(s.getUTCDate()).padStart(2,"0")}`}(t,i);return I`
+        ${Wt.map(({days:i,label:r})=>{const n=function(e,t){const s=new Date((nt(e)+t)*rt);return`${String(s.getUTCFullYear()).padStart(4,"0")}-${String(s.getUTCMonth()+1).padStart(2,"0")}-${String(s.getUTCDate()).padStart(2,"0")}`}(t,i);return U`
             <button class="chip date-plus-${i}" ?disabled=${s}
               @click=${()=>this.setDate(e,n)}>
               <span>${r}</span>
-              <span class="sub">${Pt(n,this.locale,!0)}</span>
+              <span class="sub">${Kt(n,this.locale,!0)}</span>
             </button>`})}
         <label class="chip date-choose">
           <span>${"Choisir…"}</span>
@@ -966,33 +893,33 @@ function(e){return(t,s,i)=>((e,t,s)=>(s.configurable=!0,s.enumerable=!0,Reflect.
             @click=${e=>e.target.showPicker?.()}
             @change=${t=>this.pickDate(e,t)} />
         </label>
-      </div>`}renderActions(e,t){const s=this.emplacements.filter(t=>t.id!==e.location_id),i=qt(e.remaining,e.base_unit,this.locale);return I`
+      </div>`}renderActions(e,t){const s=this.emplacements.filter(t=>t.id!==e.location_id),i=bt(e.remaining,e.base_unit,this.locale);return U`
       <div class="chips">
         <button class="chip eat" ?disabled=${t} @click=${()=>this.eat(e)}>${"J’en mange"}</button>
-        ${this.discardArmed?I`
+        ${this.discardArmed?U`
           <button class="chip danger confirm-discard" ?disabled=${t}
             @click=${()=>this.discard(e)}>${"Tout jeter"} (${i})</button>
           <button class="chip cancel-discard" ?disabled=${t}
             @click=${()=>this.armDiscard(!1)}>${"Annuler"}</button>
-        `:I`
+        `:U`
           <button class="chip discard" ?disabled=${t}
             @click=${()=>this.armDiscard(!0)}>${"Jeter"}</button>`}
-        ${s.length>0?I`
+        ${s.length>0?U`
           <button class="chip move" ?disabled=${t} aria-expanded=${this.moveOpen?"true":"false"}
             @click=${()=>{this.moveOpen=!this.moveOpen}}>${"Déplacer"}</button>`:B}
       </div>
-      ${this.moveOpen?I`
+      ${this.moveOpen?U`
         <div class="chips move-choice" role="group" aria-label=${"Déplacer vers"}>
-          ${s.map(s=>I`
+          ${s.map(s=>U`
             <button class="chip" ?disabled=${t} @click=${()=>this.move(e,s)}>${s.name}</button>`)}
-        </div>`:B}`}render(){const e=this.lot,t=this.today;if(!e||!t)return B;const s=this.sending||this.queued,i=null===e.best_before?"Sans date":`${e.best_before_estimated?"Date estimée :":"Date limite :"} ${Pt(e.best_before,this.locale,!1)}`,r=qt(e.remaining,e.base_unit,this.locale);return I`
+        </div>`:B}`}render(){const e=this.lot,t=this.today;if(!e||!t)return B;const s=this.sending||this.queued,i=null===e.best_before?"Sans date":`${e.best_before_estimated?"Date estimée :":"Date limite :"} ${Kt(e.best_before,this.locale,!1)}`,r=bt(e.remaining,e.base_unit,this.locale);return U`
       <hs-sheet .label=${e.product_name} @sheet-close=${()=>this.close(!1)}>
         <h2 class="title">${e.product_name}</h2>
         <p class="detail">${i} · ${e.location_name} · ${r}</p>
         ${this.renderDates(e,t,s)}
         ${this.renderActions(e,s)}
-        ${this.error?I`<p class="error" role="alert">${this.error}</p>`:B}
-      </hs-sheet>`}};Mt.styles=[Ce,a`
+        ${this.error?U`<p class="error" role="alert">${this.error}</p>`:B}
+      </hs-sheet>`}};Yt.styles=[xe,a`
     :host { display: contents; }
     .title {
       margin: 0; font-size: 1.125rem; font-weight: 500; color: var(--hs-text);
@@ -1037,53 +964,53 @@ function(e){return(t,s,i)=>((e,t,s)=>(s.configurable=!0,s.enumerable=!0,Reflect.
       margin: var(--hs-space-2) 0 0; color: var(--hs-text);
       border-inline-start: 3px solid var(--hs-danger); padding-inline-start: var(--hs-space-2);
     }
-  `],e([de({attribute:!1})],Mt.prototype,"lot",void 0),e([de({attribute:!1})],Mt.prototype,"emplacements",void 0),e([de({attribute:!1})],Mt.prototype,"file",void 0),e([de({attribute:!1})],Mt.prototype,"today",void 0),e([de({attribute:!1})],Mt.prototype,"locale",void 0),e([pe()],Mt.prototype,"sending",void 0),e([pe()],Mt.prototype,"queued",void 0),e([pe()],Mt.prototype,"discardArmed",void 0),e([pe()],Mt.prototype,"moveOpen",void 0),e([pe()],Mt.prototype,"error",void 0),Mt=e([ce("home-stock-feuille-lot")],Mt);let zt=class extends oe{constructor(){super(...arguments),this.batches=yt([]),this.locations=[],this.toStore=yt([]),this.settings=null,this.query="",this.error=null,this.loaded=!1,this.openLine=null,this.sending=new Set,this.openBatch=null,this.pushes=0,this.generation=0}connectedCallback(){super.connectedCallback(),this.load(),this.subscribe()}disconnectedCallback(){super.disconnectedCallback(),this.unsubscribe?.(),this.unsubscribe=void 0}subscribe(){this.connexion&&(this.pushes=0,this.connexion.abonner(()=>{this.pushes+=1,this.pushes>1&&this.load()}).then(e=>{this.isConnected?this.unsubscribe=e:e()}))}async load(){if(!this.connexion)return;const e=++this.generation;try{const[t,s,i,r]=await Promise.all([this.connexion.appeler("home_stock/batches/list"),this.connexion.appeler("home_stock/locations/list"),this.connexion.appeler("home_stock/session/unstored"),this.connexion.appeler("home_stock/stock/view_settings")]);if(!r?.today||"number"!=typeof r.expiration_alert_days)throw new Error("view_settings answered no date");if(e!==this.generation)return;this.batches=yt(t?.batches??[]),this.locations=s?.locations??[],this.toStore=yt(i?.lines??[]),this.settings=r,this.error=null,null===this.openBatch||this.findBatch(this.openBatch)||this.closeSheet(!1)}catch{if(e!==this.generation)return;this.error="Impossible de lire le stock. Vérifiez la connexion."}this.loaded=!0}groups(e){const t=this.memo;if(t&&t.batches===this.batches&&t.locations===this.locations&&t.toStore===this.toStore&&t.settings===e&&t.query===this.query)return t.groups;const s=function(e,t,s,i,r=[]){const n=e.filter(e=>$t(e,s,i)).sort(xt),a=new Map,o=[...t].sort((e,t)=>e.position-t.position);for(const e of o)a.set(e.id,{locationId:e.id,emplacement:e.name,lots:[]});for(const t of e){if($t(t,s,i))continue;let e=a.get(t.location_id);e||(e={locationId:t.location_id,emplacement:t.location_name,lots:[]},a.set(t.location_id,e)),e.lots.push(t)}const l=[...a.values()].filter(e=>e.lots.length>0);for(const e of l)e.lots.sort(xt);return{aRanger:r,vite:n,parEmplacement:l}}(_t(this.batches,this.query),this.locations,e.today,e.expiration_alert_days,_t(this.toStore,this.query));return this.memo={batches:this.batches,locations:this.locations,toStore:this.toStore,settings:e,query:this.query,groups:s},s}notifyQueue(){this.dispatchEvent(new CustomEvent("file-changee",{bubbles:!0,composed:!0}))}findBatch(e){return this.batches.items.find(t=>t.id===e)}async closeSheet(e){const t=this.openBatch;if(this.openBatch=null,null===t)return;const s=this.batchRows().findIndex(e=>e.dataset.batch===String(t));await this.updateComplete,this.focusRow(t,s),e&&(await this.load(),await this.updateComplete,null===this.openBatch&&this.focusRow(t,s))}batchRows(){return Array.from(this.renderRoot.querySelectorAll("[data-batch]"))}focusRow(e,t){const s=this.batchRows(),i=s.find(t=>t.dataset.batch===String(e))??(s.length>0?s[Math.min(Math.max(t,0),s.length-1)]:null)??this.renderRoot.querySelector("input.search");i?.focus()}toggle(e){this.openLine=this.openLine===e.id?null:e.id}store(e,t){if(!this.file||this.sending.has(e.id))return;const s={line_id:e.id,location_id:t.id,estimate_best_before:!0,remember_location:!0,idempotency_key:`stock-store-line:${e.id}`};this.sending=new Set(this.sending).add(e.id);const i=this.file.ajouter("home_stock/session/store_line",s);this.notifyQueue(),this.file.rejouer().then(()=>this.notifyQueue()),i.sort.then(t=>{const s=new Set(this.sending);s.delete(e.id),this.sending=s,"envoyee"===t?(this.openLine=null,this.load()):"refusee"===t&&(this.error="Cet article n’a pas pu être rangé.")})}renderBatch(e,t){const s=this.settings,i=Ct(e,s.today,this.locale,s.expiration_alert_days),r=qt(e.remaining,e.base_unit,this.locale);return I`
+  `],e([de({attribute:!1})],Yt.prototype,"lot",void 0),e([de({attribute:!1})],Yt.prototype,"emplacements",void 0),e([de({attribute:!1})],Yt.prototype,"file",void 0),e([de({attribute:!1})],Yt.prototype,"today",void 0),e([de({attribute:!1})],Yt.prototype,"locale",void 0),e([pe()],Yt.prototype,"sending",void 0),e([pe()],Yt.prototype,"queued",void 0),e([pe()],Yt.prototype,"discardArmed",void 0),e([pe()],Yt.prototype,"moveOpen",void 0),e([pe()],Yt.prototype,"error",void 0),Yt=e([ce("home-stock-feuille-lot")],Yt);let Xt=class extends oe{constructor(){super(...arguments),this.batches=ct([]),this.locations=[],this.toStore=ct([]),this.settings=null,this.query="",this.error=null,this.loaded=!1,this.openLine=null,this.sending=new Set,this.openBatch=null,this.pushes=0,this.generation=0}connectedCallback(){super.connectedCallback(),this.load(),this.subscribe()}disconnectedCallback(){super.disconnectedCallback(),this.unsubscribe?.(),this.unsubscribe=void 0}subscribe(){this.connexion&&(this.pushes=0,this.connexion.abonner(()=>{this.pushes+=1,this.pushes>1&&this.load()}).then(e=>{this.isConnected?this.unsubscribe=e:e()}))}async load(){if(!this.connexion)return;const e=++this.generation;try{const[t,s,i,r]=await Promise.all([this.connexion.appeler("home_stock/batches/list"),this.connexion.appeler("home_stock/locations/list"),this.connexion.appeler("home_stock/session/unstored"),this.connexion.appeler("home_stock/stock/view_settings")]);if(!r?.today||"number"!=typeof r.expiration_alert_days)throw new Error("view_settings answered no date");if(e!==this.generation)return;this.batches=ct(t?.batches??[]),this.locations=s?.locations??[],this.toStore=ct(i?.lines??[]),this.settings=r,this.error=null,null===this.openBatch||this.findBatch(this.openBatch)||this.closeSheet(!1)}catch{if(e!==this.generation)return;this.error="Impossible de lire le stock. Vérifiez la connexion."}this.loaded=!0}groups(e){const t=this.memo;if(t&&t.batches===this.batches&&t.locations===this.locations&&t.toStore===this.toStore&&t.settings===e&&t.query===this.query)return t.groups;const s=function(e,t,s,i,r=[]){const n=e.filter(e=>lt(e,s,i)).sort(ot),a=new Map,o=[...t].sort((e,t)=>e.position-t.position);for(const e of o)a.set(e.id,{locationId:e.id,emplacement:e.name,lots:[]});for(const t of e){if(lt(t,s,i))continue;let e=a.get(t.location_id);e||(e={locationId:t.location_id,emplacement:t.location_name,lots:[]},a.set(t.location_id,e)),e.lots.push(t)}const l=[...a.values()].filter(e=>e.lots.length>0);for(const e of l)e.lots.sort(ot);return{aRanger:r,vite:n,parEmplacement:l}}(ht(this.batches,this.query),this.locations,e.today,e.expiration_alert_days,ht(this.toStore,this.query));return this.memo={batches:this.batches,locations:this.locations,toStore:this.toStore,settings:e,query:this.query,groups:s},s}notifyQueue(){this.dispatchEvent(new CustomEvent("file-changee",{bubbles:!0,composed:!0}))}findBatch(e){return this.batches.items.find(t=>t.id===e)}async closeSheet(e){const t=this.openBatch;if(this.openBatch=null,null===t)return;const s=this.batchRows().findIndex(e=>e.dataset.batch===String(t));await this.updateComplete,this.focusRow(t,s),e&&(await this.load(),await this.updateComplete,null===this.openBatch&&this.focusRow(t,s))}batchRows(){return Array.from(this.renderRoot.querySelectorAll("[data-batch]"))}focusRow(e,t){const s=this.batchRows(),i=s.find(t=>t.dataset.batch===String(e))??(s.length>0?s[Math.min(Math.max(t,0),s.length-1)]:null)??this.renderRoot.querySelector("input.search");i?.focus()}toggle(e){this.openLine=this.openLine===e.id?null:e.id}store(e,t){if(!this.file||this.sending.has(e.id))return;const s={line_id:e.id,location_id:t.id,estimate_best_before:!0,remember_location:!0,idempotency_key:`stock-store-line:${e.id}`};this.sending=new Set(this.sending).add(e.id);const i=this.file.ajouter("home_stock/session/store_line",s);this.notifyQueue(),this.file.rejouer().then(()=>this.notifyQueue()),i.sort.then(t=>{const s=new Set(this.sending);s.delete(e.id),this.sending=s,"envoyee"===t?(this.openLine=null,this.load()):"refusee"===t&&(this.error="Cet article n’a pas pu être rangé.")})}renderBatch(e,t){const s=this.settings,i=pt(e,s.today,this.locale,s.expiration_alert_days),r=bt(e.remaining,e.base_unit,this.locale);return U`
       <button class="row" data-batch=${e.id} @click=${()=>{this.openBatch=e.id}}>
         <span class="text">
           <span class="name">${e.product_name}</span>
           <span class="detail">${t?`${e.location_name} · ${r}`:r}</span>
         </span>
-        <span class="pill ${i.ton}">${"danger"===i.ton?I`<hs-icon name="alert"></hs-icon>`:B}${i.texte}</span>
-      </button>`}renderToStore(e){return 0===e.length?B:I`
+        <span class="pill ${i.ton}">${"danger"===i.ton?U`<hs-icon name="alert"></hs-icon>`:B}${i.texte}</span>
+      </button>`}renderToStore(e){return 0===e.length?B:U`
       <hs-card class="card card-to-store">
         <h2 class="card-title">${"À ranger"}</h2>
-        ${e.map(e=>{const t=this.openLine===e.id,s=this.sending.has(e.id);return I`
+        ${e.map(e=>{const t=this.openLine===e.id,s=this.sending.has(e.id);return U`
             <button class="row" data-line=${e.id} aria-expanded=${t?"true":"false"}
               ?disabled=${s} @click=${()=>this.toggle(e)}>
               <span class="text">
                 <span class="name">${e.product_name}</span>
-                <span class="detail">${qt(e.quantity,e.base_unit,this.locale)}</span>
+                <span class="detail">${bt(e.quantity,e.base_unit,this.locale)}</span>
               </span>
               <span class="pill neutre">${s?"…":"Ranger"}</span>
             </button>
-            ${t?I`
+            ${t?U`
               <div class="location-choice" role="group" aria-label="Emplacement">
-                ${this.locations.map(t=>I`
+                ${this.locations.map(t=>U`
                   <button ?disabled=${s} @click=${()=>this.store(e,t)}>${t.name}</button>`)}
               </div>`:B}`})}
-      </hs-card>`}render(){const e=I`
+      </hs-card>`}render(){const e=U`
       <input class="search" type="search" placeholder="Chercher dans le stock"
         aria-label="Chercher dans le stock" .value=${this.query}
-        @input=${e=>{this.query=e.target.value}} />`,t=this.error?I`<p class="error" role="alert">${this.error}</p>`:B;if(!this.settings)return I`${e}${t}`;const s=this.groups(this.settings),i=0===s.aRanger.length&&0===s.vite.length&&0===s.parEmplacement.length;return I`
+        @input=${e=>{this.query=e.target.value}} />`,t=this.error?U`<p class="error" role="alert">${this.error}</p>`:B;if(!this.settings)return U`${e}${t}`;const s=this.groups(this.settings),i=0===s.aRanger.length&&0===s.vite.length&&0===s.parEmplacement.length;return U`
       ${e}${t}
       ${this.renderToStore(s.aRanger)}
-      ${s.vite.length>0?I`
+      ${s.vite.length>0?U`
         <hs-card class="card card-soon">
           <h2 class="card-title">${"À consommer vite"}</h2>
           ${s.vite.map(e=>this.renderBatch(e,!0))}
         </hs-card>`:B}
-      ${s.parEmplacement.map(e=>I`
+      ${s.parEmplacement.map(e=>U`
         <hs-card class="card" data-location=${e.locationId}>
           <h2 class="card-title">${e.emplacement}</h2>
           ${e.lots.map(e=>this.renderBatch(e,!1))}
         </hs-card>`)}
-      ${i&&this.loaded?I`
+      ${i&&this.loaded?U`
         <p class="empty">${this.query.trim()?"Rien ne correspond.":"Le stock est vide."}</p>`:B}
-      ${this.renderSheet(this.settings)}`}renderSheet(e){const t=null===this.openBatch?void 0:this.findBatch(this.openBatch);return t?I`
+      ${this.renderSheet(this.settings)}`}renderSheet(e){const t=null===this.openBatch?void 0:this.findBatch(this.openBatch);return t?U`
       <home-stock-feuille-lot .lot=${t} .emplacements=${this.locations} .file=${this.file}
         .today=${e.today} .locale=${this.locale}
         @fermee=${e=>{this.closeSheet(e.detail.changed)}}>
-      </home-stock-feuille-lot>`:B}};zt.styles=[Ce,a`
+      </home-stock-feuille-lot>`:B}};Xt.styles=[xe,a`
     :host {
       display: block; box-sizing: border-box;
       max-width: 600px; margin: 0 auto;
@@ -1158,28 +1085,28 @@ function(e){return(t,s,i)=>((e,t,s)=>(s.configurable=!0,s.enumerable=!0,Reflect.
       padding-inline-start: var(--hs-space-2); margin: 0 0 var(--hs-space-3);
     }
     .empty { text-align: center; color: var(--hs-text-2); margin-top: var(--hs-space-6); }
-  `],e([de({attribute:!1})],zt.prototype,"connexion",void 0),e([de({attribute:!1})],zt.prototype,"file",void 0),e([de({attribute:!1})],zt.prototype,"locale",void 0),e([pe()],zt.prototype,"batches",void 0),e([pe()],zt.prototype,"locations",void 0),e([pe()],zt.prototype,"toStore",void 0),e([pe()],zt.prototype,"settings",void 0),e([pe()],zt.prototype,"query",void 0),e([pe()],zt.prototype,"error",void 0),e([pe()],zt.prototype,"loaded",void 0),e([pe()],zt.prototype,"openLine",void 0),e([pe()],zt.prototype,"sending",void 0),e([pe()],zt.prototype,"openBatch",void 0),zt=e([ce("home-stock-stock")],zt);const jt=new Set(["Une resynchronisation Open Food Facts est déjà en cours."]),Vt={ok:"conforme",empty:"rien mesuré — ce contrôle n'a rien pu comparer",gap:"écart",unacknowledged:"à acquitter, un par un"};function Rt(e,t,s){const i=t+s;if(i<0||i>=e.length)return null;const r=[...e];return[r[t],r[i]]=[r[i],r[t]],r}let Ht=class extends oe{constructor(){super(...arguments),this.large=!1,this.enAttente=0,this.rayons=[],this.emplacements=[],this.erreurChargement=null,this.magasins=[],this.magasinOuvert=null,this.parcours=null,this.fusionArmee=null,this.erreurFusion=null,this.recurrentes=[],this.saisieRecurrente="",this.saisieJours="",this.agentTicket=null,this.tailleTickets=null,this.bascule=null,this.basculeEnCours=!1,this.erreurBascule=null,this.resyncEnCours=!1,this.messageResync=null,this.erreurResync=null}connectedCallback(){super.connectedCallback(),this.charger()}async charger(){if(this.connexion){this.erreurChargement=null;try{const[e,t,s,i]=await Promise.all([this.connexion.appeler("home_stock/aisles/list"),this.connexion.appeler("home_stock/locations/list"),this.connexion.appeler("home_stock/stores/list"),this.connexion.appeler("home_stock/recurring/list")]);this.rayons=e?.aisles??[],this.emplacements=t?.locations??[],this.magasins=s?.stores??[],this.recurrentes=i?.recurring??[]}catch{this.erreurChargement="Impossible de récupérer les rayons et les emplacements. Vérifiez la connexion."}}}avertirFile(){this.dispatchEvent(new CustomEvent("file-changee",{bubbles:!0,composed:!0}))}async deplacerRayon(e,t){const s=Rt(this.rayons,e,t);if(null===s)return;if(this.rayons=s,!this.file)return;const i=this.file.ajouter("home_stock/aisles/reorder",{aisle_ids:s.map(e=>e.id)});this.avertirFile(),await this.file.rejouer(),this.avertirFile(),"refusee"===await i.sort&&await this.charger()}async resynchroniser(){if(this.connexion&&!this.resyncEnCours){this.resyncEnCours=!0,this.messageResync=null,this.erreurResync=null;try{await this.connexion.appelerService("home_stock","resync_off",{all:!0}),this.messageResync="Resynchronisation lancée en tâche de fond — environ 40 minutes pour tout le catalogue. Les champs corrigés à la main ne sont jamais écrasés."}catch(e){this.erreurResync=function(e){const t=e&&"object"==typeof e&&"message"in e&&"string"==typeof e.message?e.message:null;return null!==t&&jt.has(t)?t:"La resynchronisation n'a pas pu être lancée."}(e)}finally{this.resyncEnCours=!1}}}async controlerBascule(){if(this.connexion&&!this.basculeEnCours){this.basculeEnCours=!0,this.erreurBascule=null;try{this.bascule=await this.connexion.appeler("home_stock/migration/check",{archive:!1})}catch{this.bascule=null,this.erreurBascule="Le contrôle n'a pas pu être lancé."}finally{this.basculeEnCours=!1}}}rendreBascule(){if(this.basculeEnCours)return I`<p class="explication">Contrôle en cours…</p>`;if(!this.bascule)return B;const e=this.bascule.blocking.length;return I`
+  `],e([de({attribute:!1})],Xt.prototype,"connexion",void 0),e([de({attribute:!1})],Xt.prototype,"file",void 0),e([de({attribute:!1})],Xt.prototype,"locale",void 0),e([pe()],Xt.prototype,"batches",void 0),e([pe()],Xt.prototype,"locations",void 0),e([pe()],Xt.prototype,"toStore",void 0),e([pe()],Xt.prototype,"settings",void 0),e([pe()],Xt.prototype,"query",void 0),e([pe()],Xt.prototype,"error",void 0),e([pe()],Xt.prototype,"loaded",void 0),e([pe()],Xt.prototype,"openLine",void 0),e([pe()],Xt.prototype,"sending",void 0),e([pe()],Xt.prototype,"openBatch",void 0),Xt=e([ce("home-stock-stock")],Xt);const es=new Set(["Une resynchronisation Open Food Facts est déjà en cours."]),ts={ok:"conforme",empty:"rien mesuré — ce contrôle n'a rien pu comparer",gap:"écart",unacknowledged:"à acquitter, un par un"};function ss(e,t,s){const i=t+s;if(i<0||i>=e.length)return null;const r=[...e];return[r[t],r[i]]=[r[i],r[t]],r}let is=class extends oe{constructor(){super(...arguments),this.large=!1,this.enAttente=0,this.rayons=[],this.emplacements=[],this.erreurChargement=null,this.magasins=[],this.magasinOuvert=null,this.parcours=null,this.fusionArmee=null,this.erreurFusion=null,this.recurrentes=[],this.saisieRecurrente="",this.saisieJours="",this.agentTicket=null,this.tailleTickets=null,this.bascule=null,this.basculeEnCours=!1,this.erreurBascule=null,this.resyncEnCours=!1,this.messageResync=null,this.erreurResync=null}connectedCallback(){super.connectedCallback(),this.charger()}async charger(){if(this.connexion){this.erreurChargement=null;try{const[e,t,s,i]=await Promise.all([this.connexion.appeler("home_stock/aisles/list"),this.connexion.appeler("home_stock/locations/list"),this.connexion.appeler("home_stock/stores/list"),this.connexion.appeler("home_stock/recurring/list")]);this.rayons=e?.aisles??[],this.emplacements=t?.locations??[],this.magasins=s?.stores??[],this.recurrentes=i?.recurring??[]}catch{this.erreurChargement="Impossible de récupérer les rayons et les emplacements. Vérifiez la connexion."}}}avertirFile(){this.dispatchEvent(new CustomEvent("file-changee",{bubbles:!0,composed:!0}))}async deplacerRayon(e,t){const s=ss(this.rayons,e,t);if(null===s)return;if(this.rayons=s,!this.file)return;const i=this.file.ajouter("home_stock/aisles/reorder",{aisle_ids:s.map(e=>e.id)});this.avertirFile(),await this.file.rejouer(),this.avertirFile(),"refusee"===await i.sort&&await this.charger()}async resynchroniser(){if(this.connexion&&!this.resyncEnCours){this.resyncEnCours=!0,this.messageResync=null,this.erreurResync=null;try{await this.connexion.appelerService("home_stock","resync_off",{all:!0}),this.messageResync="Resynchronisation lancée en tâche de fond — environ 40 minutes pour tout le catalogue. Les champs corrigés à la main ne sont jamais écrasés."}catch(e){this.erreurResync=function(e){const t=e&&"object"==typeof e&&"message"in e&&"string"==typeof e.message?e.message:null;return null!==t&&es.has(t)?t:"La resynchronisation n'a pas pu être lancée."}(e)}finally{this.resyncEnCours=!1}}}async controlerBascule(){if(this.connexion&&!this.basculeEnCours){this.basculeEnCours=!0,this.erreurBascule=null;try{this.bascule=await this.connexion.appeler("home_stock/migration/check",{archive:!1})}catch{this.bascule=null,this.erreurBascule="Le contrôle n'a pas pu être lancé."}finally{this.basculeEnCours=!1}}}rendreBascule(){if(this.basculeEnCours)return U`<p class="explication">Contrôle en cours…</p>`;if(!this.bascule)return B;const e=this.bascule.blocking.length;return U`
       <p class="verdict-bascule">
         ${0===e?"Aucun contrôle bloquant : la bascule peut continuer.":`${e} contrôles bloquants : ne pas continuer.`}
       </p>
       <ul class="liste-controles">
-        ${this.bascule.checks.map(e=>I`
+        ${this.bascule.checks.map(e=>U`
           <li class="controle ${e.blocking?"bloquant":""}"
               data-code=${e.code}>
             <span class="controle-code">${e.code}</span>
             <span class="controle-label">${e.label}</span>
             <span class="controle-chiffres">
-              ${"empty"===e.verdict?Vt.empty:`${e.grocy_count} chez Grocy, ${e.home_count} ici — ${Vt[e.verdict]} : ${e.gap}`}
+              ${"empty"===e.verdict?ts.empty:`${e.grocy_count} chez Grocy, ${e.home_count} ici — ${ts[e.verdict]} : ${e.gap}`}
             </span>
-            ${e.details.length>0?I`
+            ${e.details.length>0?U`
               <span class="controle-details">${e.details[0]}</span>
             `:B}
           </li>
         `)}
       </ul>
-    `}rendreRayons(){return 0===this.rayons.length?I`<p class="vide">Aucun rayon.</p>`:I`
+    `}rendreRayons(){return 0===this.rayons.length?U`<p class="vide">Aucun rayon.</p>`:U`
       <ul class="liste-rayons">
-        ${this.rayons.map((e,t)=>I`
+        ${this.rayons.map((e,t)=>U`
           <li class="rayon">
             <span class="rayon-nom">${e.name}</span>
             <span class="rayon-boutons">
@@ -1192,22 +1119,22 @@ function(e){return(t,s,i)=>((e,t,s)=>(s.configurable=!0,s.enumerable=!0,Reflect.
           </li>
         `)}
       </ul>
-    `}async ouvrirMagasin(e){if(this.fusionArmee=null,this.erreurFusion=null,this.magasinOuvert===e.id)return this.magasinOuvert=null,void(this.parcours=null);this.magasinOuvert=e.id,this.parcours=null,this.connexion&&(this.parcours=await this.connexion.appeler("home_stock/store/aisles",{store_id:e.id}))}async deplacerRayonMagasin(e,t){const s=this.parcours;if(!s||!this.connexion)return;const i=Rt(s.aisles,e,t);null!==i&&(this.parcours=await this.connexion.appeler("home_stock/store/reorder_aisles",{store_id:s.store_id,aisle_ids:i.map(e=>e.aisle_id)}))}async reprendreApprentissage(e){const t=this.parcours;t&&this.connexion&&(this.parcours=await this.connexion.appeler("home_stock/store/unpin_aisle",{store_id:t.store_id,aisle_id:e}))}async fusionner(e){const t=this.magasins.find(t=>t.id!==e);if(t&&this.connexion){this.erreurFusion=null;try{const s=await this.connexion.appeler("home_stock/store/merge",{keep_id:t.id,merge_id:e});this.magasins=s.stores}catch(e){this.erreurFusion=e?.message??"Fusion impossible."}this.fusionArmee=null}}async enregistrerRecurrente(){const e=this.saisieRecurrente.trim(),t=Number.parseInt(this.saisieJours,10);if(!e||!Number.isFinite(t)||!this.connexion)return;const s=await this.connexion.appeler("home_stock/recurring/save",{free_text:e,every_days:t});this.recurrentes=s.recurring,this.saisieRecurrente="",this.saisieJours=""}async supprimerRecurrente(e){if(!this.connexion)return;const t=await this.connexion.appeler("home_stock/recurring/delete",{recurring_id:e});this.recurrentes=t.recurring}rendreMagasins(){return 0===this.magasins.length?I`<p class="vide">Aucun magasin connu.</p>`:I`
+    `}async ouvrirMagasin(e){if(this.fusionArmee=null,this.erreurFusion=null,this.magasinOuvert===e.id)return this.magasinOuvert=null,void(this.parcours=null);this.magasinOuvert=e.id,this.parcours=null,this.connexion&&(this.parcours=await this.connexion.appeler("home_stock/store/aisles",{store_id:e.id}))}async deplacerRayonMagasin(e,t){const s=this.parcours;if(!s||!this.connexion)return;const i=ss(s.aisles,e,t);null!==i&&(this.parcours=await this.connexion.appeler("home_stock/store/reorder_aisles",{store_id:s.store_id,aisle_ids:i.map(e=>e.aisle_id)}))}async reprendreApprentissage(e){const t=this.parcours;t&&this.connexion&&(this.parcours=await this.connexion.appeler("home_stock/store/unpin_aisle",{store_id:t.store_id,aisle_id:e}))}async fusionner(e){const t=this.magasins.find(t=>t.id!==e);if(t&&this.connexion){this.erreurFusion=null;try{const s=await this.connexion.appeler("home_stock/store/merge",{keep_id:t.id,merge_id:e});this.magasins=s.stores}catch(e){this.erreurFusion=e?.message??"Fusion impossible."}this.fusionArmee=null}}async enregistrerRecurrente(){const e=this.saisieRecurrente.trim(),t=Number.parseInt(this.saisieJours,10);if(!e||!Number.isFinite(t)||!this.connexion)return;const s=await this.connexion.appeler("home_stock/recurring/save",{free_text:e,every_days:t});this.recurrentes=s.recurring,this.saisieRecurrente="",this.saisieJours=""}async supprimerRecurrente(e){if(!this.connexion)return;const t=await this.connexion.appeler("home_stock/recurring/delete",{recurring_id:e});this.recurrentes=t.recurring}rendreMagasins(){return 0===this.magasins.length?U`<p class="vide">Aucun magasin connu.</p>`:U`
       <ul class="liste-magasins">
-        ${this.magasins.map(e=>I`
+        ${this.magasins.map(e=>U`
           <li class="magasin">
             <button class="magasin-onglet"
               aria-pressed=${this.magasinOuvert===e.id?"true":"false"}
               @click=${()=>{this.ouvrirMagasin(e)}}>
               ${e.name}
             </button>
-            ${this.magasins.length>1?I`
-              ${this.fusionArmee===e.id?I`
+            ${this.magasins.length>1?U`
+              ${this.fusionArmee===e.id?U`
                 <button class="confirmer-fusion"
                   @click=${()=>{this.fusionner(e.id)}}>Confirmer</button>
                 <button class="annuler-fusion"
                   @click=${()=>{this.fusionArmee=null}}>Annuler</button>
-              `:I`
+              `:U`
                 <button class="fusionner"
                   @click=${()=>{this.fusionArmee=e.id}}>Fusionner</button>
               `}
@@ -1216,14 +1143,14 @@ function(e){return(t,s,i)=>((e,t,s)=>(s.configurable=!0,s.enumerable=!0,Reflect.
           </li>
         `)}
       </ul>
-      ${this.erreurFusion?I`<p class="erreur-fusion">${this.erreurFusion}</p>`:B}
-    `}rendreParcours(){const e=this.parcours;return e?I`
+      ${this.erreurFusion?U`<p class="erreur-fusion">${this.erreurFusion}</p>`:B}
+    `}rendreParcours(){const e=this.parcours;return e?U`
       <p class="fiabilite">${e.reliable?`Ordre appris de ce magasin (${e.observed_sessions} sessions).`:`${e.observed_sessions} session${e.observed_sessions>1?"s":""} sur ${e.required_sessions} : l’ordre par défaut est encore utilisé.`}</p>
       <ul class="liste-rayons-magasin">
-        ${e.aisles.map((t,s)=>I`
+        ${e.aisles.map((t,s)=>U`
           <li class="rayon-magasin ${"manual"===t.source?"epingle":""}">
             <span class="rayon-magasin-nom">${t.aisle_name}</span>
-            ${"manual"===t.source?I`
+            ${"manual"===t.source?U`
               <span class="marque-epingle">épinglé</span>
               <button class="reprendre-apprentissage"
                 @click=${()=>{this.reprendreApprentissage(t.aisle_id)}}>
@@ -1239,9 +1166,9 @@ function(e){return(t,s,i)=>((e,t,s)=>(s.configurable=!0,s.enumerable=!0,Reflect.
           </li>
         `)}
       </ul>
-    `:I`<p class="vide">Chargement du parcours…</p>`}rendreRecurrentes(){return I`
+    `:U`<p class="vide">Chargement du parcours…</p>`}rendreRecurrentes(){return U`
       <ul class="liste-recurrentes">
-        ${this.recurrentes.map(e=>I`
+        ${this.recurrentes.map(e=>U`
           <li class="recurrente">
             <span class="recurrente-nom">${e.product_name??e.free_text}</span>
             <span class="recurrente-jours">${`tous les ${e.every_days} j`}</span>
@@ -1261,16 +1188,16 @@ function(e){return(t,s,i)=>((e,t,s)=>(s.configurable=!0,s.enumerable=!0,Reflect.
         <button class="ajouter-recurrente"
           @click=${()=>{this.enregistrerRecurrente()}}>Ajouter</button>
       </div>
-    `}rendreEmplacements(){return 0===this.emplacements.length?I`<p class="vide">Aucun emplacement.</p>`:I`
+    `}rendreEmplacements(){return 0===this.emplacements.length?U`<p class="vide">Aucun emplacement.</p>`:U`
       <ul class="liste-emplacements">
-        ${this.emplacements.map(e=>I`
+        ${this.emplacements.map(e=>U`
           <li class="emplacement">
             <span class="emplacement-nom">${e.name}</span>
             <span class="emplacement-type">${e.kind}</span>
           </li>
         `)}
       </ul>
-    `}render(){const e=I`
+    `}render(){const e=U`
       <section class="section">
         <h3 class="titre">Ordre des rayons</h3>
         <p class="explication">
@@ -1318,8 +1245,8 @@ function(e){return(t,s,i)=>((e,t,s)=>(s.configurable=!0,s.enumerable=!0,Reflect.
         <button class="resynchroniser" ?disabled=${this.resyncEnCours} @click=${this.resynchroniser}>
           ${this.resyncEnCours?"Lancement…":"Resynchroniser Open Food Facts"}
         </button>
-        ${this.messageResync?I`<p class="message-resync">${this.messageResync}</p>`:B}
-        ${this.erreurResync?I`<p class="erreur">${this.erreurResync}</p>`:B}
+        ${this.messageResync?U`<p class="message-resync">${this.messageResync}</p>`:B}
+        ${this.erreurResync?U`<p class="erreur">${this.erreurResync}</p>`:B}
       </section>
 
       <section class="section">
@@ -1332,20 +1259,20 @@ function(e){return(t,s,i)=>((e,t,s)=>(s.configurable=!0,s.enumerable=!0,Reflect.
         <button class="controler" ?disabled=${this.basculeEnCours}
                 @click=${this.controlerBascule}>Contrôler</button>
         ${this.rendreBascule()}
-        ${this.erreurBascule?I`<p class="erreur">${this.erreurBascule}</p>`:B}
+        ${this.erreurBascule?U`<p class="erreur">${this.erreurBascule}</p>`:B}
       </section>
-    `;return I`
-      ${this.enAttente>0?I`
+    `;return U`
+      ${this.enAttente>0?U`
         <p class="en-attente">${this.enAttente} envoi${this.enAttente>1?"s":""} en attente de réseau</p>
       `:B}
 
-      ${this.erreurChargement?I`
+      ${this.erreurChargement?U`
         <p class="erreur">${this.erreurChargement}</p>
         <button class="reessayer" @click=${()=>{this.charger()}}>Réessayer</button>
       `:B}
 
-      ${this.large?I`<div class="trois-colonnes">${e}</div>`:e}
-    `}};function Tt(e,t){return"piece"===t?`${De(e)} pièce${e>=2?"s":""}`:"g"===t?e>=1e3?`${De(e/1e3)} kg`:`${De(e)} g`:e>=1e3?`${De(e/1e3)} l`:`${De(e)} ml`}Ht.styles=[Ce,a`
+      ${this.large?U`<div class="trois-colonnes">${e}</div>`:e}
+    `}};function rs(e,t){return"piece"===t?`${Ae(e)} pièce${e>=2?"s":""}`:"g"===t?e>=1e3?`${Ae(e/1e3)} kg`:`${Ae(e)} g`:e>=1e3?`${Ae(e/1e3)} l`:`${Ae(e)} ml`}is.styles=[xe,a`
     /* --- la vue dense (lot 6), au-delà de 1000 px --------------------------
        Trois colonnes d'au moins 320 px : en dessous, les explications de
        chaque section se cassent en lignes de trois mots. Le remplissage
@@ -1443,23 +1370,23 @@ function(e){return(t,s,i)=>((e,t,s)=>(s.configurable=!0,s.enumerable=!0,Reflect.
     .controle.bloquant { color: var(--hs-text); border-left: 3px solid var(--hs-danger); padding-left: 8px; }
     .controle.bloquant .controle-chiffres,
     .controle.bloquant .controle-details { color: var(--hs-text); }
-  `],e([de({attribute:!1})],Ht.prototype,"connexion",void 0),e([de({type:Boolean})],Ht.prototype,"large",void 0),e([de({attribute:!1})],Ht.prototype,"file",void 0),e([de({attribute:!1})],Ht.prototype,"enAttente",void 0),e([pe()],Ht.prototype,"rayons",void 0),e([pe()],Ht.prototype,"emplacements",void 0),e([pe()],Ht.prototype,"erreurChargement",void 0),e([pe()],Ht.prototype,"magasins",void 0),e([pe()],Ht.prototype,"magasinOuvert",void 0),e([pe()],Ht.prototype,"parcours",void 0),e([pe()],Ht.prototype,"fusionArmee",void 0),e([pe()],Ht.prototype,"erreurFusion",void 0),e([pe()],Ht.prototype,"recurrentes",void 0),e([pe()],Ht.prototype,"saisieRecurrente",void 0),e([pe()],Ht.prototype,"saisieJours",void 0),e([de({attribute:!1})],Ht.prototype,"agentTicket",void 0),e([de({attribute:!1})],Ht.prototype,"tailleTickets",void 0),e([pe()],Ht.prototype,"bascule",void 0),e([pe()],Ht.prototype,"basculeEnCours",void 0),e([pe()],Ht.prototype,"erreurBascule",void 0),e([pe()],Ht.prototype,"resyncEnCours",void 0),e([pe()],Ht.prototype,"messageResync",void 0),e([pe()],Ht.prototype,"erreurResync",void 0),Ht=e([ce("home-stock-reglages")],Ht);const Ot={yellow:"Bac jaune",glass:"Bac à verre",household:"Ordures ménagères",dropoff:"Déchèterie"};const Dt={consumption:"Mangé",waste:"Jeté",expired:"Périmé"};let Nt=class extends oe{constructor(){super(...arguments),this.productId=null,this.batchId=null,this.produit=null,this.lot=null,this.portion=null,this.portionSource=null,this.emballage=null,this.quantite=null,this.motif="consumption",this.partage=!1,this.partsTotal=2,this.partsMoi=1,this.erreur=null,this.enCours=!1,this.enAttenteEnvoi=!1,this.texteQuantite=""}connectedCallback(){super.connectedCallback(),this.charger()}async charger(){if(!this.connexion||null===this.productId)return;const e={product_id:this.productId};null!==this.batchId&&(e.batch_id=this.batchId);const t=await this.connexion.appeler("home_stock/product/get",e);this.produit=t.produit??t.product,this.lot=t.next_batch,this.portion=t.suggested_portion,this.portionSource=t.portion_source??null,this.emballage=t.packaging??null,this.quantite="piece"===this.produit?.base_unit&&this.lot?1:null,this.texteQuantite=null===this.quantite?"":String(this.quantite)}saisirQuantite(e){this.texteQuantite=e;const t=Oe(e);if(!t.ok)return this.erreur="Quantité : ce n’est pas un nombre.",void(this.quantite=null);this.erreur=null,this.quantite=t.valeur}choisirRaccourci(e){this.erreur=null,this.quantite=e,this.texteQuantite=String(e)}avertirFile(){this.dispatchEvent(new CustomEvent("file-changee",{bubbles:!0,composed:!0}))}async enregistrer(){if(this.enCours||!this.file||!this.lot||null===this.produit)return;if(null===this.quantite||!(this.quantite>0))return void(this.erreur="Quantité : donne un nombre supérieur à zéro.");const e=this.partage&&"consumption"===this.motif;if(e&&!(this.partsTotal>=1&&this.partsTotal<=24&&this.partsMoi>=0&&this.partsMoi<=this.partsTotal))return void(this.erreur=this.partsTotal>24?"On ne sert pas plus de 24 parts.":"On ne mange pas plus de parts qu’il n’en a été servi.");this.erreur=null,this.enCours=!0,this.enAttenteEnvoi=!1;const t={product_id:this.produit.id,quantity:this.quantite,reason:this.motif};this.quantite<=this.lot.remaining&&(t.batch_id=this.lot.id),e&&(t.parts_total=this.partsTotal,t.parts_mine=this.partsMoi);const s=this.file.ajouter("home_stock/stock/consume",t);this.avertirFile(),this.file.rejouer().then(()=>this.avertirFile());const i=await s.sort;this.enCours=!1,"envoyee"===i?this.dispatchEvent(new CustomEvent("consommation-enregistree",{bubbles:!0,composed:!0})):"en-attente"===i&&(this.enAttenteEnvoi=!0)}rendreMotifs(){return I`
+  `],e([de({attribute:!1})],is.prototype,"connexion",void 0),e([de({type:Boolean})],is.prototype,"large",void 0),e([de({attribute:!1})],is.prototype,"file",void 0),e([de({attribute:!1})],is.prototype,"enAttente",void 0),e([pe()],is.prototype,"rayons",void 0),e([pe()],is.prototype,"emplacements",void 0),e([pe()],is.prototype,"erreurChargement",void 0),e([pe()],is.prototype,"magasins",void 0),e([pe()],is.prototype,"magasinOuvert",void 0),e([pe()],is.prototype,"parcours",void 0),e([pe()],is.prototype,"fusionArmee",void 0),e([pe()],is.prototype,"erreurFusion",void 0),e([pe()],is.prototype,"recurrentes",void 0),e([pe()],is.prototype,"saisieRecurrente",void 0),e([pe()],is.prototype,"saisieJours",void 0),e([de({attribute:!1})],is.prototype,"agentTicket",void 0),e([de({attribute:!1})],is.prototype,"tailleTickets",void 0),e([pe()],is.prototype,"bascule",void 0),e([pe()],is.prototype,"basculeEnCours",void 0),e([pe()],is.prototype,"erreurBascule",void 0),e([pe()],is.prototype,"resyncEnCours",void 0),e([pe()],is.prototype,"messageResync",void 0),e([pe()],is.prototype,"erreurResync",void 0),is=e([ce("home-stock-reglages")],is);const ns={yellow:"Bac jaune",glass:"Bac à verre",household:"Ordures ménagères",dropoff:"Déchèterie"};const as={consumption:"Mangé",waste:"Jeté",expired:"Périmé"};let os=class extends oe{constructor(){super(...arguments),this.productId=null,this.batchId=null,this.produit=null,this.lot=null,this.portion=null,this.portionSource=null,this.emballage=null,this.quantite=null,this.motif="consumption",this.partage=!1,this.partsTotal=2,this.partsMoi=1,this.erreur=null,this.enCours=!1,this.enAttenteEnvoi=!1,this.texteQuantite=""}connectedCallback(){super.connectedCallback(),this.charger()}async charger(){if(!this.connexion||null===this.productId)return;const e={product_id:this.productId};null!==this.batchId&&(e.batch_id=this.batchId);const t=await this.connexion.appeler("home_stock/product/get",e);this.produit=t.produit??t.product,this.lot=t.next_batch,this.portion=t.suggested_portion,this.portionSource=t.portion_source??null,this.emballage=t.packaging??null,this.quantite="piece"===this.produit?.base_unit&&this.lot?1:null,this.texteQuantite=null===this.quantite?"":String(this.quantite)}saisirQuantite(e){this.texteQuantite=e;const t=Ce(e);if(!t.ok)return this.erreur="Quantité : ce n’est pas un nombre.",void(this.quantite=null);this.erreur=null,this.quantite=t.valeur}choisirRaccourci(e){this.erreur=null,this.quantite=e,this.texteQuantite=String(e)}avertirFile(){this.dispatchEvent(new CustomEvent("file-changee",{bubbles:!0,composed:!0}))}async enregistrer(){if(this.enCours||!this.file||!this.lot||null===this.produit)return;if(null===this.quantite||!(this.quantite>0))return void(this.erreur="Quantité : donne un nombre supérieur à zéro.");const e=this.partage&&"consumption"===this.motif;if(e&&!(this.partsTotal>=1&&this.partsTotal<=24&&this.partsMoi>=0&&this.partsMoi<=this.partsTotal))return void(this.erreur=this.partsTotal>24?"On ne sert pas plus de 24 parts.":"On ne mange pas plus de parts qu’il n’en a été servi.");this.erreur=null,this.enCours=!0,this.enAttenteEnvoi=!1;const t={product_id:this.produit.id,quantity:this.quantite,reason:this.motif};this.quantite<=this.lot.remaining&&(t.batch_id=this.lot.id),e&&(t.parts_total=this.partsTotal,t.parts_mine=this.partsMoi);const s=this.file.ajouter("home_stock/stock/consume",t);this.avertirFile(),this.file.rejouer().then(()=>this.avertirFile());const i=await s.sort;this.enCours=!1,"envoyee"===i?this.dispatchEvent(new CustomEvent("consommation-enregistree",{bubbles:!0,composed:!0})):"en-attente"===i&&(this.enAttenteEnvoi=!0)}rendreMotifs(){return U`
       <section class="motifs">
-        ${Object.keys(Dt).map(e=>I`
+        ${Object.keys(as).map(e=>U`
           <button type="button" class="motif ${this.motif===e?"motif-actif":""}"
             @click=${()=>{this.motif=e}}>
-            ${Dt[e]}
+            ${as[e]}
           </button>
         `)}
       </section>
-    `}rendreParts(){return"consumption"!==this.motif?B:I`
+    `}rendreParts(){return"consumption"!==this.motif?B:U`
       <section class="parts">
         <label class="partage-bascule">
           <input type="checkbox" .checked=${this.partage}
             @change=${e=>{this.partage=e.target.checked}} />
           Je partage
         </label>
-        ${this.partage?I`
+        ${this.partage?U`
           <div class="compteurs">
             <label class="compteur">
               Parts servies
@@ -1475,29 +1402,29 @@ function(e){return(t,s,i)=>((e,t,s)=>(s.configurable=!0,s.enumerable=!0,Reflect.
             </label>
           </div>`:B}
       </section>
-    `}consigneAffichee(){if(!this.emballage||!this.lot)return null;const e="waste"===this.motif||"expired"===this.motif,t=null!==this.quantite&&this.quantite>=this.lot.remaining;return e||t?function(e){const t=[];for(const s of e){const e=Ot[s];void 0===e||t.includes(e)||t.push(e)}return 0===t.length?null:t.map((e,t)=>0===t?e:e.toLowerCase()).join(" et ")}(this.emballage.bins):null}render(){if(null===this.productId)return I`<p class="sans-produit">${"Choisissez un article dans le Stock, ou scannez-le, pour dire ce que vous en mangez."}</p>`;if(!this.produit)return B;if(!this.lot)return I`
+    `}consigneAffichee(){if(!this.emballage||!this.lot)return null;const e="waste"===this.motif||"expired"===this.motif,t=null!==this.quantite&&this.quantite>=this.lot.remaining;return e||t?function(e){const t=[];for(const s of e){const e=ns[s];void 0===e||t.includes(e)||t.push(e)}return 0===t.length?null:t.map((e,t)=>0===t?e:e.toLowerCase()).join(" et ")}(this.emballage.bins):null}render(){if(null===this.productId)return U`<p class="sans-produit">${"Choisissez un article dans le Stock, ou scannez-le, pour dire ce que vous en mangez."}</p>`;if(!this.produit)return B;if(!this.lot)return U`
         <section class="entete">
           <h2 class="nom">${this.produit.name}</h2>
         </section>
         <p class="plus-rien">Plus rien en stock.</p>
-      `;const e=function(e,t,s,i=null){if(e<=0)return[];const r=[];if("piece"===t)r.push({libelle:Tt(1,t),quantite:1});else if(null!==s&&s>0&&s<=e){const e="manual"===i?"Ma portion":"1 portion";r.push({libelle:`${e} (${Tt(s,t)})`,quantite:s})}"piece"!==t&&r.push({libelle:`La moitié (${Tt(e/2,t)})`,quantite:e/2}),r.push({libelle:`Tout le reste (${Tt(e,t)})`,quantite:e});const n=new Set;return r.filter(t=>t.quantite<=e&&!n.has(t.quantite)&&n.add(t.quantite))}(this.lot.remaining,this.produit.base_unit,this.portion,this.portionSource),t=this.consigneAffichee();return I`
+      `;const e=function(e,t,s,i=null){if(e<=0)return[];const r=[];if("piece"===t)r.push({libelle:rs(1,t),quantite:1});else if(null!==s&&s>0&&s<=e){const e="manual"===i?"Ma portion":"1 portion";r.push({libelle:`${e} (${rs(s,t)})`,quantite:s})}"piece"!==t&&r.push({libelle:`La moitié (${rs(e/2,t)})`,quantite:e/2}),r.push({libelle:`Tout le reste (${rs(e,t)})`,quantite:e});const n=new Set;return r.filter(t=>t.quantite<=e&&!n.has(t.quantite)&&n.add(t.quantite))}(this.lot.remaining,this.produit.base_unit,this.portion,this.portionSource),t=this.consigneAffichee();return U`
       <section class="entete">
         <h2 class="nom">${this.produit.name}</h2>
         <p class="reste">
-          Reste ${s=this.lot.remaining,i=this.produit.base_unit,"piece"===i?`${De(s)} pièce${s>=2?"s":""}`:`${De(s)} ${i}`} sur le lot visé
-          ${this.lot.best_before?I` — DLC ${function(e){const t=/^(\d{4})-(\d{2})-(\d{2})$/.exec(e);return t?`${t[3]}/${t[2]}/${t[1]}`:e}(this.lot.best_before)}`:B}
+          Reste ${s=this.lot.remaining,i=this.produit.base_unit,"piece"===i?`${Ae(s)} pièce${s>=2?"s":""}`:`${Ae(s)} ${i}`} sur le lot visé
+          ${this.lot.best_before?U` — DLC ${function(e){const t=/^(\d{4})-(\d{2})-(\d{2})$/.exec(e);return t?`${t[3]}/${t[2]}/${t[1]}`:e}(this.lot.best_before)}`:B}
         </p>
       </section>
 
       <section class="raccourcis">
-        ${e.map(e=>I`
+        ${e.map(e=>U`
           <button type="button" class="raccourci" @click=${()=>this.choisirRaccourci(e.quantite)}>
             ${e.libelle}
           </button>
         `)}
       </section>
 
-      ${t?I`<p class="tri">Emballage : ${t}</p>`:B}
+      ${t?U`<p class="tri">Emballage : ${t}</p>`:B}
 
       <label class="pave-label">
         Autre quantité
@@ -1508,15 +1435,15 @@ function(e){return(t,s,i)=>((e,t,s)=>(s.configurable=!0,s.enumerable=!0,Reflect.
       ${this.rendreMotifs()}
       ${this.rendreParts()}
 
-      ${this.erreur?I`<p class="erreur">${this.erreur}</p>`:B}
-      ${this.enAttenteEnvoi?I`
+      ${this.erreur?U`<p class="erreur">${this.erreur}</p>`:B}
+      ${this.enAttenteEnvoi?U`
         <p class="en-attente">Pas encore envoyé — ça repartira dès que le réseau revient.</p>
       `:B}
 
       <button type="button" class="enregistrer" ?disabled=${this.enCours} @click=${this.enregistrer}>
-        ${Dt[this.motif]}
+        ${as[this.motif]}
       </button>
-    `;var s,i}};Nt.styles=[Ce,a`
+    `;var s,i}};os.styles=[xe,a`
     :host { display: block; padding: 12px; box-sizing: border-box; color: var(--hs-text); }
     .nom { margin: 0; font-size: 1.2rem; }
     .reste { margin: 2px 0; color: var(--hs-text-2); }
@@ -1554,113 +1481,113 @@ function(e){return(t,s,i)=>((e,t,s)=>(s.configurable=!0,s.enumerable=!0,Reflect.
       margin-top: 12px;
     }
     .enregistrer:disabled { opacity: 0.5; }
-  `],e([de({attribute:!1})],Nt.prototype,"connexion",void 0),e([de({attribute:!1})],Nt.prototype,"file",void 0),e([de({type:Number})],Nt.prototype,"productId",void 0),e([de({attribute:!1})],Nt.prototype,"batchId",void 0),e([pe()],Nt.prototype,"produit",void 0),e([pe()],Nt.prototype,"lot",void 0),e([pe()],Nt.prototype,"portion",void 0),e([pe()],Nt.prototype,"portionSource",void 0),e([pe()],Nt.prototype,"emballage",void 0),e([pe()],Nt.prototype,"quantite",void 0),e([pe()],Nt.prototype,"motif",void 0),e([pe()],Nt.prototype,"partage",void 0),e([pe()],Nt.prototype,"partsTotal",void 0),e([pe()],Nt.prototype,"partsMoi",void 0),e([pe()],Nt.prototype,"erreur",void 0),e([pe()],Nt.prototype,"enCours",void 0),e([pe()],Nt.prototype,"enAttenteEnvoi",void 0),e([pe()],Nt.prototype,"texteQuantite",void 0),Nt=e([ce("home-stock-consommation")],Nt);const Ft={kcal:{nom:"Énergie",unite:"kcal"},proteins:{nom:"Protéines",unite:"g"},carbohydrates:{nom:"Glucides",unite:"g"},sugars:{nom:"Sucres",unite:"g"},added_sugars:{nom:"Sucres ajoutés",unite:"g"},fat:{nom:"Matières grasses",unite:"g"},saturated_fat:{nom:"Graisses saturées",unite:"g"},fiber:{nom:"Fibres",unite:"g"},salt:{nom:"Sel",unite:"g"}},It={day:14,week:12,month:12},Ut={day:"Jours",week:"Semaines",month:"Mois"};let Bt=class extends oe{constructor(){super(...arguments),this.large=!1,this.jour=null,this.serie=null,this.granularite="day",this.enCours=!1,this.seauSelectionne=null,this.detailOuvert=null,this.apercu=null,this.correctionArmee=null}connectedCallback(){super.connectedCallback(),this.chargerJour(),this.chargerSerie(this.granularite)}async chargerJour(e){this.connexion&&(this.jour=await this.connexion.appeler("home_stock/journal/day",e?{date:e}:{}))}async chargerSerie(e){if(this.connexion){this.enCours=!0;try{this.serie=await this.connexion.appeler("home_stock/journal/series",{granularity:e,count:It[e]})}finally{this.enCours=!1}}}async choisirGranularite(e){this.granularite=e,this.seauSelectionne=null,await this.chargerSerie(e)}async ouvrirSeau(e){"day"===this.granularite?(this.seauSelectionne=null,await this.chargerJour(e.label)):(this.jour=null,this.seauSelectionne=e)}partDeLaBarre(e,t){return t>0?e/t:0}rendreBarres(){const e=this.serie?.buckets??[],t=Math.max(0,...e.map(e=>e.kcal));return I`
+  `],e([de({attribute:!1})],os.prototype,"connexion",void 0),e([de({attribute:!1})],os.prototype,"file",void 0),e([de({type:Number})],os.prototype,"productId",void 0),e([de({attribute:!1})],os.prototype,"batchId",void 0),e([pe()],os.prototype,"produit",void 0),e([pe()],os.prototype,"lot",void 0),e([pe()],os.prototype,"portion",void 0),e([pe()],os.prototype,"portionSource",void 0),e([pe()],os.prototype,"emballage",void 0),e([pe()],os.prototype,"quantite",void 0),e([pe()],os.prototype,"motif",void 0),e([pe()],os.prototype,"partage",void 0),e([pe()],os.prototype,"partsTotal",void 0),e([pe()],os.prototype,"partsMoi",void 0),e([pe()],os.prototype,"erreur",void 0),e([pe()],os.prototype,"enCours",void 0),e([pe()],os.prototype,"enAttenteEnvoi",void 0),e([pe()],os.prototype,"texteQuantite",void 0),os=e([ce("home-stock-consommation")],os);const ls={kcal:{nom:"Énergie",unite:"kcal"},proteins:{nom:"Protéines",unite:"g"},carbohydrates:{nom:"Glucides",unite:"g"},sugars:{nom:"Sucres",unite:"g"},added_sugars:{nom:"Sucres ajoutés",unite:"g"},fat:{nom:"Matières grasses",unite:"g"},saturated_fat:{nom:"Graisses saturées",unite:"g"},fiber:{nom:"Fibres",unite:"g"},salt:{nom:"Sel",unite:"g"}},cs={day:14,week:12,month:12},hs={day:"Jours",week:"Semaines",month:"Mois"};let us=class extends oe{constructor(){super(...arguments),this.large=!1,this.jour=null,this.serie=null,this.granularite="day",this.enCours=!1,this.seauSelectionne=null,this.detailOuvert=null,this.apercu=null,this.correctionArmee=null}connectedCallback(){super.connectedCallback(),this.chargerJour(),this.chargerSerie(this.granularite)}async chargerJour(e){this.connexion&&(this.jour=await this.connexion.appeler("home_stock/journal/day",e?{date:e}:{}))}async chargerSerie(e){if(this.connexion){this.enCours=!0;try{this.serie=await this.connexion.appeler("home_stock/journal/series",{granularity:e,count:cs[e]})}finally{this.enCours=!1}}}async choisirGranularite(e){this.granularite=e,this.seauSelectionne=null,await this.chargerSerie(e)}async ouvrirSeau(e){"day"===this.granularite?(this.seauSelectionne=null,await this.chargerJour(e.label)):(this.jour=null,this.seauSelectionne=e)}partDeLaBarre(e,t){return t>0?e/t:0}rendreBarres(){const e=this.serie?.buckets??[],t=Math.max(0,...e.map(e=>e.kcal));return U`
       <div class="barres">
-        ${e.map(e=>{const s=this.partDeLaBarre(e.kcal,t);return I`
+        ${e.map(e=>{const s=this.partDeLaBarre(e.kcal,t);return U`
             <button class="barre" data-part=${s}
                     style=${`--part: ${Math.round(100*s)}%`}
                     title=${`${e.label} — ${Math.round(e.kcal)} kcal`}
                     @click=${()=>this.ouvrirSeau(e)}>
               <span class="barre-remplissage"></span>
             </button>`})}
-      </div>`}rendreGranularites(){return I`
+      </div>`}rendreGranularites(){return U`
       <nav class="granularites">
-        ${Object.keys(Ut).map(e=>I`
+        ${Object.keys(hs).map(e=>U`
           <button type="button" class="granularite ${this.granularite===e?"granularite-active":""}"
             @click=${()=>this.choisirGranularite(e)}>
-            ${Ut[e]}
+            ${hs[e]}
           </button>
         `)}
       </nav>
-    `}rendreEntree(e){const t=null!==e.parts_total&&e.parts_total!==e.parts_mine,s=null!==(e.corrected_by??null),i=null!==(e.corrects_id??null),r=["entree","consumption"!==e.reason?"jete":"",s?"corrigee":"",i?"contrepassation":""].filter(Boolean).join(" ");return I`
+    `}rendreEntree(e){const t=null!==e.parts_total&&e.parts_total!==e.parts_mine,s=null!==(e.corrected_by??null),i=null!==(e.corrects_id??null),r=["entree","consumption"!==e.reason?"jete":"",s?"corrigee":"",i?"contrepassation":""].filter(Boolean).join(" ");return U`
       <li class=${r}>
         <button class="entree-ouvrir" @click=${()=>this.ouvrirDetail(e)}>
           <span class="entree-nom">${e.product_name}</span>
           <span class="entree-quantite">
-            ${De(Math.abs(e.quantity))} ${e.base_unit}
+            ${Ae(Math.abs(e.quantity))} ${e.base_unit}
           </span>
-          ${t?I`
+          ${t?U`
             <span class="entree-parts">${e.parts_mine??0}/${e.parts_total}</span>
           `:B}
           <span class="entree-kcal">${null===e.kcal?"—":`${Math.round(e.kcal)} kcal`}</span>
         </button>
         ${this.detailOuvert===e.id?this.rendreDetail():B}
       </li>
-    `}async ouvrirDetail(e){if(this.detailOuvert!==e.id){if(this.detailOuvert=e.id,this.apercu=null,this.correctionArmee=null,this.connexion)try{this.apercu=await this.connexion.appeler("home_stock/movement/correction_preview",{movement_id:e.id})}catch{this.apercu=null}}else this.detailOuvert=null}ecrire(e,t){this.file&&(this.file.ajouter(e,t),this.dispatchEvent(new CustomEvent("file-changee",{bubbles:!0,composed:!0})),this.file.rejouer())}confirmerCorrection(){const e=this.correctionArmee;e&&("mouvement"===e.cible?this.ecrire("home_stock/movement/correct",{movement_id:e.id}):this.ecrire("home_stock/meal/correct",{meal_id:e.id}),this.correctionArmee=null,this.detailOuvert=null)}rendreDetail(){const e=this.apercu;if(!e)return I`<div class="detail"><p>Chargement…</p></div>`;const t=e.batch_entered_at?` et remet ${De(e.quantity)} ${e.base_unit??""} dans le lot du ${e.batch_entered_at.slice(0,10)}`:"",s=[null===e.kcal?null:`${Math.round(e.kcal)} kcal`,null===e.cost?null:ze(e.cost,this.money)].filter(Boolean).join(", ");return I`
+    `}async ouvrirDetail(e){if(this.detailOuvert!==e.id){if(this.detailOuvert=e.id,this.apercu=null,this.correctionArmee=null,this.connexion)try{this.apercu=await this.connexion.appeler("home_stock/movement/correction_preview",{movement_id:e.id})}catch{this.apercu=null}}else this.detailOuvert=null}ecrire(e,t){this.file&&(this.file.ajouter(e,t),this.dispatchEvent(new CustomEvent("file-changee",{bubbles:!0,composed:!0})),this.file.rejouer())}confirmerCorrection(){const e=this.correctionArmee;e&&("mouvement"===e.cible?this.ecrire("home_stock/movement/correct",{movement_id:e.id}):this.ecrire("home_stock/meal/correct",{meal_id:e.id}),this.correctionArmee=null,this.detailOuvert=null)}rendreDetail(){const e=this.apercu;if(!e)return U`<div class="detail"><p>Chargement…</p></div>`;const t=e.batch_entered_at?` et remet ${Ae(e.quantity)} ${e.base_unit??""} dans le lot du ${e.batch_entered_at.slice(0,10)}`:"",s=[null===e.kcal?null:`${Math.round(e.kcal)} kcal`,null===e.cost?null:$e(e.cost,this.money)].filter(Boolean).join(", ");return U`
       <div class="detail">
-        <p class="annonce">${`Annule ${De(e.quantity)} ${e.base_unit??""} de ${e.product_name??""}`+(s?` — ${s}`:"")+t+"."}</p>
-        ${e.refusal?I`<p class="refus">${e.refusal}</p>`:B}
-        ${this.correctionArmee?I`
+        <p class="annonce">${`Annule ${Ae(e.quantity)} ${e.base_unit??""} de ${e.product_name??""}`+(s?` — ${s}`:"")+t+"."}</p>
+        ${e.refusal?U`<p class="refus">${e.refusal}</p>`:B}
+        ${this.correctionArmee?U`
           <button class="confirmer-correction" @click=${this.confirmerCorrection}>
             Confirmer
           </button>
           <button class="annuler-correction"
             @click=${()=>{this.correctionArmee=null}}>Annuler</button>
-        `:I`
-          ${e.correctable?I`
+        `:U`
+          ${e.correctable?U`
             <button class="corriger" @click=${()=>{this.correctionArmee={cible:"mouvement",id:e.movement_id}}}>Corriger</button>
           `:B}
-          ${!e.correctable&&e.meal_id?I`
+          ${!e.correctable&&e.meal_id?U`
             <button class="corriger-repas" @click=${()=>{this.correctionArmee={cible:"repas",id:e.meal_id}}}>Corriger le repas</button>
           `:B}
         `}
       </div>
-    `}rendreJour(){const e=this.jour;return e?I`
+    `}rendreJour(){const e=this.jour;return e?U`
       <section class="jour">
         <h2 class="titre-jour">${e.food_day}</h2>
-        ${0===e.entries.length?I`
+        ${0===e.entries.length?U`
           <p class="vide">Rien de déclaré ce jour-là.</p>
-        `:I`
+        `:U`
           <ul class="entrees">
             ${e.entries.map(e=>this.rendreEntree(e))}
           </ul>
         `}
         <p class="total-kcal">${Math.round(e.totals.kcal)} kcal</p>
         <p class="total-cout">
-          ${ze(e.totals.cost,this.money)}
-          ${e.totals.waste_cost>0?I` — dont ${ze(e.totals.waste_cost,this.money)} jeté`:B}
+          ${$e(e.totals.cost,this.money)}
+          ${e.totals.waste_cost>0?U` — dont ${$e(e.totals.waste_cost,this.money)} jeté`:B}
         </p>
-        ${e.totals.unvalued>0?I`
+        ${e.totals.unvalued>0?U`
           <p class="non-chiffre">${e.totals.unvalued} sortie(s) sans calories connues.</p>
         `:B}
         ${this.rendreObjectifs(e)}
       </section>
-    `:B}rendreObjectifs(e){const t=e.goals??{},s=e.week_mean??{},i=Object.keys(Ft).filter(e=>"number"==typeof t[e]);return 0===i.length?B:I`
+    `:B}rendreObjectifs(e){const t=e.goals??{},s=e.week_mean??{},i=Object.keys(ls).filter(e=>"number"==typeof t[e]);return 0===i.length?B:U`
       <ul class="objectifs">
-        ${i.map(i=>{const{nom:r,unite:n}=Ft[i],a=t[i],o=e.totals[i]??0,l=s[i];return I`
+        ${i.map(i=>{const{nom:r,unite:n}=ls[i],a=t[i],o=e.totals[i]??0,l=s[i];return U`
             <li class="objectif ${o>a?"objectif-depasse":""}">
-              ${r} ${De(o)} / ${De(a)} ${n}
+              ${r} ${Ae(o)} / ${Ae(a)} ${n}
             </li>
-            ${"number"==typeof l&&l>a?I`
+            ${"number"==typeof l&&l>a?U`
               <li class="objectif-semaine">
-                ${r}, moyenne sur 7 jours ${De(l)} /
-                ${De(a)} ${n}
+                ${r}, moyenne sur 7 jours ${Ae(l)} /
+                ${Ae(a)} ${n}
               </li>
             `:B}
           `})}
       </ul>
-    `}rendreSeauTotaux(){const e=this.seauSelectionne;return e?I`
+    `}rendreSeauTotaux(){const e=this.seauSelectionne;return e?U`
       <section class="jour">
         <h2 class="titre-jour">${e.label}</h2>
         <p class="total-kcal">${Math.round(e.kcal)} kcal</p>
         <p class="total-cout">
-          ${ze(e.cost,this.money)}
-          ${e.waste_cost>0?I` — dont ${ze(e.waste_cost,this.money)} jeté`:B}
+          ${$e(e.cost,this.money)}
+          ${e.waste_cost>0?U` — dont ${$e(e.waste_cost,this.money)} jeté`:B}
         </p>
       </section>
-    `:B}rendrePeriode(){return"day"===this.granularite?this.rendreJour():this.rendreSeauTotaux()}render(){return this.large?I`
+    `:B}rendrePeriode(){return"day"===this.granularite?this.rendreJour():this.rendreSeauTotaux()}render(){return this.large?U`
         <h1 class="titre">Journal</h1>
         ${this.rendreGranularites()}
         <div class="deux-colonnes">
           <div class="colonne-serie">${this.rendreBarres()}</div>
           <div class="colonne-detail">${this.rendrePeriode()}</div>
         </div>
-      `:I`
+      `:U`
       <h1 class="titre">Journal</h1>
       ${this.rendreGranularites()}
       ${this.rendreBarres()}
       ${this.rendrePeriode()}
-    `}};Bt.styles=[Ce,a`
+    `}};us.styles=[xe,a`
     :host { display: block; padding: 12px; box-sizing: border-box; color: var(--hs-text); }
     .titre { margin: 0 0 8px; font-size: 1.2rem; }
     .granularites { display: flex; gap: 8px; margin-bottom: 8px; }
@@ -1771,20 +1698,20 @@ function(e){return(t,s,i)=>((e,t,s)=>(s.configurable=!0,s.enumerable=!0,Reflect.
     .colonne-detail { flex: 1 1 0; min-width: 0; }
     .deux-colonnes .barres { margin-top: 0; }
     .deux-colonnes .jour { margin-top: 0; }
-  `],e([de({attribute:!1})],Bt.prototype,"connexion",void 0),e([de({attribute:!1})],Bt.prototype,"money",void 0),e([de({type:Boolean})],Bt.prototype,"large",void 0),e([pe()],Bt.prototype,"jour",void 0),e([pe()],Bt.prototype,"serie",void 0),e([pe()],Bt.prototype,"granularite",void 0),e([pe()],Bt.prototype,"enCours",void 0),e([pe()],Bt.prototype,"seauSelectionne",void 0),e([de({attribute:!1})],Bt.prototype,"file",void 0),e([pe()],Bt.prototype,"detailOuvert",void 0),e([pe()],Bt.prototype,"apercu",void 0),e([pe()],Bt.prototype,"correctionArmee",void 0),Bt=e([ce("home-stock-journal")],Bt);let Zt=class extends oe{constructor(){super(...arguments),this.enAttente=!1,this.recettes=[],this.filtre="",this.fiches=null,this.chercheEnLigne=!1,this.message=""}connectedCallback(){super.connectedCallback(),this.charger()}async charger(){if(!this.connexion)return;const e=await this.connexion.appeler("home_stock/recipes/list",{});this.recettes=e.recipes??[]}get recettesFiltrees(){return this.filtre.trim()?this.recettes.filter(e=>Xe(e.name,this.filtre)):this.recettes}ouvrir(e){this.dispatchEvent(new CustomEvent("recette-ouverte",{detail:{recipe_id:e.id},bubbles:!0,composed:!0}))}async chercherAilleurs(){if(this.connexion&&!this.enAttente){this.chercheEnLigne=!0,this.message="";try{const e=await this.connexion.appeler("home_stock/recipe/search_external",{query:this.filtre.trim()});this.fiches=e.hits??[],this.fiches.length||(this.message=!1===e.reachable?"La source de recettes est injoignable pour le moment.":"Aucune recette trouvée à la source.")}finally{this.chercheEnLigne=!1}}}async importer(e){if(!this.connexion)return;const t=await this.connexion.appeler("home_stock/recipe/import_external",{source_ref:e.source_ref});this.message=t.adapted?`« ${e.name} » a été importée et adaptée en français.`:`« ${e.name} » a été importée. Elle est en anglais : à relire.`,this.fiches=null,await this.charger()}async marquerRelue(e){this.file&&(this.file.ajouter("home_stock/recipe/update",{recipe_id:e.id,fields:{needs_review:0}}),this.recettes=this.recettes.map(t=>t.id===e.id?{...t,needs_review:0}:t))}rendreRecette(e){return I`
+  `],e([de({attribute:!1})],us.prototype,"connexion",void 0),e([de({attribute:!1})],us.prototype,"money",void 0),e([de({type:Boolean})],us.prototype,"large",void 0),e([pe()],us.prototype,"jour",void 0),e([pe()],us.prototype,"serie",void 0),e([pe()],us.prototype,"granularite",void 0),e([pe()],us.prototype,"enCours",void 0),e([pe()],us.prototype,"seauSelectionne",void 0),e([de({attribute:!1})],us.prototype,"file",void 0),e([pe()],us.prototype,"detailOuvert",void 0),e([pe()],us.prototype,"apercu",void 0),e([pe()],us.prototype,"correctionArmee",void 0),us=e([ce("home-stock-journal")],us);let ds=class extends oe{constructor(){super(...arguments),this.enAttente=!1,this.recettes=[],this.filtre="",this.fiches=null,this.chercheEnLigne=!1,this.message=""}connectedCallback(){super.connectedCallback(),this.charger()}async charger(){if(!this.connexion)return;const e=await this.connexion.appeler("home_stock/recipes/list",{});this.recettes=e.recipes??[]}get recettesFiltrees(){return this.filtre.trim()?this.recettes.filter(e=>it(e.name,this.filtre)):this.recettes}ouvrir(e){this.dispatchEvent(new CustomEvent("recette-ouverte",{detail:{recipe_id:e.id},bubbles:!0,composed:!0}))}async chercherAilleurs(){if(this.connexion&&!this.enAttente){this.chercheEnLigne=!0,this.message="";try{const e=await this.connexion.appeler("home_stock/recipe/search_external",{query:this.filtre.trim()});this.fiches=e.hits??[],this.fiches.length||(this.message=!1===e.reachable?"La source de recettes est injoignable pour le moment.":"Aucune recette trouvée à la source.")}finally{this.chercheEnLigne=!1}}}async importer(e){if(!this.connexion)return;const t=await this.connexion.appeler("home_stock/recipe/import_external",{source_ref:e.source_ref});this.message=t.adapted?`« ${e.name} » a été importée et adaptée en français.`:`« ${e.name} » a été importée. Elle est en anglais : à relire.`,this.fiches=null,await this.charger()}async marquerRelue(e){this.file&&(this.file.ajouter("home_stock/recipe/update",{recipe_id:e.id,fields:{needs_review:0}}),this.recettes=this.recettes.map(t=>t.id===e.id?{...t,needs_review:0}:t))}rendreRecette(e){return U`
       <button class="recette" @click=${()=>this.ouvrir(e)}>
         <span class="recette-nom">${e.name}</span>
         <span class="badges">
-          ${e.needs_review?I`<span class="badge relire">à relire</span>`:B}
-          ${e.unmatched_count>0?I`<span class="badge manque">${e.unmatched_count} non apparié${e.unmatched_count>1?"s":""}</span>`:B}
+          ${e.needs_review?U`<span class="badge relire">à relire</span>`:B}
+          ${e.unmatched_count>0?U`<span class="badge manque">${e.unmatched_count} non apparié${e.unmatched_count>1?"s":""}</span>`:B}
         </span>
       </button>
-    `}rendreFiche(e){return I`
+    `}rendreFiche(e){return U`
       <button class="fiche" @click=${()=>this.importer(e)}>
         <span class="fiche-nom">${e.name}</span>
         <span class="fiche-meta">${[e.category,e.area].filter(Boolean).join(" · ")}</span>
       </button>
-    `}render(){const e=this.recettesFiltrees;return I`
+    `}render(){const e=this.recettesFiltrees;return U`
       <div class="entete">
         <input class="recherche" type="search" placeholder="Chercher une recette"
                .value=${this.filtre}
@@ -1795,17 +1722,17 @@ function(e){return(t,s,i)=>((e,t,s)=>(s.configurable=!0,s.enumerable=!0,Reflect.
         </button>
       </div>
 
-      ${this.message?I`<p class="message">${this.message}</p>`:B}
+      ${this.message?U`<p class="message">${this.message}</p>`:B}
 
-      ${this.fiches?I`<section class="fiches">
+      ${this.fiches?U`<section class="fiches">
             <h2>Trouvées à la source</h2>
             ${this.fiches.map(e=>this.rendreFiche(e))}
           </section>`:B}
 
-      ${e.length?I`<section class="liste">
+      ${e.length?U`<section class="liste">
             ${e.map(e=>this.rendreRecette(e))}
-          </section>`:I`<p class="vide">${this.filtre?"Aucune recette ne correspond.":"Aucune recette pour le moment."}</p>`}
-    `}};function Qt(e,t=0){const s=Math.max(0,e);return{restant:s,enMarche:s>0,termine:0===s,duree:s}}function Jt(e,t){if(!e.enMarche)return e;const s=Math.max(0,e.restant-Math.max(0,t));return{...e,restant:s,enMarche:s>0,termine:0===s}}function Gt(e){const t=Math.max(0,e);return{restant:t,enMarche:!1,termine:!1,duree:t}}Zt.styles=[Ce,a`
+          </section>`:U`<p class="vide">${this.filtre?"Aucune recette ne correspond.":"Aucune recette pour le moment."}</p>`}
+    `}};function ps(e,t=0){const s=Math.max(0,e);return{restant:s,enMarche:s>0,termine:0===s,duree:s}}function ms(e,t){if(!e.enMarche)return e;const s=Math.max(0,e.restant-Math.max(0,t));return{...e,restant:s,enMarche:s>0,termine:0===s}}function gs(e){const t=Math.max(0,e);return{restant:t,enMarche:!1,termine:!1,duree:t}}ds.styles=[xe,a`
     :host { display: block; padding: 12px; color: var(--hs-text); }
     .entete { display: flex; gap: 8px; margin-bottom: 12px; }
     .recherche {
@@ -1847,17 +1774,17 @@ function(e){return(t,s,i)=>((e,t,s)=>(s.configurable=!0,s.enumerable=!0,Reflect.
     @media (max-width: 700px) {
       .entete { flex-direction: column; }
     }
-  `],e([de({attribute:!1})],Zt.prototype,"connexion",void 0),e([de({attribute:!1})],Zt.prototype,"file",void 0),e([de({type:Boolean})],Zt.prototype,"enAttente",void 0),e([pe()],Zt.prototype,"recettes",void 0),e([pe()],Zt.prototype,"filtre",void 0),e([pe()],Zt.prototype,"fiches",void 0),e([pe()],Zt.prototype,"chercheEnLigne",void 0),e([pe()],Zt.prototype,"message",void 0),Zt=e([ce("home-stock-recettes")],Zt);let Wt=class extends oe{constructor(){super(...arguments),this.vue=null,this.page=0,this.ingredientsOuverts=!1,this.minuteurs={},this.repasDeduit=null,this._wakeLock=null}connectedCallback(){super.connectedCallback(),this.charger(),this.garderEveille(),this._tic=setInterval(()=>this.avancerLesMinuteurs(),1e3)}disconnectedCallback(){super.disconnectedCallback(),this._tic&&clearInterval(this._tic),this.relacherEveil()}async charger(){this.connexion&&void 0!==this.recipeId&&(this.vue=await this.connexion.appeler("home_stock/recipe/get",{recipe_id:this.recipeId}),void 0===this.mealId&&await this.chercherRepasPlanifie())}async chercherRepasPlanifie(){if(!this.connexion||void 0===this.recipeId)return;const e=e=>{const t=new Date;return t.setDate(t.getDate()+e),t.toISOString().slice(0,10)},t=e(0);try{const s=((await this.connexion.appeler("home_stock/meals/list",{start:e(-2),end:e(7)})).meals??[]).filter(e=>e.recipe_id===this.recipeId&&"planned"===e.state);if(0===s.length)return;const i=s.filter(e=>e.day>=t).sort((e,t)=>e.day.localeCompare(t.day)),r=s.filter(e=>e.day<t).sort((e,t)=>t.day.localeCompare(e.day));this.repasDeduit=(i[0]??r[0]).id}catch{}}get repasAValider(){return this.mealId??this.repasDeduit??void 0}async garderEveille(){const e=navigator?.wakeLock;if(e?.request)try{this._wakeLock=await e.request("screen")}catch{this._wakeLock=null}}async relacherEveil(){try{await(this._wakeLock?.release())}catch{}this._wakeLock=null}get nombreDePages(){return(this.vue?.steps.length??0)+1}get peutReculer(){return this.page>0}get peutAvancer(){return this.page<this.nombreDePages-1}reculer(){this.peutReculer&&(this.page-=1)}avancerPage(){this.peutAvancer&&(this.page+=1)}ouvrirIngredients(){this.ingredientsOuverts=!0}fermerIngredients(){this.ingredientsOuverts=!1}fermer(){this.dispatchEvent(new CustomEvent("recette-fermee",{bubbles:!0,composed:!0}))}validerRepas(){const e=this.repasAValider;void 0!==e&&this.dispatchEvent(new CustomEvent("valider-repas",{detail:{meal_id:e},bubbles:!0,composed:!0}))}basculerMinuteur(e){if(null===e.timer_seconds)return;const t=this.minuteurs[e.id];this.minuteurs={...this.minuteurs,[e.id]:t&&(t.enMarche||t.termine)?Gt(e.timer_seconds):Qt(e.timer_seconds)}}avancerLesMinuteurs(){const e=Object.entries(this.minuteurs);e.some(([,e])=>e.enMarche)&&(this.minuteurs=Object.fromEntries(e.map(([e,t])=>[e,Jt(t,1)])))}libelleQuantite(e){return e.display_amount?e.display_amount:null===e.amount?"":Ie(e.amount,e.product_base_unit??"g",e.measure_name,e.packaging_name)}async apparier(e,t){if(this.file&&(this.file.ajouter("home_stock/recipe/ingredient/match",{ingredient_id:e.id,product_id:t,state:"confirmed",create_alias:!0}),this.file.rejouer?.(),this.vue)){const s=e.candidates?.find(e=>e.product_id===t)?.name??null;this.vue={...this.vue,ingredients:this.vue.ingredients.map(i=>i.id===e.id?{...i,match_state:"confirmed",product_id:t,product_name:s,candidates:[]}:i)}}}rendreIngredients(){const e=this.vue?.ingredients??[];return I`
+  `],e([de({attribute:!1})],ds.prototype,"connexion",void 0),e([de({attribute:!1})],ds.prototype,"file",void 0),e([de({type:Boolean})],ds.prototype,"enAttente",void 0),e([pe()],ds.prototype,"recettes",void 0),e([pe()],ds.prototype,"filtre",void 0),e([pe()],ds.prototype,"fiches",void 0),e([pe()],ds.prototype,"chercheEnLigne",void 0),e([pe()],ds.prototype,"message",void 0),ds=e([ce("home-stock-recettes")],ds);let bs=class extends oe{constructor(){super(...arguments),this.vue=null,this.page=0,this.ingredientsOuverts=!1,this.minuteurs={},this.repasDeduit=null,this._wakeLock=null}connectedCallback(){super.connectedCallback(),this.charger(),this.garderEveille(),this._tic=setInterval(()=>this.avancerLesMinuteurs(),1e3)}disconnectedCallback(){super.disconnectedCallback(),this._tic&&clearInterval(this._tic),this.relacherEveil()}async charger(){this.connexion&&void 0!==this.recipeId&&(this.vue=await this.connexion.appeler("home_stock/recipe/get",{recipe_id:this.recipeId}),void 0===this.mealId&&await this.chercherRepasPlanifie())}async chercherRepasPlanifie(){if(!this.connexion||void 0===this.recipeId)return;const e=e=>{const t=new Date;return t.setDate(t.getDate()+e),t.toISOString().slice(0,10)},t=e(0);try{const s=((await this.connexion.appeler("home_stock/meals/list",{start:e(-2),end:e(7)})).meals??[]).filter(e=>e.recipe_id===this.recipeId&&"planned"===e.state);if(0===s.length)return;const i=s.filter(e=>e.day>=t).sort((e,t)=>e.day.localeCompare(t.day)),r=s.filter(e=>e.day<t).sort((e,t)=>t.day.localeCompare(e.day));this.repasDeduit=(i[0]??r[0]).id}catch{}}get repasAValider(){return this.mealId??this.repasDeduit??void 0}async garderEveille(){const e=navigator?.wakeLock;if(e?.request)try{this._wakeLock=await e.request("screen")}catch{this._wakeLock=null}}async relacherEveil(){try{await(this._wakeLock?.release())}catch{}this._wakeLock=null}get nombreDePages(){return(this.vue?.steps.length??0)+1}get peutReculer(){return this.page>0}get peutAvancer(){return this.page<this.nombreDePages-1}reculer(){this.peutReculer&&(this.page-=1)}avancerPage(){this.peutAvancer&&(this.page+=1)}ouvrirIngredients(){this.ingredientsOuverts=!0}fermerIngredients(){this.ingredientsOuverts=!1}fermer(){this.dispatchEvent(new CustomEvent("recette-fermee",{bubbles:!0,composed:!0}))}validerRepas(){const e=this.repasAValider;void 0!==e&&this.dispatchEvent(new CustomEvent("valider-repas",{detail:{meal_id:e},bubbles:!0,composed:!0}))}basculerMinuteur(e){if(null===e.timer_seconds)return;const t=this.minuteurs[e.id];this.minuteurs={...this.minuteurs,[e.id]:t&&(t.enMarche||t.termine)?gs(e.timer_seconds):ps(e.timer_seconds)}}avancerLesMinuteurs(){const e=Object.entries(this.minuteurs);e.some(([,e])=>e.enMarche)&&(this.minuteurs=Object.fromEntries(e.map(([e,t])=>[e,ms(t,1)])))}libelleQuantite(e){return e.display_amount?e.display_amount:null===e.amount?"":Le(e.amount,e.product_base_unit??"g",e.measure_name,e.packaging_name)}async apparier(e,t){if(this.file&&(this.file.ajouter("home_stock/recipe/ingredient/match",{ingredient_id:e.id,product_id:t,state:"confirmed",create_alias:!0}),this.file.rejouer?.(),this.vue)){const s=e.candidates?.find(e=>e.product_id===t)?.name??null;this.vue={...this.vue,ingredients:this.vue.ingredients.map(i=>i.id===e.id?{...i,match_state:"confirmed",product_id:t,product_name:s,candidates:[]}:i)}}}rendreIngredients(){const e=this.vue?.ingredients??[];return U`
       <section class="ingredients">
         <h2>Ingrédients</h2>
         <ul>
-          ${e.map(e=>I`
+          ${e.map(e=>U`
             <li class="ingredient ${"unmatched"===e.match_state?"a-la-main":""}">
               <span class="quantite">${this.libelleQuantite(e)}</span>
               <span class="ingredient-nom">${e.product_name??e.raw_text}</span>
-              ${"unmatched"===e.match_state?I`<span class="mention">à sortir à la main</span>`:B}
-              ${"unmatched"===e.match_state&&e.candidates?.length?I`<span class="candidats">
-                    ${e.candidates.map(t=>I`
+              ${"unmatched"===e.match_state?U`<span class="mention">à sortir à la main</span>`:B}
+              ${"unmatched"===e.match_state&&e.candidates?.length?U`<span class="candidats">
+                    ${e.candidates.map(t=>U`
                       <button class="candidat"
                               @click=${()=>this.apparier(e,t.product_id)}>
                         ${t.name}
@@ -1869,33 +1796,33 @@ function(e){return(t,s,i)=>((e,t,s)=>(s.configurable=!0,s.enumerable=!0,Reflect.
           Revenir à la recette
         </button>
       </section>
-    `}rendreCouverture(){const e=this.vue.recipe;return I`
+    `}rendreCouverture(){const e=this.vue.recipe;return U`
       <section class="couverture">
-        ${e.image_url?I`<img class="image" src=${e.image_url} alt="" />`:B}
+        ${e.image_url?U`<img class="image" src=${e.image_url} alt="" />`:B}
         <h1>${e.name}</h1>
         <p class="meta">
-          ${e.total_minutes?I`<span class="duree">⏱ ${e.total_minutes} min</span>`:B}
+          ${e.total_minutes?U`<span class="duree">⏱ ${e.total_minutes} min</span>`:B}
           <span class="parts">🔥 ${e.servings} part${e.servings>1?"s":""}</span>
-          ${e.utensils?I`<span class="ustensiles">🍳 ${e.utensils}</span>`:B}
+          ${e.utensils?U`<span class="ustensiles">🍳 ${e.utensils}</span>`:B}
         </p>
-        ${e.summary?I`<p class="accroche">${e.summary}</p>`:B}
+        ${e.summary?U`<p class="accroche">${e.summary}</p>`:B}
       </section>
-    `}rendrePuce(e){const t=this.minuteurs[e.id];return I`
+    `}rendrePuce(e){const t=this.minuteurs[e.id];return U`
       <li class="puce">
         <span class="puce-texte">${e.text}</span>
-        ${null!==e.timer_label&&null!==e.timer_seconds?I`<button class="minuteur ${t?.termine?"termine":""}"
+        ${null!==e.timer_label&&null!==e.timer_seconds?U`<button class="minuteur ${t?.termine?"termine":""}"
                          @click=${()=>this.basculerMinuteur(e)}>
               ${e.timer_label} ·
               ${function(e){const t=Math.max(0,Math.round(e)),s=Math.floor(t/3600),i=Math.floor(t%3600/60),r=t%60,n=e=>String(e).padStart(2,"0");return s>0?`${s}:${n(i)}:${n(r)}`:`${i}:${n(r)}`}(t?t.restant:e.timer_seconds)}
             </button>`:B}
       </li>
-    `}rendreEtape(e){return I`
+    `}rendreEtape(e){return U`
       <section class="etape">
-        ${e.image_url?I`<img class="image" src=${e.image_url} alt="" />`:B}
+        ${e.image_url?U`<img class="image" src=${e.image_url} alt="" />`:B}
         <h2>${e.title??`Étape ${e.position}`}</h2>
         <ol class="puces">${e.instructions.map(e=>this.rendrePuce(e))}</ol>
       </section>
-    `}render(){if(!this.vue)return I`<p class="chargement">Chargement…</p>`;if(this.ingredientsOuverts)return this.rendreIngredients();const e=!this.peutAvancer;return I`
+    `}render(){if(!this.vue)return U`<p class="chargement">Chargement…</p>`;if(this.ingredientsOuverts)return this.rendreIngredients();const e=!this.peutAvancer;return U`
       ${0===this.page?this.rendreCouverture():this.rendreEtape(this.vue.steps[this.page-1])}
 
       <nav class="barre">
@@ -1905,12 +1832,12 @@ function(e){return(t,s,i)=>((e,t,s)=>(s.configurable=!0,s.enumerable=!0,Reflect.
           Ingrédients
         </button>
         <span class="position">${this.page+1} / ${this.nombreDePages}</span>
-        ${e&&void 0!==this.repasAValider?I`<button class="cuisine" @click=${()=>this.validerRepas()}>
+        ${e&&void 0!==this.repasAValider?U`<button class="cuisine" @click=${()=>this.validerRepas()}>
               J'ai cuisiné
-            </button>`:I`<button class="suivant" ?disabled=${!this.peutAvancer}
+            </button>`:U`<button class="suivant" ?disabled=${!this.peutAvancer}
                          @click=${()=>this.avancerPage()}>Suivant</button>`}
       </nav>
-    `}};Wt.styles=[Ce,a`
+    `}};bs.styles=[xe,a`
     :host {
       display: block; padding: 16px; font-size: 1.25rem;
       color: var(--hs-text);
@@ -1960,20 +1887,20 @@ function(e){return(t,s,i)=>((e,t,s)=>(s.configurable=!0,s.enumerable=!0,Reflect.
       :host { font-size: 1.15rem; }
       .quantite { min-width: 4.5em; }
     }
-  `],e([de({attribute:!1})],Wt.prototype,"connexion",void 0),e([de({attribute:!1})],Wt.prototype,"file",void 0),e([de({type:Number})],Wt.prototype,"recipeId",void 0),e([de({type:Number})],Wt.prototype,"mealId",void 0),e([pe()],Wt.prototype,"vue",void 0),e([pe()],Wt.prototype,"page",void 0),e([pe()],Wt.prototype,"ingredientsOuverts",void 0),e([pe()],Wt.prototype,"minuteurs",void 0),e([pe()],Wt.prototype,"repasDeduit",void 0),Wt=e([ce("home-stock-recette")],Wt);const Kt={ok:"prêt",short:"stock insuffisant",unmatched:"produit non identifié",unquantified:"quantité inconnue",ignored:"ignoré"};let Yt=class extends oe{constructor(){super(...arguments),this.preview=null,this.partsMangees=1,this.partsTouchees=!1,this.partage=!1,this.partsTotal=4,this.partsMoi=1,this.retirees=[],this.arme=!1,this.enCours=!1,this.enAttenteEnvoi=!1,this.erreur=null}connectedCallback(){super.connectedCallback(),this.simuler()}async simuler(){this.connexion&&void 0!==this.mealId&&(this.preview=await this.connexion.appeler("home_stock/meal/preview",{meal_id:this.mealId,skip_ingredient_ids:this.retirees}),this.partsTouchees||"number"!=typeof this.preview?.servings||(this.partsMangees=this.preview.servings))}async retirerLigne(e){this.retirees=[...this.retirees,e.ingredient_id],this.arme=!1,await this.simuler()}get bloque(){return(this.preview?.blocking.length??0)>0}valider(){this.bloque||this.enCours||(this.arme?this.envoyer():this.arme=!0)}annuler(){this.arme=!1}async envoyer(){if(!this.file||void 0===this.mealId||this.enCours)return;const e=this.partsMangees;if(null===e||e<0)return void(this.erreur="Parts mangées : donne un nombre positif ou zéro.");if(this.preview?.dish&&e>this.preview.dish.parts)return void(this.erreur="On ne mange pas plus de parts que le plat n’en fait.");if(this.partage&&!(this.partsTotal>=1&&this.partsTotal<=24&&this.partsMoi>=0&&this.partsMoi<=this.partsTotal))return void(this.erreur=this.partsTotal>24?"On ne sert pas plus de 24 parts.":"On ne mange pas plus de parts qu’il n’en a été servi.");this.erreur=null,this.enCours=!0,this.arme=!1;const t={meal_id:this.mealId,portions_eaten:e,skip_ingredient_ids:this.retirees};this.partage&&(t.parts_total=this.partsTotal,t.parts_mine=this.partsMoi);const s=this.file.ajouter("home_stock/meal/validate",t);this.file.rejouer?.();const i=await s.sort;this.enCours=!1,this.enAttenteEnvoi="en-attente"===i,"refusee"!==i?this.dispatchEvent(new CustomEvent("repas-valide",{detail:{meal_id:this.mealId},bubbles:!0,composed:!0})):this.erreur="La validation a été refusée."}rendreLigne(e,t){return I`
+  `],e([de({attribute:!1})],bs.prototype,"connexion",void 0),e([de({attribute:!1})],bs.prototype,"file",void 0),e([de({type:Number})],bs.prototype,"recipeId",void 0),e([de({type:Number})],bs.prototype,"mealId",void 0),e([pe()],bs.prototype,"vue",void 0),e([pe()],bs.prototype,"page",void 0),e([pe()],bs.prototype,"ingredientsOuverts",void 0),e([pe()],bs.prototype,"minuteurs",void 0),e([pe()],bs.prototype,"repasDeduit",void 0),bs=e([ce("home-stock-recette")],bs);const vs={ok:"prêt",short:"stock insuffisant",unmatched:"produit non identifié",unquantified:"quantité inconnue",ignored:"ignoré"};let fs=class extends oe{constructor(){super(...arguments),this.preview=null,this.partsMangees=1,this.partsTouchees=!1,this.partage=!1,this.partsTotal=4,this.partsMoi=1,this.retirees=[],this.arme=!1,this.enCours=!1,this.enAttenteEnvoi=!1,this.erreur=null}connectedCallback(){super.connectedCallback(),this.simuler()}async simuler(){this.connexion&&void 0!==this.mealId&&(this.preview=await this.connexion.appeler("home_stock/meal/preview",{meal_id:this.mealId,skip_ingredient_ids:this.retirees}),this.partsTouchees||"number"!=typeof this.preview?.servings||(this.partsMangees=this.preview.servings))}async retirerLigne(e){this.retirees=[...this.retirees,e.ingredient_id],this.arme=!1,await this.simuler()}get bloque(){return(this.preview?.blocking.length??0)>0}valider(){this.bloque||this.enCours||(this.arme?this.envoyer():this.arme=!0)}annuler(){this.arme=!1}async envoyer(){if(!this.file||void 0===this.mealId||this.enCours)return;const e=this.partsMangees;if(null===e||e<0)return void(this.erreur="Parts mangées : donne un nombre positif ou zéro.");if(this.preview?.dish&&e>this.preview.dish.parts)return void(this.erreur="On ne mange pas plus de parts que le plat n’en fait.");if(this.partage&&!(this.partsTotal>=1&&this.partsTotal<=24&&this.partsMoi>=0&&this.partsMoi<=this.partsTotal))return void(this.erreur=this.partsTotal>24?"On ne sert pas plus de 24 parts.":"On ne mange pas plus de parts qu’il n’en a été servi.");this.erreur=null,this.enCours=!0,this.arme=!1;const t={meal_id:this.mealId,portions_eaten:e,skip_ingredient_ids:this.retirees};this.partage&&(t.parts_total=this.partsTotal,t.parts_mine=this.partsMoi);const s=this.file.ajouter("home_stock/meal/validate",t);this.file.rejouer?.();const i=await s.sort;this.enCours=!1,this.enAttenteEnvoi="en-attente"===i,"refusee"!==i?this.dispatchEvent(new CustomEvent("repas-valide",{detail:{meal_id:this.mealId},bubbles:!0,composed:!0})):this.erreur="La validation a été refusée."}rendreLigne(e,t){return U`
       <li class="ligne statut-${e.status}">
         <span class="ligne-quantite">${e.label}</span>
         <span class="ligne-nom">${e.product_name??e.raw_text}</span>
-        <span class="ligne-statut">${Kt[e.status]}</span>
-        ${t?I`<button class="retirer" @click=${()=>this.retirerLigne(e)}>
+        <span class="ligne-statut">${vs[e.status]}</span>
+        ${t?U`<button class="retirer" @click=${()=>this.retirerLigne(e)}>
               Retirer
             </button>`:B}
       </li>
-    `}rendreValeur(e,t=""){return"number"!=typeof e?"—":`${De(e)}${t}`}rendrePlat(){const e=this.preview?.dish;return e?I`
+    `}rendreValeur(e,t=""){return"number"!=typeof e?"—":`${Ae(e)}${t}`}rendrePlat(){const e=this.preview?.dish;return e?U`
       <section class="plat">
         <h2>${e.product_name}</h2>
         <dl>
-          <div><dt>Parts</dt><dd class="plat-parts">${De(e.parts)}</dd></div>
+          <div><dt>Parts</dt><dd class="plat-parts">${Ae(e.parts)}</dd></div>
           <div><dt>À consommer avant</dt>
                <dd class="plat-dlc">${e.best_before}</dd></div>
           <div><dt>Coût</dt>
@@ -1982,14 +1909,14 @@ function(e){return(t,s,i)=>((e,t,s)=>(s.configurable=!0,s.enumerable=!0,Reflect.
                <dd class="plat-kcal">${this.rendreValeur(e.kcal," kcal")}</dd></div>
         </dl>
       </section>
-    `:B}rendreParts(){return I`
+    `:B}rendreParts(){return U`
       <section class="parts">
         <label class="partage-bascule">
           <input type="checkbox" .checked=${this.partage}
             @change=${e=>{this.partage=e.target.checked}} />
           Je partage
         </label>
-        ${this.partage?I`
+        ${this.partage?U`
           <div class="compteurs">
             <label class="compteur">
               Parts servies
@@ -2005,7 +1932,7 @@ function(e){return(t,s,i)=>((e,t,s)=>(s.configurable=!0,s.enumerable=!0,Reflect.
             </label>
           </div>`:B}
       </section>
-    `}render(){if(!this.preview)return I`<p class="chargement">Chargement…</p>`;const e=this.preview;return I`
+    `}render(){if(!this.preview)return U`<p class="chargement">Chargement…</p>`;const e=this.preview;return U`
       <h1>${e.recipe?.name??"Repas"}</h1>
 
       <section class="sorties">
@@ -2013,7 +1940,7 @@ function(e){return(t,s,i)=>((e,t,s)=>(s.configurable=!0,s.enumerable=!0,Reflect.
         <ul>${e.lines.map(e=>this.rendreLigne(e,!0))}</ul>
       </section>
 
-      ${e.by_hand.length?I`<section class="a-la-main">
+      ${e.by_hand.length?U`<section class="a-la-main">
             <h2>À sortir à la main</h2>
             <ul>${e.by_hand.map(e=>this.rendreLigne(e,!1))}</ul>
           </section>`:B}
@@ -2023,21 +1950,21 @@ function(e){return(t,s,i)=>((e,t,s)=>(s.configurable=!0,s.enumerable=!0,Reflect.
       <label class="mangees">
         Parts mangées
         <input class="parts-mangees" type="text" inputmode="decimal"
-          .value=${null===this.partsMangees?"":De(this.partsMangees)}
-          @input=${e=>{const t=Oe(e.target.value);this.partsTouchees=!0,t.ok&&(this.partsMangees=t.valeur)}} />
+          .value=${null===this.partsMangees?"":Ae(this.partsMangees)}
+          @input=${e=>{const t=Ce(e.target.value);this.partsTouchees=!0,t.ok&&(this.partsMangees=t.valeur)}} />
       </label>
 
       ${this.rendreParts()}
 
-      ${this.bloque?I`<p class="blocage">
+      ${this.bloque?U`<p class="blocage">
             Il manque du stock pour au moins un ingrédient : ajustez la quantité
             ou retirez ces lignes avant de valider.
           </p>`:B}
 
-      ${this.erreur?I`<p class="erreur">${this.erreur}</p>`:B}
-      ${this.enAttenteEnvoi?I`<p class="en-attente">Enregistré, en attente de réseau.</p>`:B}
+      ${this.erreur?U`<p class="erreur">${this.erreur}</p>`:B}
+      ${this.enAttenteEnvoi?U`<p class="en-attente">Enregistré, en attente de réseau.</p>`:B}
 
-      ${this.arme?I`<p class="sans-retour">
+      ${this.arme?U`<p class="sans-retour">
             Cette validation ne s'annule pas : les mouvements écrits restent au
             journal.
           </p>`:B}
@@ -2047,9 +1974,9 @@ function(e){return(t,s,i)=>((e,t,s)=>(s.configurable=!0,s.enumerable=!0,Reflect.
                 @click=${()=>this.valider()}>
           ${this.arme?"Confirmer la validation":"Valider le repas"}
         </button>
-        ${this.arme?I`<button class="annuler" @click=${()=>this.annuler()}>Annuler</button>`:B}
+        ${this.arme?U`<button class="annuler" @click=${()=>this.annuler()}>Annuler</button>`:B}
       </div>
-    `}};Yt.styles=[Ce,a`
+    `}};fs.styles=[xe,a`
     :host { display: block; padding: 12px; color: var(--hs-text); }
     h1 { font-size: 1.4rem; margin: 0 0 12px; }
     h2 { font-size: 1.05rem; margin: 16px 0 6px; }
@@ -2090,12 +2017,12 @@ function(e){return(t,s,i)=>((e,t,s)=>(s.configurable=!0,s.enumerable=!0,Reflect.
       .ligne { flex-wrap: wrap; }
       .compteurs { flex-direction: column; }
     }
-  `],e([de({attribute:!1})],Yt.prototype,"connexion",void 0),e([de({attribute:!1})],Yt.prototype,"file",void 0),e([de({type:Number})],Yt.prototype,"mealId",void 0),e([pe()],Yt.prototype,"preview",void 0),e([pe()],Yt.prototype,"partsMangees",void 0),e([pe()],Yt.prototype,"partage",void 0),e([pe()],Yt.prototype,"partsTotal",void 0),e([pe()],Yt.prototype,"partsMoi",void 0),e([pe()],Yt.prototype,"retirees",void 0),e([pe()],Yt.prototype,"arme",void 0),e([pe()],Yt.prototype,"enCours",void 0),e([pe()],Yt.prototype,"enAttenteEnvoi",void 0),e([pe()],Yt.prototype,"erreur",void 0),Yt=e([ce("home-stock-validation")],Yt);const Xt="calendar.home_stock_meals";const es=[["breakfast","Petit-déjeuner"],["lunch","Déjeuner"],["dinner","Dîner"],["snack","En-cas"]],ts=["dimanche","lundi","mardi","mercredi","jeudi","vendredi","samedi"];function ss(e,t){const s=new Date(`${e}T12:00:00Z`);return s.setUTCDate(s.getUTCDate()+t),s.toISOString().slice(0,10)}function is(e){const t=new Date(`${e}T12:00:00Z`);return`${ts[t.getUTCDay()]} ${t.getUTCDate()}`}let rs=class extends oe{constructor(){super(...arguments),this.large=!1,this.debut=(new Date).toISOString().slice(0,10),this.repas=[],this.manquants=[],this.armeAnnulation=null,this.message=null,this.carte=null,this.carteDemandee=!1}connectedCallback(){super.connectedCallback(),this.charger()}willUpdate(e){e.has("hass")&&(this.carte&&(this.carte.hass=this.hass),this.demanderCarte())}async demanderCarte(){if(this.carteDemandee||!this.hass)return;const e=function(e){const t=e?.entities;if(t)for(const[e,s]of Object.entries(t))if(e.startsWith("calendar.")&&"home_stock"===s?.platform)return e;return e?.states&&Object.prototype.hasOwnProperty.call(e.states,Xt)?Xt:null}(this.hass);if(!e)return;this.carteDemandee=!0;const t=await async function(e,t=window){if("function"!=typeof t.loadCardHelpers)return null;try{const s=await t.loadCardHelpers();return s&&"function"==typeof s.createCardElement?s.createCardElement({type:"calendar",entities:[e],initial_view:"dayGridMonth"}):null}catch{return null}}(e);t&&(t.hass=this.hass,this.carte=t)}get jours(){const e=this.large?7:1;return Array.from({length:e},(e,t)=>ss(this.debut,t))}async charger(){if(!this.connexion)return;const e=this.jours,t=await this.connexion.appeler("home_stock/meals/list",{start:e[0],end:e[e.length-1]});this.repas=t.meals??[]}async allerA(e){this.debut=ss(this.debut,this.large?7*e:e),this.armeAnnulation=null,await this.charger()}repasDe(e,t){return this.repas.filter(s=>s.day===e&&s.slot_key===t).sort((e,t)=>e.position-t.position)}async poser(e,t){this.file&&(this.file.ajouter("home_stock/meal/plan",{day:e,slot_key:t,note:"Repas",servings:1}),this.file.rejouer?.(),await this.charger())}async deplacer(e,t,s){this.file&&("done"!==e.state?(this.message=null,this.file.ajouter("home_stock/meal/move",{meal_id:e.id,day:t,slot_key:s}),this.file.rejouer?.(),await this.charger()):this.message="Un repas validé ne se déplace pas : ses mouvements portent une date figée.")}async annuler(e){this.armeAnnulation===e.id?this.file&&(this.armeAnnulation=null,this.file.ajouter("home_stock/meal/cancel",{meal_id:e.id}),this.file.rejouer?.(),await this.charger()):this.armeAnnulation=e.id}ouvrirRecette(e){null!==e.recipe_id&&this.dispatchEvent(new CustomEvent("recette-ouverte",{detail:{recipe_id:e.recipe_id,meal_id:e.id},bubbles:!0,composed:!0}))}ouvrirValidation(e){"done"!==e.state&&this.dispatchEvent(new CustomEvent("valider-repas",{detail:{meal_id:e.id},bubbles:!0,composed:!0}))}nomDe(e){return e.recipe_name??e.product_name??e.note??"Repas"}rendreRepas(e){const t=this.nomDe(e),s=this.armeAnnulation===e.id;return I`
+  `],e([de({attribute:!1})],fs.prototype,"connexion",void 0),e([de({attribute:!1})],fs.prototype,"file",void 0),e([de({type:Number})],fs.prototype,"mealId",void 0),e([pe()],fs.prototype,"preview",void 0),e([pe()],fs.prototype,"partsMangees",void 0),e([pe()],fs.prototype,"partage",void 0),e([pe()],fs.prototype,"partsTotal",void 0),e([pe()],fs.prototype,"partsMoi",void 0),e([pe()],fs.prototype,"retirees",void 0),e([pe()],fs.prototype,"arme",void 0),e([pe()],fs.prototype,"enCours",void 0),e([pe()],fs.prototype,"enAttenteEnvoi",void 0),e([pe()],fs.prototype,"erreur",void 0),fs=e([ce("home-stock-validation")],fs);const xs="calendar.home_stock_meals";const ys=[["breakfast","Petit-déjeuner"],["lunch","Déjeuner"],["dinner","Dîner"],["snack","En-cas"]],$s=["dimanche","lundi","mardi","mercredi","jeudi","vendredi","samedi"];function _s(e,t){const s=new Date(`${e}T12:00:00Z`);return s.setUTCDate(s.getUTCDate()+t),s.toISOString().slice(0,10)}function ks(e){const t=new Date(`${e}T12:00:00Z`);return`${$s[t.getUTCDay()]} ${t.getUTCDate()}`}let ws=class extends oe{constructor(){super(...arguments),this.large=!1,this.debut=(new Date).toISOString().slice(0,10),this.repas=[],this.manquants=[],this.armeAnnulation=null,this.message=null,this.carte=null,this.carteDemandee=!1}connectedCallback(){super.connectedCallback(),this.charger()}willUpdate(e){e.has("hass")&&(this.carte&&(this.carte.hass=this.hass),this.demanderCarte())}async demanderCarte(){if(this.carteDemandee||!this.hass)return;const e=function(e){const t=e?.entities;if(t)for(const[e,s]of Object.entries(t))if(e.startsWith("calendar.")&&"home_stock"===s?.platform)return e;return e?.states&&Object.prototype.hasOwnProperty.call(e.states,xs)?xs:null}(this.hass);if(!e)return;this.carteDemandee=!0;const t=await async function(e,t=window){if("function"!=typeof t.loadCardHelpers)return null;try{const s=await t.loadCardHelpers();return s&&"function"==typeof s.createCardElement?s.createCardElement({type:"calendar",entities:[e],initial_view:"dayGridMonth"}):null}catch{return null}}(e);t&&(t.hass=this.hass,this.carte=t)}get jours(){const e=this.large?7:1;return Array.from({length:e},(e,t)=>_s(this.debut,t))}async charger(){if(!this.connexion)return;const e=this.jours,t=await this.connexion.appeler("home_stock/meals/list",{start:e[0],end:e[e.length-1]});this.repas=t.meals??[]}async allerA(e){this.debut=_s(this.debut,this.large?7*e:e),this.armeAnnulation=null,await this.charger()}repasDe(e,t){return this.repas.filter(s=>s.day===e&&s.slot_key===t).sort((e,t)=>e.position-t.position)}async poser(e,t){this.file&&(this.file.ajouter("home_stock/meal/plan",{day:e,slot_key:t,note:"Repas",servings:1}),this.file.rejouer?.(),await this.charger())}async deplacer(e,t,s){this.file&&("done"!==e.state?(this.message=null,this.file.ajouter("home_stock/meal/move",{meal_id:e.id,day:t,slot_key:s}),this.file.rejouer?.(),await this.charger()):this.message="Un repas validé ne se déplace pas : ses mouvements portent une date figée.")}async annuler(e){this.armeAnnulation===e.id?this.file&&(this.armeAnnulation=null,this.file.ajouter("home_stock/meal/cancel",{meal_id:e.id}),this.file.rejouer?.(),await this.charger()):this.armeAnnulation=e.id}ouvrirRecette(e){null!==e.recipe_id&&this.dispatchEvent(new CustomEvent("recette-ouverte",{detail:{recipe_id:e.recipe_id,meal_id:e.id},bubbles:!0,composed:!0}))}ouvrirValidation(e){"done"!==e.state&&this.dispatchEvent(new CustomEvent("valider-repas",{detail:{meal_id:e.id},bubbles:!0,composed:!0}))}nomDe(e){return e.recipe_name??e.product_name??e.note??"Repas"}rendreRepas(e){const t=this.nomDe(e),s=this.armeAnnulation===e.id;return U`
       <div class="repas etat-${e.state}">
         <button class="repas-nom" @click=${()=>this.ouvrirRecette(e)}>
           ${t}
         </button>
-        ${"done"===e.state?I`<span class="valide">validé</span>`:I`
+        ${"done"===e.state?U`<span class="valide">validé</span>`:U`
             <button class="valider-repas" aria-label="Valider ${t}"
                     @click=${()=>this.ouvrirValidation(e)}>
               <hs-icon name="check"></hs-icon>
@@ -2106,33 +2033,33 @@ function(e){return(t,s,i)=>((e,t,s)=>(s.configurable=!0,s.enumerable=!0,Reflect.
               <hs-icon name=${s?"alert":"close"}></hs-icon>
             </button>`}
       </div>
-    `}rendreCase(e,t){const s=this.repasDe(e,t);return I`
+    `}rendreCase(e,t){const s=this.repasDe(e,t);return U`
       <div class="case">
         ${s.map(e=>this.rendreRepas(e))}
         <button class="poser" @click=${()=>this.poser(e,t)}>+</button>
       </div>
-    `}render(){return this.carte?this.rendreCarte():this.rendreGrille()}rendreCarte(){return I`<div class="calendrier">${this.carte}</div>`}rendreGrille(){const e=this.jours;return I`
+    `}render(){return this.carte?this.rendreCarte():this.rendreGrille()}rendreCarte(){return U`<div class="calendrier">${this.carte}</div>`}rendreGrille(){const e=this.jours;return U`
       <div class="entete">
         <button class="precedent-jour" @click=${()=>this.allerA(-1)}>Précédent</button>
-        <span class="periode">${this.large?`${is(e[0])} — ${is(e[e.length-1])}`:is(e[0])}</span>
+        <span class="periode">${this.large?`${ks(e[0])} — ${ks(e[e.length-1])}`:ks(e[0])}</span>
         <button class="suivant-jour" @click=${()=>this.allerA(1)}>Suivant</button>
       </div>
 
-      ${this.message?I`<p class="message">${this.message}</p>`:B}
-      ${this.manquants.length?I`<p class="manquants">${this.manquants.length} produit${this.manquants.length>1?"s":""} à acheter</p>`:B}
+      ${this.message?U`<p class="message">${this.message}</p>`:B}
+      ${this.manquants.length?U`<p class="manquants">${this.manquants.length} produit${this.manquants.length>1?"s":""} à acheter</p>`:B}
 
       <div class="grille ${this.large?"large":"etroit"}">
-        ${this.large?I`<div class="ligne-jours">
+        ${this.large?U`<div class="ligne-jours">
               <span class="coin"></span>
-              ${e.map(e=>I`<span class="jour">${is(e)}</span>`)}
+              ${e.map(e=>U`<span class="jour">${ks(e)}</span>`)}
             </div>`:B}
-        ${es.map(([t,s])=>I`
+        ${ys.map(([t,s])=>U`
           <div class="ligne-creneau">
             <span class="creneau">${s}</span>
             ${e.map(e=>this.rendreCase(e,t))}
           </div>`)}
       </div>
-    `}};rs.styles=[Ce,a`
+    `}};ws.styles=[xe,a`
     :host { display: block; padding: 12px; color: var(--hs-text); }
     /* ha-full-calendar se dimensionne sur son parent (height: "parent") :
        sans hauteur ici, il se replierait à zéro. 78 vh laisse la barre de
@@ -2189,19 +2116,19 @@ function(e){return(t,s,i)=>((e,t,s)=>(s.configurable=!0,s.enumerable=!0,Reflect.
          pleine largeur, une mise en page pensée pour les anciens libellés
          texte « Valider »/« Annuler ». */
     }
-  `],e([de({attribute:!1})],rs.prototype,"connexion",void 0),e([de({attribute:!1})],rs.prototype,"file",void 0),e([de({type:Boolean})],rs.prototype,"large",void 0),e([de({attribute:!1})],rs.prototype,"hass",void 0),e([de({type:String})],rs.prototype,"debut",void 0),e([pe()],rs.prototype,"repas",void 0),e([pe()],rs.prototype,"manquants",void 0),e([pe()],rs.prototype,"armeAnnulation",void 0),e([pe()],rs.prototype,"message",void 0),e([pe()],rs.prototype,"carte",void 0),rs=e([ce("home-stock-planning")],rs);const ns={install:"posée",charge:"rechargée",replacement:"changée",removal:"retirée"};function as(e){return e.orphaned?"entité introuvable":null===e.last_percent?"jamais relevée":"unavailable"===e.state||"unknown"===e.state?`${Math.trunc(e.last_percent)} % — muette depuis le dernier relevé`:`${Math.trunc(e.last_percent)} %`}function os(e){if(!e.spare_label)return null;const t="built_in"!==e.kind,s=e.spare_in_stock??0,i=s>0?`${Number.isInteger(s)?s:s.toFixed(1)} en stock`:(t?"aucune":"aucun")+" en stock";return`${e.cell_count}× ${e.spare_label}, ${i}`}let ls=class extends oe{constructor(){super(...arguments),this.large=!1,this.piles=[],this.aDeclarer=[],this.selection=null,this.evenements=[],this.armee=null,this.refus=null,this.ignoree=null,this.motif="",this.erreurMotif=null}connectedCallback(){super.connectedCallback(),this.charger()}async charger(){if(!this.connexion)return;const[e,t]=await Promise.all([this.connexion.appeler("home_stock/batteries/list"),this.connexion.appeler("home_stock/batteries/discover")]);this.piles=[...e.batteries].sort((e,t)=>(e.last_percent??Number.POSITIVE_INFINITY)-(t.last_percent??Number.POSITIVE_INFINITY)||e.label.localeCompare(t.label)),this.aDeclarer=t.sensors}async ecrire(e,t){if(!this.file)return;const s=this.file.ajouter(e,t);return this.dispatchEvent(new CustomEvent("file-changee",{bubbles:!0,composed:!0})),this.file.rejouer().then(()=>{this.dispatchEvent(new CustomEvent("file-changee",{bubbles:!0,composed:!0}))}),s.reponse}async ouvrir(e){if(this.selection=e.id,this.armee=null,this.refus=null,this.evenements=[],!this.connexion)return;const t=await this.connexion.appeler("home_stock/battery/events",{battery_id:e.id});this.evenements=t.events}async surEvenement(e){const t="built_in"===e.kind||"rechargeable_cell"===e.kind?"charge":"replacement",s=`${e.id}:${t}`;if(this.armee!==s)return void(this.armee=s);this.armee=null;const i=await this.ecrire("home_stock/battery/event",{battery_id:e.id,kind:t});this.refus=i?.spare_refused??null,await this.charger()}async suivre(e){await this.ecrire("home_stock/battery/declare",{label:e.device_name||e.entity_id,kind:"primary",entity_registry_id:e.entity_registry_id,device_id:e.device_id,tracked:!0}),await this.charger()}async confirmerIgnorer(){const e=this.ignoree;e&&(this.motif.trim()?(this.erreurMotif=null,await this.ecrire("home_stock/battery/declare",{label:e.device_name||e.entity_id,kind:"primary",entity_registry_id:e.entity_registry_id,device_id:e.device_id,tracked:!1,exclusion_reason:this.motif.trim()}),this.ignoree=null,this.motif="",await this.charger()):this.erreurMotif="Un motif est nécessaire pour ignorer une pile.")}rendreMotif(){return I`
+  `],e([de({attribute:!1})],ws.prototype,"connexion",void 0),e([de({attribute:!1})],ws.prototype,"file",void 0),e([de({type:Boolean})],ws.prototype,"large",void 0),e([de({attribute:!1})],ws.prototype,"hass",void 0),e([de({type:String})],ws.prototype,"debut",void 0),e([pe()],ws.prototype,"repas",void 0),e([pe()],ws.prototype,"manquants",void 0),e([pe()],ws.prototype,"armeAnnulation",void 0),e([pe()],ws.prototype,"message",void 0),e([pe()],ws.prototype,"carte",void 0),ws=e([ce("home-stock-planning")],ws);const Cs={install:"posée",charge:"rechargée",replacement:"changée",removal:"retirée"};function As(e){return e.orphaned?"entité introuvable":null===e.last_percent?"jamais relevée":"unavailable"===e.state||"unknown"===e.state?`${Math.trunc(e.last_percent)} % — muette depuis le dernier relevé`:`${Math.trunc(e.last_percent)} %`}function Es(e){if(!e.spare_label)return null;const t="built_in"!==e.kind,s=e.spare_in_stock??0,i=s>0?`${Number.isInteger(s)?s:s.toFixed(1)} en stock`:(t?"aucune":"aucun")+" en stock";return`${e.cell_count}× ${e.spare_label}, ${i}`}let qs=class extends oe{constructor(){super(...arguments),this.large=!1,this.piles=[],this.aDeclarer=[],this.selection=null,this.evenements=[],this.armee=null,this.refus=null,this.ignoree=null,this.motif="",this.erreurMotif=null}connectedCallback(){super.connectedCallback(),this.charger()}async charger(){if(!this.connexion)return;const[e,t]=await Promise.all([this.connexion.appeler("home_stock/batteries/list"),this.connexion.appeler("home_stock/batteries/discover")]);this.piles=[...e.batteries].sort((e,t)=>(e.last_percent??Number.POSITIVE_INFINITY)-(t.last_percent??Number.POSITIVE_INFINITY)||e.label.localeCompare(t.label)),this.aDeclarer=t.sensors}async ecrire(e,t){if(!this.file)return;const s=this.file.ajouter(e,t);return this.dispatchEvent(new CustomEvent("file-changee",{bubbles:!0,composed:!0})),this.file.rejouer().then(()=>{this.dispatchEvent(new CustomEvent("file-changee",{bubbles:!0,composed:!0}))}),s.reponse}async ouvrir(e){if(this.selection=e.id,this.armee=null,this.refus=null,this.evenements=[],!this.connexion)return;const t=await this.connexion.appeler("home_stock/battery/events",{battery_id:e.id});this.evenements=t.events}async surEvenement(e){const t="built_in"===e.kind||"rechargeable_cell"===e.kind?"charge":"replacement",s=`${e.id}:${t}`;if(this.armee!==s)return void(this.armee=s);this.armee=null;const i=await this.ecrire("home_stock/battery/event",{battery_id:e.id,kind:t});this.refus=i?.spare_refused??null,await this.charger()}async suivre(e){await this.ecrire("home_stock/battery/declare",{label:e.device_name||e.entity_id,kind:"primary",entity_registry_id:e.entity_registry_id,device_id:e.device_id,tracked:!0}),await this.charger()}async confirmerIgnorer(){const e=this.ignoree;e&&(this.motif.trim()?(this.erreurMotif=null,await this.ecrire("home_stock/battery/declare",{label:e.device_name||e.entity_id,kind:"primary",entity_registry_id:e.entity_registry_id,device_id:e.device_id,tracked:!1,exclusion_reason:this.motif.trim()}),this.ignoree=null,this.motif="",await this.charger()):this.erreurMotif="Un motif est nécessaire pour ignorer une pile.")}rendreMotif(){return U`
       <label class="detail" for="motif">Motif — pourquoi cette pile n’est pas suivie</label>
       <input id="motif" class="motif" .value=${this.motif}
         @input=${e=>{this.motif=e.target.value}}>
-      ${this.erreurMotif?I`<p class="erreur">${this.erreurMotif}</p>`:B}
+      ${this.erreurMotif?U`<p class="erreur">${this.erreurMotif}</p>`:B}
       <button class="action confirmer-ignorer" @click=${()=>this.confirmerIgnorer()}>
         Confirmer et ignorer
       </button>
       <button class="action ignorer annuler-ignorer" @click=${()=>{this.ignoree=null,this.erreurMotif=null}}>Annuler</button>
-    `}rendreADeclarer(){return 0===this.aDeclarer.length?B:I`
+    `}rendreADeclarer(){return 0===this.aDeclarer.length?B:U`
       <section class="section">
         <h2>${this.aDeclarer.length} pile(s) à déclarer</h2>
-        ${this.aDeclarer.map(e=>I`
+        ${this.aDeclarer.map(e=>U`
           <div class="capteur">
             <span class="libelle">${e.device_name??e.entity_id}</span>
             <span class="detail">${e.entity_id}${e.model?` — ${e.model}`:""}</span>
@@ -2212,27 +2139,27 @@ function(e){return(t,s,i)=>((e,t,s)=>(s.configurable=!0,s.enumerable=!0,Reflect.
           ${this.ignoree?.entity_id===e.entity_id?this.rendreMotif():B}
         `)}
       </section>
-    `}rendreFiche(e){const t="built_in"===e.kind||"rechargeable_cell"===e.kind?"charge":"replacement",s=this.armee===`${e.id}:${t}`,i="charge"===t?"de la recharger":"de la changer";return I`
+    `}rendreFiche(e){const t="built_in"===e.kind||"rechargeable_cell"===e.kind?"charge":"replacement",s=this.armee===`${e.id}:${t}`,i="charge"===t?"de la recharger":"de la changer";return U`
       <section class="section">
         <h2>${e.label}</h2>
-        <span class="detail">${e.verb} — ${as(e)}</span>
-        ${os(e)?I`<span class="detail">${os(e)}</span>`:B}
+        <span class="detail">${e.verb} — ${As(e)}</span>
+        ${Es(e)?U`<span class="detail">${Es(e)}</span>`:B}
         <span class="detail">Seuils : ${e.low_percent} % / ${e.keep_percent} %</span>
-        ${e.entity_id?I`<span class="detail">${e.entity_id}</span>`:B}
+        ${e.entity_id?U`<span class="detail">${e.entity_id}</span>`:B}
         <button class="action evenement" @click=${()=>this.surEvenement(e)}>
           ${s?`Confirmer : je viens ${i}`:`Je viens ${i}`}
         </button>
-        ${this.refus?I`<p class="refus">${this.refus}</p>`:B}
+        ${this.refus?U`<p class="refus">${this.refus}</p>`:B}
         <h2>Historique</h2>
-        ${0===this.evenements.length?I`<span class="detail">Aucun événement enregistré.</span>`:this.evenements.map(e=>I`
+        ${0===this.evenements.length?U`<span class="detail">Aucun événement enregistré.</span>`:this.evenements.map(e=>U`
               <span class="evenement-passe">
-                ${function(e){const t=new Date(e);if(Number.isNaN(t.getTime()))return e;const s=e=>String(e).padStart(2,"0");return`${s(t.getDate())}/${s(t.getMonth()+1)}/${t.getFullYear()}`}(e.occurred_at)} — ${ns[e.kind]??e.kind}
+                ${function(e){const t=new Date(e);if(Number.isNaN(t.getTime()))return e;const s=e=>String(e).padStart(2,"0");return`${s(t.getDate())}/${s(t.getMonth()+1)}/${t.getFullYear()}`}(e.occurred_at)} — ${Cs[e.kind]??e.kind}
               </span>`)}
         <button class="action" @click=${()=>{this.selection=null,this.refus=null}}>
           Retour à la liste
         </button>
       </section>
-    `}rendreTableau(){return I`
+    `}rendreTableau(){return U`
       ${this.rendreADeclarer()}
       <section class="section">
         <h2>${this.piles.length} pile(s) suivie(s)</h2>
@@ -2241,33 +2168,33 @@ function(e){return(t,s,i)=>((e,t,s)=>(s.configurable=!0,s.enumerable=!0,Reflect.
             <tr><th>Pile</th><th>À faire</th><th>Niveau</th><th>Rechange</th></tr>
           </thead>
           <tbody>
-            ${this.piles.map(e=>I`
+            ${this.piles.map(e=>U`
               <tr class="ligne">
                 <td class="libelle">
                   <button class="pile ouvrir" @click=${()=>this.ouvrir(e)}>${e.label}</button>
                 </td>
                 <td class="verbe">${e.verb}</td>
-                <td class="detail">${as(e)}</td>
-                <td class="detail">${os(e)??"—"}</td>
+                <td class="detail">${As(e)}</td>
+                <td class="detail">${Es(e)??"—"}</td>
               </tr>
             `)}
           </tbody>
         </table>
       </section>
-    `}render(){const e=this.piles.find(e=>e.id===this.selection)??null;return e?this.rendreFiche(e):this.large?this.rendreTableau():I`
+    `}render(){const e=this.piles.find(e=>e.id===this.selection)??null;return e?this.rendreFiche(e):this.large?this.rendreTableau():U`
       ${this.rendreADeclarer()}
       <section class="section">
         <h2>${this.piles.length} pile(s) suivie(s)</h2>
-        ${this.piles.map(e=>I`
+        ${this.piles.map(e=>U`
           <button class="pile" @click=${()=>this.ouvrir(e)}>
             <span class="libelle">${e.label}</span>
             <span class="verbe">${e.verb}</span>
-            <span class="detail">${as(e)}</span>
-            ${os(e)?I`<span class="detail">${os(e)}</span>`:B}
+            <span class="detail">${As(e)}</span>
+            ${Es(e)?U`<span class="detail">${Es(e)}</span>`:B}
           </button>
         `)}
       </section>
-    `}};ls.styles=[Ce,a`
+    `}};qs.styles=[xe,a`
     :host { display: block; padding: 12px; color: var(--hs-text); box-sizing: border-box; }
     * { box-sizing: border-box; max-width: 100%; }
     /* Un entity_id est long et sans espace (sensor.browser_mod_606bfd06_
@@ -2318,29 +2245,29 @@ function(e){return(t,s,i)=>((e,t,s)=>(s.configurable=!0,s.enumerable=!0,Reflect.
       font-weight: 600;
       background: var(--hs-surface-2); color: var(--hs-text);
     }
-  `],e([de({attribute:!1})],ls.prototype,"connexion",void 0),e([de({type:Boolean})],ls.prototype,"large",void 0),e([de({attribute:!1})],ls.prototype,"file",void 0),e([pe()],ls.prototype,"piles",void 0),e([pe()],ls.prototype,"aDeclarer",void 0),e([pe()],ls.prototype,"selection",void 0),e([pe()],ls.prototype,"evenements",void 0),e([pe()],ls.prototype,"armee",void 0),e([pe()],ls.prototype,"refus",void 0),e([pe()],ls.prototype,"ignoree",void 0),e([pe()],ls.prototype,"motif",void 0),e([pe()],ls.prototype,"erreurMotif",void 0),ls=e([ce("home-stock-piles")],ls);const cs="Sans emplacement";function us(e){const[t,s,i]=e.split("-");return`${i}/${s}/${t}`}function hs(e){return e.warranty_ends_on&&null!==e.days_left?e.days_left<0?`garantie terminée depuis le ${us(e.warranty_ends_on)}`:`garantie jusqu’au ${us(e.warranty_ends_on)} — ${e.days_left} jours`:"garantie non renseignée"}let ds=class extends oe{constructor(){super(...arguments),this.large=!1,this.equipements=[],this.fiche=null,this.armee=null}connectedCallback(){super.connectedCallback(),this.charger()}async charger(){if(!this.connexion)return;const e=await this.connexion.appeler("home_stock/equipment/list");this.equipements=e.equipment}async ouvrir(e){if(!this.connexion)return;this.armee=null;const t=await this.connexion.appeler("home_stock/equipment/get",{equipment_id:e.id});this.fiche=t.equipment}async delier(e){this.armee===e.id?(this.armee=null,this.file&&(this.file.ajouter("home_stock/equipment/consumable/unlink",{consumable_id:e.id}),this.dispatchEvent(new CustomEvent("file-changee",{bubbles:!0,composed:!0})),await this.file.rejouer(),this.dispatchEvent(new CustomEvent("file-changee",{bubbles:!0,composed:!0})),this.fiche&&await this.ouvrir(this.fiche))):this.armee=e.id}groupes(){const e=new Map;for(const t of this.equipements){const s=t.location_name??cs;e.set(s,[...e.get(s)??[],t])}return[...e.entries()].sort(([e],[t])=>e===cs?1:t===cs?-1:e.localeCompare(t))}rendreFiche(e){return I`
+  `],e([de({attribute:!1})],qs.prototype,"connexion",void 0),e([de({type:Boolean})],qs.prototype,"large",void 0),e([de({attribute:!1})],qs.prototype,"file",void 0),e([pe()],qs.prototype,"piles",void 0),e([pe()],qs.prototype,"aDeclarer",void 0),e([pe()],qs.prototype,"selection",void 0),e([pe()],qs.prototype,"evenements",void 0),e([pe()],qs.prototype,"armee",void 0),e([pe()],qs.prototype,"refus",void 0),e([pe()],qs.prototype,"ignoree",void 0),e([pe()],qs.prototype,"motif",void 0),e([pe()],qs.prototype,"erreurMotif",void 0),qs=e([ce("home-stock-piles")],qs);const Ss="Sans emplacement";function Ls(e){const[t,s,i]=e.split("-");return`${i}/${s}/${t}`}function zs(e){return e.warranty_ends_on&&null!==e.days_left?e.days_left<0?`garantie terminée depuis le ${Ls(e.warranty_ends_on)}`:`garantie jusqu’au ${Ls(e.warranty_ends_on)} — ${e.days_left} jours`:"garantie non renseignée"}let Ps=class extends oe{constructor(){super(...arguments),this.large=!1,this.equipements=[],this.fiche=null,this.armee=null}connectedCallback(){super.connectedCallback(),this.charger()}async charger(){if(!this.connexion)return;const e=await this.connexion.appeler("home_stock/equipment/list");this.equipements=e.equipment}async ouvrir(e){if(!this.connexion)return;this.armee=null;const t=await this.connexion.appeler("home_stock/equipment/get",{equipment_id:e.id});this.fiche=t.equipment}async delier(e){this.armee===e.id?(this.armee=null,this.file&&(this.file.ajouter("home_stock/equipment/consumable/unlink",{consumable_id:e.id}),this.dispatchEvent(new CustomEvent("file-changee",{bubbles:!0,composed:!0})),await this.file.rejouer(),this.dispatchEvent(new CustomEvent("file-changee",{bubbles:!0,composed:!0})),this.fiche&&await this.ouvrir(this.fiche))):this.armee=e.id}groupes(){const e=new Map;for(const t of this.equipements){const s=t.location_name??Ss;e.set(s,[...e.get(s)??[],t])}return[...e.entries()].sort(([e],[t])=>e===Ss?1:t===Ss?-1:e.localeCompare(t))}rendreFiche(e){return U`
       <section class="section">
         <h2>${e.name}</h2>
-        <span class="detail">${e.location_name??cs}</span>
-        ${e.brand||e.model?I`
+        <span class="detail">${e.location_name??Ss}</span>
+        ${e.brand||e.model?U`
           <span class="detail">${[e.brand,e.model].filter(Boolean).join(" ")}</span>`:B}
-        ${e.serial?I`<span class="detail">N° de série : ${e.serial}</span>`:B}
-        ${e.purchased_on?I`<span class="detail">Acheté le ${us(e.purchased_on)}</span>`:I`<span class="detail">Date d’achat non renseignée</span>`}
-        <span class="detail">${hs(e)}</span>
-        ${e.manual_media_id||e.manual_url?I`
+        ${e.serial?U`<span class="detail">N° de série : ${e.serial}</span>`:B}
+        ${e.purchased_on?U`<span class="detail">Acheté le ${Ls(e.purchased_on)}</span>`:U`<span class="detail">Date d’achat non renseignée</span>`}
+        <span class="detail">${zs(e)}</span>
+        ${e.manual_media_id||e.manual_url?U`
           <span class="detail lien">
             Notice : ${e.manual_url??e.manual_media_id}
             ${e.manual_introuvable?" — fichier introuvable":""}
-          </span>`:I`<span class="detail">Notice non renseignée</span>`}
+          </span>`:U`<span class="detail">Notice non renseignée</span>`}
 
         <h2>Consommables</h2>
-        ${0===e.consumables.length?I`<span class="detail">Aucun consommable rattaché.</span>`:e.consumables.map(e=>I`
+        ${0===e.consumables.length?U`<span class="detail">Aucun consommable rattaché.</span>`:e.consumables.map(e=>U`
               <div class="equipement">
                 <span class="libelle">${e.product_name}</span>
                 <span class="detail">
                   ${e.label??e.role} — ${function(e){const t=e.in_stock??0;return t<=0?"aucun en stock":`${Number.isInteger(t)?t:t.toFixed(1)} en stock`}(e)}
                 </span>
-                ${null!==e.low_value?I`
+                ${null!==e.low_value?U`
                   <span class="detail">
                     Seuils : ${e.low_value} / ${e.keep_value}
                     ${"percent"===e.unit?"%":e.unit??""}
@@ -2352,7 +2279,7 @@ function(e){return(t,s,i)=>((e,t,s)=>(s.configurable=!0,s.enumerable=!0,Reflect.
             `)}
 
         <h2>Piles</h2>
-        ${0===e.batteries.length?I`<span class="detail">Aucune pile rattachée.</span>`:e.batteries.map(e=>I`
+        ${0===e.batteries.length?U`<span class="detail">Aucune pile rattachée.</span>`:e.batteries.map(e=>U`
               <span class="detail">
                 ${e.label} — ${e.verb}${null!==e.last_percent?` — ${Math.trunc(e.last_percent)} %`:" — jamais relevée"}
               </span>`)}
@@ -2361,13 +2288,13 @@ function(e){return(t,s,i)=>((e,t,s)=>(s.configurable=!0,s.enumerable=!0,Reflect.
           Retour à la liste
         </button>
       </section>
-    `}rendreTableau(){return I`
+    `}rendreTableau(){return U`
       <table class="tableau">
         <thead>
           <tr><th>Appareil</th><th>Emplacement</th><th>Garantie</th><th>Consommables</th></tr>
         </thead>
         <tbody>
-          ${this.equipements.map(e=>I`
+          ${this.equipements.map(e=>U`
             <tr class="ligne">
               <td class="libelle">
                 <button class="equipement ouvrir" @click=${()=>this.ouvrir(e)}>
@@ -2375,26 +2302,26 @@ function(e){return(t,s,i)=>((e,t,s)=>(s.configurable=!0,s.enumerable=!0,Reflect.
                 </button>
               </td>
               <td class="detail">${e.location_name??"Sans emplacement"}</td>
-              <td class="detail">${hs(e)}</td>
+              <td class="detail">${zs(e)}</td>
               <td class="detail">${e.consumable_count||"—"}</td>
             </tr>
           `)}
         </tbody>
       </table>
-    `}render(){return this.fiche?this.rendreFiche(this.fiche):this.large?this.rendreTableau():I`
-      ${this.groupes().map(([e,t])=>I`
+    `}render(){return this.fiche?this.rendreFiche(this.fiche):this.large?this.rendreTableau():U`
+      ${this.groupes().map(([e,t])=>U`
         <section class="section">
           <h2 class="emplacement">${e}</h2>
-          ${t.map(e=>I`
+          ${t.map(e=>U`
             <button class="equipement" @click=${()=>this.ouvrir(e)}>
               <span class="libelle">${e.name}</span>
-              <span class="detail">${hs(e)}</span>
-              ${e.consumable_count?I`<span class="detail">${e.consumable_count} consommable(s)</span>`:B}
+              <span class="detail">${zs(e)}</span>
+              ${e.consumable_count?U`<span class="detail">${e.consumable_count} consommable(s)</span>`:B}
             </button>
           `)}
         </section>
       `)}
-    `}};ds.styles=[Ce,a`
+    `}};Ps.styles=[xe,a`
     :host { display: block; padding: 12px; color: var(--hs-text); box-sizing: border-box; }
     * { box-sizing: border-box; max-width: 100%; }
     /* Un entity_id est long et sans espace (sensor.browser_mod_606bfd06_
@@ -2438,7 +2365,10 @@ function(e){return(t,s,i)=>((e,t,s)=>(s.configurable=!0,s.enumerable=!0,Reflect.
       font-weight: 600;
       background: var(--hs-surface-2); color: var(--hs-text);
     }
-  `],e([de({attribute:!1})],ds.prototype,"connexion",void 0),e([de({type:Boolean})],ds.prototype,"large",void 0),e([de({attribute:!1})],ds.prototype,"file",void 0),e([pe()],ds.prototype,"equipements",void 0),e([pe()],ds.prototype,"fiche",void 0),e([pe()],ds.prototype,"armee",void 0),ds=e([ce("home-stock-equipements")],ds);let ps=class extends oe{constructor(){super(...arguments),this.donnees=null,this.large=!1,this.enAttente=0,this.cocheesLocalement=new Set,this.decocheesLocalement=new Set,this.retireesLocalement=new Set,this.saisie=""}connectedCallback(){super.connectedCallback(),this.charger()}async charger(){this.connexion&&(this.donnees=await this.connexion.appeler("home_stock/list/items"),this.cocheesLocalement=new Set,this.decocheesLocalement=new Set,this.retireesLocalement=new Set)}ecrire(e,t){this.file&&(this.file.ajouter(e,t),this.avertirFile(),this.file.rejouer().then(()=>{this.avertirFile(),this.charger()}))}avertirFile(){this.dispatchEvent(new CustomEvent("file-changee",{bubbles:!0,composed:!0}))}estCochee(e){return!this.decocheesLocalement.has(e.id)&&(this.cocheesLocalement.has(e.id)||null!==e.checked_at)}cocher(e){this.cocheesLocalement=new Set(this.cocheesLocalement).add(e.id);const t=new Set(this.decocheesLocalement);t.delete(e.id),this.decocheesLocalement=t,this.ecrire("home_stock/list/check",{item_id:e.id})}decocher(e){this.decocheesLocalement=new Set(this.decocheesLocalement).add(e.id);const t=new Set(this.cocheesLocalement);t.delete(e.id),this.cocheesLocalement=t,this.ecrire("home_stock/list/uncheck",{item_id:e.id})}retirer(e){this.retireesLocalement=new Set(this.retireesLocalement).add(e.id),this.ecrire("home_stock/list/remove",{item_id:e.id})}ajouter(){const e=this.saisie.trim();e&&(this.ecrire("home_stock/list/add",{free_text:e}),this.saisie="")}origines(e){return e.claims.map(e=>e.detail).filter(Boolean).join(" · ")}rendreLigne(e,t){const s=e.product_name??e.free_text??"",i=this.origines(e);return I`
+  `],e([de({attribute:!1})],Ps.prototype,"connexion",void 0),e([de({type:Boolean})],Ps.prototype,"large",void 0),e([de({attribute:!1})],Ps.prototype,"file",void 0),e([pe()],Ps.prototype,"equipements",void 0),e([pe()],Ps.prototype,"fiche",void 0),e([pe()],Ps.prototype,"armee",void 0),Ps=e([ce("home-stock-equipements")],Ps);function Ms(e){return e.base_unit&&"piece"!==e.base_unit?` ${e.base_unit}`:""}let js=class extends oe{constructor(){super(...arguments),this.data=null,this.large=!1,this.enAttente=0,this.cocheesLocalement=new Set,this.decocheesLocalement=new Set,this.retireesLocalement=new Set,this.saisie=""}connectedCallback(){super.connectedCallback(),this.charger()}async charger(){this.connexion&&(this.data=await this.connexion.appeler("home_stock/list/items"),this.cocheesLocalement=new Set,this.decocheesLocalement=new Set,this.retireesLocalement=new Set)}ecrire(e,t){this.file&&(this.file.ajouter(e,t),this.avertirFile(),this.file.rejouer().then(()=>{this.avertirFile(),this.charger()}))}avertirFile(){this.dispatchEvent(new CustomEvent("file-changee",{bubbles:!0,composed:!0}))}estCochee(e){return!this.decocheesLocalement.has(e.id)&&(this.cocheesLocalement.has(e.id)||null!==e.checked_at)}cocher(e){this.cocheesLocalement=new Set(this.cocheesLocalement).add(e.id);const t=new Set(this.decocheesLocalement);t.delete(e.id),this.decocheesLocalement=t,this.ecrire("home_stock/list/check",{item_id:e.id})}decocher(e){this.decocheesLocalement=new Set(this.decocheesLocalement).add(e.id);const t=new Set(this.cocheesLocalement);t.delete(e.id),this.cocheesLocalement=t,this.ecrire("home_stock/list/uncheck",{item_id:e.id})}retirer(e){this.retireesLocalement=new Set(this.retireesLocalement).add(e.id),this.ecrire("home_stock/list/remove",{item_id:e.id})}ajouter(){const e=this.saisie.trim();e&&(this.ecrire("home_stock/list/add",{free_text:e}),this.saisie="")}origines(e){return e.claims.map(e=>e.detail).filter(Boolean).join(" · ")}renderQuantity(e){const t=this.money?.locale,s=function(e,t="fr"){const s=e.quantity,i=e.scanned_quantity;if(null===s||null==i||!(i>0))return null;const r=Ee(i,t),n=Ee(s,t),a=Ms(e);return{text:`${r}/${n}${a}`,spoken:`${r} sur ${n}${a}`,complete:i>=s}}(e,t);return s?U`
+      <p class="quantite fraction ${s.complete?"fraction-complete":""}">
+        <span role="img" aria-label=${s.spoken}>${s.text}</span>
+      </p>`:U`<p class="quantite">${function(e,t="fr"){return null===e.quantity?"ce qu’il faut":`${Ee(e.quantity,t)}${Ms(e)}`}(e,t)}</p>`}rendreLigne(e,t){const s=e.product_name??e.free_text??"",i=this.origines(e);return U`
       <article class="ligne ${t?"ligne-cochee":""}">
         <button class=${t?"decocher":"cocher"}
           aria-label=${t?`Décocher ${s}`:`Cocher ${s}`}
@@ -2447,20 +2377,20 @@ function(e){return(t,s,i)=>((e,t,s)=>(s.configurable=!0,s.enumerable=!0,Reflect.
         </button>
         <div class="infos">
           <p class="nom">${s}</p>
-          <p class="quantite">${function(e){if(null===e.quantity)return"ce qu’il faut";const t=e.base_unit&&"piece"!==e.base_unit?` ${e.base_unit}`:"";return`${e.quantity}${t}`}(e)}</p>
-          ${i?I`<p class="origines">${i}</p>`:B}
+          ${this.renderQuantity(e)}
+          ${i?U`<p class="origines">${i}</p>`:B}
         </div>
         <button class="retirer" aria-label=${`Retirer ${s} de la liste`}
           @click=${()=>this.retirer(e)}>×</button>
       </article>
-    `}render(){const e=this.donnees;if(!e)return I`<p class="vide">Liste indisponible.</p>`;const t=e.items.filter(e=>!this.retireesLocalement.has(e.id)),s=t.filter(e=>!this.estCochee(e)),i=t.filter(e=>this.estCochee(e)),r=e.estimate;return I`
+    `}render(){const e=this.data;if(!e)return U`<p class="vide">Liste indisponible.</p>`;const t=e.items.filter(e=>!this.retireesLocalement.has(e.id)),s=t.filter(e=>!this.estCochee(e)),i=t.filter(e=>this.estCochee(e)),r=e.estimate;return U`
       <section class="bandeau">
         <p class="magasin">${e.store_name??"Ordre par défaut"}</p>
-        <p class="compte">${`${s.length} ligne${s.length>1?"s":""} — ≈ ${ze(r.amount,this.money)}`}</p>
+        <p class="compte">${`${s.length} ligne${s.length>1?"s":""} — ≈ ${$e(r.amount,this.money)}`}</p>
         <p class="confiance">${`estimation sur ${r.priced} ligne${r.priced>1?"s":""} sur ${r.total}`}</p>
       </section>
 
-      ${this.enAttente>0?I`
+      ${this.enAttente>0?U`
         <p class="en-attente">
           ${this.enAttente} envoi${this.enAttente>1?"s":""} en attente de réseau
         </p>
@@ -2473,24 +2403,24 @@ function(e){return(t,s,i)=>((e,t,s)=>(s.configurable=!0,s.enumerable=!0,Reflect.
         <button class="ajouter" @click=${this.ajouter}>Ajouter</button>
       </section>
 
-      ${0===s.length?I`
+      ${0===s.length?U`
         <p class="vide">Rien à acheter pour l’instant.</p>
       `:B}
 
-      ${(()=>{const e=function(e){const t=[];for(const s of e){const e=s.aisle_name??"Sans rayon",i=t[t.length-1];i&&i.rayon===e?i.lignes.push(s):t.push({rayon:e,lignes:[s]})}return t}(s).map(e=>I`
+      ${(()=>{const e=function(e){const t=[];for(const s of e){const e=s.aisle_name??"Sans rayon",i=t[t.length-1];i&&i.rayon===e?i.lignes.push(s):t.push({rayon:e,lignes:[s]})}return t}(s).map(e=>U`
           <section class="rayon">
             <h3 class="rayon-nom">${e.rayon}</h3>
             ${e.lignes.map(e=>this.rendreLigne(e,!1))}
           </section>
-        `);return this.large?I`<div class="rayons-colonnes">${e}</div>`:e})()}
+        `);return this.large?U`<div class="rayons-colonnes">${e}</div>`:e})()}
 
-      ${i.length>0?I`
+      ${i.length>0?U`
         <section class="cochees">
           <h3 class="rayon-nom">Dans le chariot (${i.length})</h3>
           ${i.map(e=>this.rendreLigne(e,!0))}
         </section>
       `:B}
-    `}};ps.styles=[Ce,a`
+    `}};js.styles=[xe,a`
     :host { display: block; padding: 12px; box-sizing: border-box; color: var(--hs-text); }
     .bandeau {
       display: flex; flex-wrap: wrap; align-items: baseline; gap: 8px;
@@ -2534,27 +2464,28 @@ function(e){return(t,s,i)=>((e,t,s)=>(s.configurable=!0,s.enumerable=!0,Reflect.
     .infos { flex: 1; min-width: 0; }
     .nom { margin: 0; }
     .quantite { margin: 2px 0 0; font-size: 0.9rem; color: var(--hs-text-2); }
+    .fraction-complete { color: var(--success-color, #43a047); font-weight: 600; }
     .origines { margin: 2px 0 0; font-size: 0.8rem; color: var(--hs-text-2); }
     .retirer {
       min-width: var(--hs-touch); min-height: var(--hs-touch); border-radius: 8px; border: none; font-size: 1.2rem;
       background: var(--hs-surface-2); color: var(--hs-text); flex-shrink: 0;
     }
-  `],e([de({attribute:!1})],ps.prototype,"donnees",void 0),e([de({attribute:!1})],ps.prototype,"connexion",void 0),e([de({attribute:!1})],ps.prototype,"money",void 0),e([de({type:Boolean})],ps.prototype,"large",void 0),e([de({attribute:!1})],ps.prototype,"file",void 0),e([de({attribute:!1})],ps.prototype,"enAttente",void 0),e([pe()],ps.prototype,"cocheesLocalement",void 0),e([pe()],ps.prototype,"decocheesLocalement",void 0),e([pe()],ps.prototype,"retireesLocalement",void 0),e([pe()],ps.prototype,"saisie",void 0),ps=e([ce("home-stock-list")],ps);const ms={pending:"Lecture en cours…",read:"Ticket lu",failed:"Lecture impossible",applied:"Prix appliqués",discarded:"Ticket abandonné"};let gs=class extends oe{constructor(){super(...arguments),this.ticket=null,this.large=!1,this.enAttente=0,this.agentConfigure=!0,this.erreur=null,this.applicationArmee=!1}ecrire(e,t){this.file&&(this.file.ajouter(e,t),this.avertirFile(),this.file.rejouer().then(()=>this.avertirFile()))}avertirFile(){this.dispatchEvent(new CustomEvent("file-changee",{bubbles:!0,composed:!0}))}async surPhoto(e){const t=e.target,s=t.files?.[0],i=this.televerser??(e=>this.connexion.televerserMedia(e,"media-source://media_source/local/home_stock/receipts"));if(!s||!this.televerser&&!this.connexion)return;let r;this.erreur=null;try{r=await i(s)}catch(e){return void(this.erreur=function(e){const t=String(e?.message??e);return t.includes("401")?"Votre session a expiré : rechargez la page, puis reprenez la photo.":t.includes("403")?"Le téléversement demande un compte administrateur : connectez-vous avec celui du foyer.":t.includes("413")?"Photo refusée : elle dépasse 20 Mo. Reprenez-la en moins grand.":t.includes("415")||t.toLowerCase().includes("image")?"Photo refusée : seules les images sont acceptées.":`Le téléversement a échoué (${t}).`}(e))}this.ecrire("home_stock/receipt/submit",{media_content_id:r})}rapprocher(e,t){this.ecrire("home_stock/receipt/line/match",{line_id:e.id,shopping_line_id:t,state:"confirmed"})}ignorer(e){this.ecrire("home_stock/receipt/line/match",{line_id:e.id,shopping_line_id:null,state:"ignored"})}reessayer(){this.ticket&&this.ecrire("home_stock/receipt/retry",{receipt_id:this.ticket.id})}appliquer(){this.ticket&&(this.ecrire("home_stock/receipt/apply",{receipt_id:this.ticket.id}),this.applicationArmee=!1)}mouvementsACorriger(){const e=this.ticket;if(!e)return 0;const t=new Set(e.lines.filter(e=>null!==e.line_id&&"ignored"!==e.match_state).map(e=>e.line_id));return e.cart_lines.filter(e=>t.has(e.id)).reduce((e,t)=>e+(t.movements??0),0)}chariotPour(e){return null===e.line_id?null:this.ticket?.cart_lines.find(t=>t.id===e.line_id)??null}rendreLigne(e){const t=this.chariotPour(e),s=e.candidates[0]??null;return I`
+  `],e([de({attribute:!1})],js.prototype,"data",void 0),e([de({attribute:!1})],js.prototype,"connexion",void 0),e([de({attribute:!1})],js.prototype,"money",void 0),e([de({type:Boolean})],js.prototype,"large",void 0),e([de({attribute:!1})],js.prototype,"file",void 0),e([de({attribute:!1})],js.prototype,"enAttente",void 0),e([pe()],js.prototype,"cocheesLocalement",void 0),e([pe()],js.prototype,"decocheesLocalement",void 0),e([pe()],js.prototype,"retireesLocalement",void 0),e([pe()],js.prototype,"saisie",void 0),js=e([ce("home-stock-list")],js);const Vs={pending:"Lecture en cours…",read:"Ticket lu",failed:"Lecture impossible",applied:"Prix appliqués",discarded:"Ticket abandonné"};let Hs=class extends oe{constructor(){super(...arguments),this.ticket=null,this.large=!1,this.enAttente=0,this.agentConfigure=!0,this.sessionId=null,this.erreur=null,this.applicationArmee=!1}ecrire(e,t){this.file&&(this.file.ajouter(e,t),this.avertirFile(),this.file.rejouer().then(()=>this.avertirFile()))}avertirFile(){this.dispatchEvent(new CustomEvent("file-changee",{bubbles:!0,composed:!0}))}async surPhoto(e){const t=e.target,s=t.files?.[0],i=this.televerser??(e=>this.connexion.televerserMedia(e,"media-source://media_source/local/home_stock/receipts"));if(!s||null===this.sessionId||!this.televerser&&!this.connexion)return;let r;this.erreur=null;try{r=await i(s)}catch(e){return void(this.erreur=function(e){const t=String(e?.message??e);return t.includes("401")?"Votre session a expiré : rechargez la page, puis reprenez la photo.":t.includes("403")?"Le téléversement demande un compte administrateur : connectez-vous avec celui du foyer.":t.includes("413")?"Photo refusée : elle dépasse 20 Mo. Reprenez-la en moins grand.":t.includes("415")||t.toLowerCase().includes("image")?"Photo refusée : seules les images sont acceptées.":`Le téléversement a échoué (${t}).`}(e))}this.ecrire("home_stock/receipt/submit",{media_content_id:r,session_id:this.sessionId})}rapprocher(e,t){this.ecrire("home_stock/receipt/line/match",{line_id:e.id,shopping_line_id:t,state:"confirmed"})}ignorer(e){this.ecrire("home_stock/receipt/line/match",{line_id:e.id,shopping_line_id:null,state:"ignored"})}reessayer(){this.ticket&&this.ecrire("home_stock/receipt/retry",{receipt_id:this.ticket.id})}appliquer(){this.ticket&&(this.ecrire("home_stock/receipt/apply",{receipt_id:this.ticket.id}),this.applicationArmee=!1)}mouvementsACorriger(){const e=this.ticket;if(!e)return 0;const t=new Set(e.lines.filter(e=>null!==e.line_id&&"ignored"!==e.match_state).map(e=>e.line_id));return e.cart_lines.filter(e=>t.has(e.id)).reduce((e,t)=>e+(t.movements??0),0)}chariotPour(e){return null===e.line_id?null:this.ticket?.cart_lines.find(t=>t.id===e.line_id)??null}rendreLigne(e){const t=this.chariotPour(e),s=e.candidates[0]??null;return U`
       <article class="ligne-ticket">
         <div class="cote-ticket">
           <p class="libelle">${e.label}</p>
-          <p class="prix">${null===e.total_price?"—":ze(e.total_price,this.money)}</p>
+          <p class="prix">${null===e.total_price?"—":$e(e.total_price,this.money)}</p>
         </div>
         <div class="cote-chariot">
-          ${t?I`
+          ${t?U`
             <p class="rapproche">${t.article_label??t.product_name}</p>
-          `:I`
+          `:U`
             <p class="orphelin">Aucune ligne de panier — Scanner l’article pour la rattacher</p>
           `}
-          ${"ignored"===e.match_state?I`<p class="ignoree">Ignorée</p>`:B}
+          ${"ignored"===e.match_state?U`<p class="ignoree">Ignorée</p>`:B}
         </div>
         <div class="actions-ligne">
-          ${s?I`
+          ${s?U`
             <button class="rapprocher" @click=${()=>this.rapprocher(e,s.line_id)}>
               ${s.label}
             </button>
@@ -2562,18 +2493,20 @@ function(e){return(t,s,i)=>((e,t,s)=>(s.configurable=!0,s.enumerable=!0,Reflect.
           <button class="ignorer" @click=${()=>this.ignorer(e)}>Ignorer</button>
         </div>
       </article>
-    `}render(){if(!this.agentConfigure)return I`
+    `}render(){if(!this.agentConfigure)return U`
         <p class="vide">
           Aucune entité de lecture n’est configurée : choisissez-en une dans les
           réglages du garde-manger pour photographier vos tickets.
-        </p>`;const e=this.ticket;return I`
-      ${this.enAttente>0?I`
+        </p>`;const e=this.ticket;return U`
+      ${this.enAttente>0?U`
         <p class="en-attente">
           ${this.enAttente} envoi${this.enAttente>1?"s":""} en attente de réseau
         </p>
       `:B}
 
-      ${null===e?I`
+      ${null===e&&null===this.sessionId?U`
+        <p class="vide">${"Aucun ticket ouvert. On photographie un ticket depuis Courses, une fois les courses terminées."}</p>
+      `:null===e?U`
         <section class="bloc-principal">
           <label class="prendre-photo">
             Photographier le ticket
@@ -2583,58 +2516,58 @@ function(e){return(t,s,i)=>((e,t,s)=>(s.configurable=!0,s.enumerable=!0,Reflect.
         </section>
       `:this.rendreTicket(e)}
 
-      ${this.erreur?I`<p class="erreur">${this.erreur}</p>`:B}
-    `}rendreTicket(e){const t=this.mouvementsACorriger();return I`
+      ${this.erreur?U`<p class="erreur">${this.erreur}</p>`:B}
+    `}rendreTicket(e){const t=this.mouvementsACorriger();return U`
       <section class="entete">
-        <p class="etat">${ms[e.state]}</p>
-        ${null!==e.total?I`
-          <p class="total">${ze(e.total,this.money)}</p>
+        <p class="etat">${Vs[e.state]}</p>
+        ${null!==e.total?U`
+          <p class="total">${$e(e.total,this.money)}</p>
         `:B}
       </section>
 
-      ${e.error?I`<p class="erreur">${e.error}</p>`:B}
+      ${e.error?U`<p class="erreur">${e.error}</p>`:B}
 
-      ${null!==e.total_gap?I`
+      ${null!==e.total_gap?U`
         <p class="ecart">
-          ${`La somme des lignes s’écarte du total de ${ze(Math.abs(e.total_gap),this.money)}.`}
+          ${`La somme des lignes s’écarte du total de ${$e(Math.abs(e.total_gap),this.money)}.`}
         </p>
       `:B}
 
-      ${"failed"===e.state?I`
+      ${"failed"===e.state?U`
         <button class="reessayer" @click=${this.reessayer}>Réessayer la lecture</button>
       `:B}
 
-      ${this.large?I`
+      ${this.large?U`
         <div class="deux-volets">
           <aside class="volet-ticket">
             <h2 class="titre-volet">Ticket lu</h2>
-            ${e.raw?I`<pre class="texte-lu">${e.raw}</pre>`:I`<p class="pas-encore-lu">Le ticket n’a pas encore été lu :
+            ${e.raw?U`<pre class="texte-lu">${e.raw}</pre>`:U`<p class="pas-encore-lu">Le ticket n’a pas encore été lu :
                   rien à comparer pour l’instant.</p>`}
           </aside>
           <section class="bloc-principal volet-lignes">
             ${e.lines.map(e=>this.rendreLigne(e))}
           </section>
         </div>
-      `:I`
+      `:U`
         <section class="bloc-principal">
           ${e.lines.map(e=>this.rendreLigne(e))}
         </section>
       `}
 
-      ${this.applicationArmee?I`
+      ${this.applicationArmee?U`
         <div class="confirmation">
           <p class="avertissement">${0===t?"Aucun mouvement déjà écrit ne sera corrigé.":`${t} mouvement${t>1?"s":""} déjà écrit${t>1?"s":""} seront corrigés.`}</p>
           <button class="confirmer-application" @click=${this.appliquer}>Confirmer</button>
           <button class="annuler-application"
             @click=${()=>{this.applicationArmee=!1}}>Annuler</button>
         </div>
-      `:I`
+      `:U`
         <button class="appliquer" ?disabled=${"read"!==e.state}
           @click=${()=>{this.applicationArmee=!0}}>
           Appliquer les prix
         </button>
       `}
-    `}};gs.styles=[Ce,a`
+    `}};Hs.styles=[xe,a`
     :host { display: block; padding: 12px; box-sizing: border-box; color: var(--hs-text); }
     .vide { color: var(--hs-text-2); text-align: center; }
     .en-attente { text-align: center; color: var(--hs-text-2); font-size: 0.85rem; margin: 4px 0 8px; }
@@ -2704,33 +2637,33 @@ function(e){return(t,s,i)=>((e,t,s)=>(s.configurable=!0,s.enumerable=!0,Reflect.
       background: var(--hs-surface-2); color: var(--hs-text);
     }
     .avertissement { margin: 12px 0 0; font-size: 0.9rem; }
-  `],e([de({attribute:!1})],gs.prototype,"ticket",void 0),e([de({attribute:!1})],gs.prototype,"connexion",void 0),e([de({attribute:!1})],gs.prototype,"money",void 0),e([de({type:Boolean})],gs.prototype,"large",void 0),e([de({attribute:!1})],gs.prototype,"file",void 0),e([de({attribute:!1})],gs.prototype,"enAttente",void 0),e([de({attribute:!1})],gs.prototype,"agentConfigure",void 0),e([de({attribute:!1})],gs.prototype,"televerser",void 0),e([pe()],gs.prototype,"erreur",void 0),e([pe()],gs.prototype,"applicationArmee",void 0),gs=e([ce("home-stock-ticket")],gs);const bs="ha-list-nav",vs="ha-list-item-button";let fs=class extends oe{constructor(){super(...arguments),this.items=[],this.label=null,this.unsubscribes=[]}connectedCallback(){super.connectedCallback(),this.unsubscribes=[bs,vs].map(e=>lt(e,()=>this.requestUpdate()))}disconnectedCallback(){super.disconnectedCallback();for(const e of this.unsubscribes)e();this.unsubscribes=[]}select(e){this.dispatchEvent(new CustomEvent("hs-item-selected",{detail:{id:e},bubbles:!0,composed:!0}))}render(){return ot(bs)&&ot(vs)?I`
+  `],e([de({attribute:!1})],Hs.prototype,"ticket",void 0),e([de({attribute:!1})],Hs.prototype,"connexion",void 0),e([de({attribute:!1})],Hs.prototype,"money",void 0),e([de({type:Boolean})],Hs.prototype,"large",void 0),e([de({attribute:!1})],Hs.prototype,"file",void 0),e([de({attribute:!1})],Hs.prototype,"enAttente",void 0),e([de({attribute:!1})],Hs.prototype,"agentConfigure",void 0),e([de({attribute:!1})],Hs.prototype,"sessionId",void 0),e([de({attribute:!1})],Hs.prototype,"televerser",void 0),e([pe()],Hs.prototype,"erreur",void 0),e([pe()],Hs.prototype,"applicationArmee",void 0),Hs=e([ce("home-stock-ticket")],Hs);const Rs="ha-list-nav",Ts="ha-list-item-button";let Is=class extends oe{constructor(){super(...arguments),this.items=[],this.label=null,this.unsubscribes=[]}connectedCallback(){super.connectedCallback(),this.unsubscribes=[Rs,Ts].map(e=>Qe(e,()=>this.requestUpdate()))}disconnectedCallback(){super.disconnectedCallback();for(const e of this.unsubscribes)e();this.unsubscribes=[]}select(e){this.dispatchEvent(new CustomEvent("hs-item-selected",{detail:{id:e},bubbles:!0,composed:!0}))}render(){return Be(Rs)&&Be(Ts)?U`
         <ha-list-nav aria-label=${this.label??B}>
-          ${this.items.map(e=>I`
+          ${this.items.map(e=>U`
             <ha-list-item-button data-id=${e.id} headline=${e.label}
               supporting-text=${e.supporting??B}
               @click=${()=>this.select(e.id)}>
-              ${e.icon?I`<hs-icon slot="start" name=${e.icon}></hs-icon>`:B}
-              ${e.trailing?I`<span slot="end">${e.trailing}</span>`:B}
+              ${e.icon?U`<hs-icon slot="start" name=${e.icon}></hs-icon>`:B}
+              ${e.trailing?U`<span slot="end">${e.trailing}</span>`:B}
               <hs-icon slot="end" name="chevron"></hs-icon>
             </ha-list-item-button>`)}
-        </ha-list-nav>`:I`
+        </ha-list-nav>`:U`
       <nav aria-label=${this.label??B}>
         <ul>
-          ${this.items.map(e=>I`
+          ${this.items.map(e=>U`
             <li>
               <button class="row" data-id=${e.id} @click=${()=>this.select(e.id)}>
-                ${e.icon?I`<hs-icon name=${e.icon}></hs-icon>`:B}
+                ${e.icon?U`<hs-icon name=${e.icon}></hs-icon>`:B}
                 <span class="text">
                   <span class="label">${e.label}</span>
-                  ${e.supporting?I`<span class="supporting">${e.supporting}</span>`:B}
+                  ${e.supporting?U`<span class="supporting">${e.supporting}</span>`:B}
                 </span>
-                ${e.trailing?I`<span class="trailing">${e.trailing}</span>`:B}
+                ${e.trailing?U`<span class="trailing">${e.trailing}</span>`:B}
                 <hs-icon name="chevron"></hs-icon>
               </button>
             </li>`)}
         </ul>
-      </nav>`}};function xs(e,t){const s=/^(\d{4})-(\d{2})-(\d{2})$/.exec(e.purchased_on??""),i=s?new Date(Number(s[1]),Number(s[2])-1,Number(s[3])):new Date(e.captured_at);return Number.isNaN(i.getTime())?e.purchased_on??e.captured_at:new Intl.DateTimeFormat(t,{dateStyle:"medium"}).format(i)}fs.styles=[Ce,a`
+      </nav>`}};function Ds(e,t){const s=/^(\d{4})-(\d{2})-(\d{2})$/.exec(e.purchased_on??""),i=s?new Date(Number(s[1]),Number(s[2])-1,Number(s[3])):new Date(e.captured_at);return Number.isNaN(i.getTime())?e.purchased_on??e.captured_at:new Intl.DateTimeFormat(t,{dateStyle:"medium"}).format(i)}Is.styles=[xe,a`
     :host { display: block; }
     ul { list-style: none; margin: 0; padding: 0; }
     .row {
@@ -2750,96 +2683,85 @@ function(e){return(t,s,i)=>((e,t,s)=>(s.configurable=!0,s.enumerable=!0,Reflect.
     .row .supporting, .row .trailing { color: var(--hs-text-2); font-size: 0.875rem; }
     .row hs-icon, ha-list-item-button hs-icon { color: var(--hs-text-2); }
     ha-list-item-button { --ha-row-item-min-height: var(--hs-touch); }
-  `],e([de({attribute:!1})],fs.prototype,"items",void 0),e([de({type:String})],fs.prototype,"label",void 0),fs=e([ce("hs-nav-list")],fs);let $s=class extends oe{constructor(){super(...arguments),this.tickets=null,this.error=null,this.choisir=e=>{this.dispatchEvent(new CustomEvent("ticket-choisi",{detail:{receipt_id:Number(e.detail.id)},bubbles:!0,composed:!0}))}}connectedCallback(){super.connectedCallback(),this.charger()}async charger(){if(this.connexion)try{const e=await this.connexion.appeler("home_stock/receipt/list");this.tickets=e.receipts,this.error=null}catch{this.error="Impossible de charger les tickets — réessayez plus tard."}}render(){if(this.error)return I`<p class="error" role="alert">${this.error}</p>`;if(null===this.tickets)return I``;if(0===this.tickets.length)return I`<p class="empty">Aucun ticket pour l’instant : photographiez-le à la fin des courses.</p>`;const e=this.money?.locale??navigator.language,t=this.tickets.map(t=>({id:String(t.id),label:[xs(t,e),t.store_name].filter(Boolean).join(" · "),supporting:ms[t.state]??t.state,trailing:null!==t.total&&this.money?ze(t.total,this.money):void 0,icon:"receipt"}));return I`
+  `],e([de({attribute:!1})],Is.prototype,"items",void 0),e([de({type:String})],Is.prototype,"label",void 0),Is=e([ce("hs-nav-list")],Is);let Os=class extends oe{constructor(){super(...arguments),this.tickets=null,this.error=null,this.choisir=e=>{this.dispatchEvent(new CustomEvent("ticket-choisi",{detail:{receipt_id:Number(e.detail.id)},bubbles:!0,composed:!0}))}}connectedCallback(){super.connectedCallback(),this.charger()}async charger(){if(this.connexion)try{const e=await this.connexion.appeler("home_stock/receipt/list");this.tickets=e.receipts,this.error=null}catch{this.error="Impossible de charger les tickets — réessayez plus tard."}}render(){if(this.error)return U`<p class="error" role="alert">${this.error}</p>`;if(null===this.tickets)return U``;if(0===this.tickets.length)return U`<p class="empty">Aucun ticket pour l’instant : photographiez-le à la fin des courses.</p>`;const e=this.money?.locale??navigator.language,t=this.tickets.map(t=>({id:String(t.id),label:[Ds(t,e),t.store_name].filter(Boolean).join(" · "),supporting:Vs[t.state]??t.state,trailing:null!==t.total&&this.money?$e(t.total,this.money):void 0,icon:"receipt"}));return U`
       <hs-card>
         <hs-nav-list label="Tickets" .items=${t} @hs-item-selected=${this.choisir}></hs-nav-list>
-      </hs-card>`}};$s.styles=[Ce,a`
+      </hs-card>`}};Os.styles=[xe,a`
     :host {
       display: block;
       max-width: 600px; margin: 0 auto;
       padding: var(--hs-space-4) var(--hs-space-3) var(--hs-space-6);
     }
     .empty, .error { margin: var(--hs-space-4) var(--hs-space-2); color: var(--hs-text-2); }
-  `],e([de({attribute:!1})],$s.prototype,"connexion",void 0),e([de({attribute:!1})],$s.prototype,"money",void 0),e([pe()],$s.prototype,"tickets",void 0),e([pe()],$s.prototype,"error",void 0),$s=e([ce("home-stock-tickets")],$s);const ys=[{title:"Cuisine",rows:[{screen:"planning",label:"Planning",icon:"calendar"},{screen:"recettes",label:"Recettes",icon:"recipe"},{screen:"journal",label:"Ce que j’ai mangé",icon:"eat"}]},{title:"Maison",rows:[{screen:"piles",label:"Piles",icon:"battery"},{screen:"equipements",label:"Équipements",icon:"tools"}]},{title:"Historique",rows:[{screen:"tickets",label:"Tickets",icon:"receipt"},{screen:"catalogue",label:"Catalogue",icon:"catalog"}]},{title:null,rows:[{screen:"reglages",label:"Réglages",icon:"settings"}]}];let _s=class extends oe{constructor(){super(...arguments),this.choose=e=>{this.dispatchEvent(new CustomEvent("ecran-choisi",{detail:{screen:e.detail.id},bubbles:!0,composed:!0}))}}render(){return ys.map(e=>I`
+  `],e([de({attribute:!1})],Os.prototype,"connexion",void 0),e([de({attribute:!1})],Os.prototype,"money",void 0),e([pe()],Os.prototype,"tickets",void 0),e([pe()],Os.prototype,"error",void 0),Os=e([ce("home-stock-tickets")],Os);const Fs=[{title:"Cuisine",rows:[{screen:"planning",label:"Planning",icon:"calendar"},{screen:"recettes",label:"Recettes",icon:"recipe"},{screen:"journal",label:"Ce que j’ai mangé",icon:"eat"}]},{title:"Maison",rows:[{screen:"piles",label:"Piles",icon:"battery"},{screen:"equipements",label:"Équipements",icon:"tools"}]},{title:"Historique",rows:[{screen:"tickets",label:"Tickets",icon:"receipt"},{screen:"catalogue",label:"Catalogue",icon:"catalog"}]},{title:null,rows:[{screen:"reglages",label:"Réglages",icon:"settings"}]}];let Us=class extends oe{constructor(){super(...arguments),this.choose=e=>{this.dispatchEvent(new CustomEvent("ecran-choisi",{detail:{screen:e.detail.id},bubbles:!0,composed:!0}))}}render(){return Fs.map(e=>U`
       <section class="groupe">
-        ${e.title?I`<h2 class="groupe-titre">${e.title}</h2>`:B}
+        ${e.title?U`<h2 class="groupe-titre">${e.title}</h2>`:B}
         <hs-card>
           <hs-nav-list .label=${e.title??e.rows[0].label}
             .items=${e.rows.map(e=>({id:e.screen,label:e.label,icon:e.icon}))}
             @hs-item-selected=${this.choose}></hs-nav-list>
         </hs-card>
-      </section>`)}};function ks(e){const t=e.connexion?.money();switch(e.screen){case"fiche":if(!e.lookup)break;return I`
+      </section>`)}};function Ns(e){const t=e.connexion?.money();switch(e.screen){case"fiche":if(!e.lookup)break;return U`
         <home-stock-fiche .result=${e.lookup}
-          .mode=${"shopping"===e.session?.session?.state?"panier":"rangement"}
-          .connexion=${e.connexion} .file=${e.file} @article-pret=${e.on.itemReady}>
-        </home-stock-fiche>`;case"courses":return function(e){const t="shopping"===e.session?.session?.state,s=e.linesToStore.length;return I`
-    <home-stock-session .data=${e.session} .connexion=${e.connexion}
-      .money=${e.connexion?.money()} .file=${e.file} .enAttente=${e.pending}
-      @session-changee=${e.on.sessionChanged} @file-changee=${e.on.queueChanged}>
-    </home-stock-session>
-    ${s>0?I`
-      <hs-button class="ranger" variant="primary" full
-        @click=${()=>e.on.navigate("rangement")}>
-        ${`Ranger ${s} article${s>1?"s":""}`}
-      </hs-button>`:B}
-    ${t&&e.session?I`
-      <home-stock-panier .data=${e.session} .connexion=${e.connexion}
-        .money=${e.connexion?.money()} .file=${e.file} .enAttente=${e.pending}
-        @file-changee=${e.on.queueChanged}>
-      </home-stock-panier>`:B}`}(e);case"rangement":return I`
-        <home-stock-rangement .lignes=${e.linesToStore} .connexion=${e.connexion} .file=${e.file}
-          .enAttente=${e.pending}
-          @ligne-autonome-rangee=${e.on.standaloneStored} @termine=${e.on.putAwayDone}
-          @file-changee=${e.on.queueChanged}>
-        </home-stock-rangement>`;case"stock":return I`
+          .mode=${e.shopping?"panier":"rangement"} .money=${t}
+          .connexion=${e.connexion} .file=${e.file} @article-pret=${e.on.itemReady}
+          @article-range=${e.on.putAway} @file-changee=${e.on.queueChanged}>
+        </home-stock-fiche>`;case"courses":return U`
+        <home-stock-courses .connexion=${e.connexion} .file=${e.file} .money=${t}
+          .locale=${t?.locale??e.hass.language}
+          .session=${e.session} .finished=${e.finishedTrip}
+          @session-changee=${e.on.sessionChanged} @terminer-courses=${e.on.finish}
+          @courses-fermees=${e.on.finishedClosed} @file-changee=${e.on.queueChanged}>
+        </home-stock-courses>`;case"stock":return U`
         <home-stock-stock .connexion=${e.connexion} .file=${e.file}
           .locale=${t?.locale??e.hass.language} @file-changee=${e.on.queueChanged}>
-        </home-stock-stock>`;case"catalogue":return I`
+        </home-stock-stock>`;case"catalogue":return U`
         <home-stock-catalogue .connexion=${e.connexion} .file=${e.file} .enAttente=${e.pending}
           .large=${e.large} @file-changee=${e.on.queueChanged}>
-        </home-stock-catalogue>`;case"plus":return I`
-        <home-stock-plus @ecran-choisi=${t=>e.on.navigate(t.detail.screen)}></home-stock-plus>`;case"reglages":return I`
+        </home-stock-catalogue>`;case"plus":return U`
+        <home-stock-plus @ecran-choisi=${t=>e.on.navigate(t.detail.screen)}></home-stock-plus>`;case"reglages":return U`
         <home-stock-reglages .connexion=${e.connexion} .file=${e.file} .enAttente=${e.pending}
           .large=${e.large} @file-changee=${e.on.queueChanged}>
-        </home-stock-reglages>`;case"consommation":return I`
+        </home-stock-reglages>`;case"consommation":return U`
         <home-stock-consommation .connexion=${e.connexion} .file=${e.file}
           .productId=${e.productToEat} .batchId=${e.batchToEat}>
-        </home-stock-consommation>`;case"journal":return I`
+        </home-stock-consommation>`;case"journal":return U`
         <home-stock-journal .connexion=${e.connexion} .file=${e.file} .money=${t}
           .large=${e.large} @file-changee=${e.on.queueChanged}>
-        </home-stock-journal>`;case"recettes":return I`
+        </home-stock-journal>`;case"recettes":return U`
         <home-stock-recettes .connexion=${e.connexion} .file=${e.file}
           .enAttente=${e.pending} @file-changee=${e.on.queueChanged}>
-        </home-stock-recettes>`;case"recette":if(null===e.recipe)break;return I`
+        </home-stock-recettes>`;case"recette":if(null===e.recipe)break;return U`
         <home-stock-recette .connexion=${e.connexion} .file=${e.file}
           .recipeId=${e.recipe} .mealId=${e.recipeMeal} @recette-fermee=${e.on.recipeClosed}>
-        </home-stock-recette>`;case"validation":if(null===e.mealToValidate)break;return I`
+        </home-stock-recette>`;case"validation":if(null===e.mealToValidate)break;return U`
         <home-stock-validation .connexion=${e.connexion} .file=${e.file}
           .mealId=${e.mealToValidate} @file-changee=${e.on.queueChanged}>
-        </home-stock-validation>`;case"planning":return I`
+        </home-stock-validation>`;case"planning":return U`
         <home-stock-planning .connexion=${e.connexion} .file=${e.file} .hass=${e.hass}
           .large=${e.large} @file-changee=${e.on.queueChanged}>
-        </home-stock-planning>`;case"piles":return I`
+        </home-stock-planning>`;case"piles":return U`
         <home-stock-piles .connexion=${e.connexion} .file=${e.file}
           .large=${e.large} @file-changee=${e.on.queueChanged}>
-        </home-stock-piles>`;case"equipements":return I`
+        </home-stock-piles>`;case"equipements":return U`
         <home-stock-equipements .connexion=${e.connexion} .file=${e.file}
           .large=${e.large} @file-changee=${e.on.queueChanged}>
-        </home-stock-equipements>`;case"liste":return I`
+        </home-stock-equipements>`;case"liste":return U`
         <home-stock-list .connexion=${e.connexion} .file=${e.file} .money=${t}
           .enAttente=${e.pending} .large=${e.large} @file-changee=${e.on.queueChanged}>
-        </home-stock-list>`;case"ticket":return I`
+        </home-stock-list>`;case"ticket":return U`
         <home-stock-ticket .connexion=${e.connexion} .file=${e.file} .money=${t}
           .enAttente=${e.pending} .ticket=${e.receipt}
-          .agentConfigure=${e.receiptAgentConfigured} .large=${e.large}
+          .agentConfigure=${e.receiptAgentConfigured} .sessionId=${e.receiptSessionId}
+          .large=${e.large}
           @file-changee=${e.on.queueChanged}>
-        </home-stock-ticket>`;case"tickets":return I`
+        </home-stock-ticket>`;case"tickets":return U`
         <home-stock-tickets .connexion=${e.connexion} .money=${t}
-          @ticket-choisi=${e.on.receiptChosen}></home-stock-tickets>`}return I`
+          @ticket-choisi=${e.on.receiptChosen}></home-stock-tickets>`}return U`
     <home-stock-scanner .session=${e.session?.session?{store:e.session.session.store}:null}
       .money=${t} .derniereFiche=${e.lastSheet} .enAttente=${e.pending}
       @code-lu=${e.on.codeRead}>
-    </home-stock-scanner>`}_s.styles=[Ce,a`
+    </home-stock-scanner>`}Us.styles=[xe,a`
     :host {
       display: block;
       max-width: 600px; margin: 0 auto;
@@ -2851,9 +2773,9 @@ function(e){return(t,s,i)=>((e,t,s)=>(s.configurable=!0,s.enumerable=!0,Reflect.
       color: var(--hs-text-2);
       font-size: 0.875rem; font-weight: 500;
     }
-  `],_s=e([ce("home-stock-plus")],_s);const ws=[{id:"list",label:"Liste",icon:"list",root:"liste"},{id:"stock",label:"Stock",icon:"package",root:"stock"},{id:"shopping",label:"Courses",icon:"cart",root:"courses"},{id:"more",label:"Plus",icon:"more",root:"plus"}],Cs=[{screen:"liste",label:"Liste de courses",segment:"list",root:!0,parent:null},{screen:"stock",label:"Stock",segment:"stock",root:!0,parent:null},{screen:"courses",label:"Courses",segment:"shopping",root:!0,parent:null},{screen:"plus",label:"Plus",segment:"more",root:!0,parent:null},{screen:"scanner",label:"Scanner",segment:"scan",root:!1,parent:"stock",contextual:!0},{screen:"fiche",label:"Article",segment:"item",param:"code",root:!1,parent:"stock",contextual:!0},{screen:"consommation",label:"Manger",segment:"eat",param:"id",root:!1,parent:"stock",contextual:!0},{screen:"ticket",label:"Ticket",segment:"more/receipt",param:"id",paramOptional:!0,root:!1,parent:"tickets",contextual:!0},{screen:"rangement",label:"Rangement",segment:"put-away",root:!1,parent:"courses"},{screen:"planning",label:"Planning",segment:"more/planner",root:!1,parent:"plus"},{screen:"recettes",label:"Recettes",segment:"more/recipes",root:!1,parent:"plus"},{screen:"piles",label:"Piles",segment:"more/batteries",root:!1,parent:"plus"},{screen:"equipements",label:"Équipements",segment:"more/equipment",root:!1,parent:"plus"},{screen:"journal",label:"Ce que j’ai mangé",segment:"more/log",root:!1,parent:"plus"},{screen:"tickets",label:"Tickets",segment:"more/receipts",root:!1,parent:"plus"},{screen:"catalogue",label:"Catalogue",segment:"more/catalog",root:!1,parent:"plus"},{screen:"reglages",label:"Réglages",segment:"more/settings",root:!1,parent:"plus"},{screen:"recette",label:"Recette",segment:"recipe",param:"id",root:!1,parent:"recettes"},{screen:"validation",label:"Validation du repas",segment:"validate",param:"id",root:!1,parent:"planning"}],As=new Map(Cs.map(e=>[e.screen,e]));function Es(e){const t=As.get(e);if(!t)throw new Error(`Screen missing from the destination table: ${e}`);return t}function qs(e){const t=Es(e);return Boolean(t.param)&&!t.paramOptional}function Ls(e){return Es(e).parent}function Ss(e){return!0===Es(e).contextual}function Ps(e){let t=e;for(let e=Ls(t);null!==e;e=Ls(e))t=e;const s=ws.find(e=>e.root===t);if(!s)throw new Error(`No tab has this root: ${t}`);return s.id}let Ms=class extends oe{constructor(){super(...arguments),this.current="liste",this.tab=null,this.rail=!1,this.badges={},this.action=null}choose(e){this.dispatchEvent(new CustomEvent("onglet-choisi",{detail:{tab:e},bubbles:!0,composed:!0}))}render(){const e=this.tab??Ps(this.current);return I`
+  `],Us=e([ce("home-stock-plus")],Us);const Bs=[{id:"list",label:"Liste",icon:"list",root:"liste"},{id:"stock",label:"Stock",icon:"package",root:"stock"},{id:"shopping",label:"Courses",icon:"cart",root:"courses"},{id:"more",label:"Plus",icon:"more",root:"plus"}],Qs=[{screen:"liste",label:"Liste de courses",segment:"list",root:!0,parent:null},{screen:"stock",label:"Stock",segment:"stock",root:!0,parent:null},{screen:"courses",label:"Courses",segment:"shopping",root:!0,parent:null},{screen:"plus",label:"Plus",segment:"more",root:!0,parent:null},{screen:"scanner",label:"Scanner",segment:"scan",root:!1,parent:"stock",contextual:!0},{screen:"fiche",label:"Article",segment:"item",param:"code",root:!1,parent:"stock",contextual:!0},{screen:"consommation",label:"Manger",segment:"eat",param:"id",root:!1,parent:"stock",contextual:!0},{screen:"ticket",label:"Ticket",segment:"more/receipt",param:"id",paramOptional:!0,root:!1,parent:"tickets",contextual:!0},{screen:"planning",label:"Planning",segment:"more/planner",root:!1,parent:"plus"},{screen:"recettes",label:"Recettes",segment:"more/recipes",root:!1,parent:"plus"},{screen:"piles",label:"Piles",segment:"more/batteries",root:!1,parent:"plus"},{screen:"equipements",label:"Équipements",segment:"more/equipment",root:!1,parent:"plus"},{screen:"journal",label:"Ce que j’ai mangé",segment:"more/log",root:!1,parent:"plus"},{screen:"tickets",label:"Tickets",segment:"more/receipts",root:!1,parent:"plus"},{screen:"catalogue",label:"Catalogue",segment:"more/catalog",root:!1,parent:"plus"},{screen:"reglages",label:"Réglages",segment:"more/settings",root:!1,parent:"plus"},{screen:"recette",label:"Recette",segment:"recipe",param:"id",root:!1,parent:"recettes"},{screen:"validation",label:"Validation du repas",segment:"validate",param:"id",root:!1,parent:"planning"}],Zs=new Map(Qs.map(e=>[e.screen,e]));function Js(e){const t=Zs.get(e);if(!t)throw new Error(`Screen missing from the destination table: ${e}`);return t}function Ws(e){const t=Js(e);return Boolean(t.param)&&!t.paramOptional}function Gs(e){return Js(e).parent}function Ks(e){return!0===Js(e).contextual}function Ys(e){let t=e;for(let e=Gs(t);null!==e;e=Gs(e))t=e;const s=Bs.find(e=>e.root===t);if(!s)throw new Error(`No tab has this root: ${t}`);return s.id}let Xs=class extends oe{constructor(){super(...arguments),this.current="liste",this.tab=null,this.rail=!1,this.badges={},this.action=null}choose(e){this.dispatchEvent(new CustomEvent("onglet-choisi",{detail:{tab:e},bubbles:!0,composed:!0}))}render(){const e=this.tab??Ys(this.current);return U`
       <nav class="barre ${this.rail?"rail":""}">
-        ${this.action?I`
+        ${this.action?U`
           <button class="action" aria-label=${this.action.label}
                   @click=${()=>this.dispatchEvent(new CustomEvent("action-primaire",{bubbles:!0,composed:!0}))}>
             <!-- The accessible name comes from the button, not the icon:
@@ -2861,7 +2783,7 @@ function(e){return(t,s,i)=>((e,t,s)=>(s.configurable=!0,s.enumerable=!0,Reflect.
             <hs-icon name=${this.action.icon}></hs-icon>
             <span class="action-libelle">${this.action.text}</span>
           </button>`:B}
-        ${ws.map(t=>{const s=this.badges[t.id]??0,i=t.id===e;return I`
+        ${Bs.map(t=>{const s=this.badges[t.id]??0,i=t.id===e;return U`
             <button class="destination ${i?"active":""}"
                     data-tab=${t.id}
                     aria-current=${i?"page":B}
@@ -2869,9 +2791,9 @@ function(e){return(t,s,i)=>((e,t,s)=>(s.configurable=!0,s.enumerable=!0,Reflect.
                     @click=${()=>this.choose(t.id)}>
               <hs-icon name=${t.icon}></hs-icon>
               <span>${t.label}</span>
-              ${s>0?I`<span class="badge">${s}</span>`:B}
+              ${s>0?U`<span class="badge">${s}</span>`:B}
             </button>`})}
-      </nav>`}};Ms.styles=[Ce,a`
+      </nav>`}};Xs.styles=[xe,a`
     :host { display: block; }
     .barre {
       position: relative;
@@ -2945,7 +2867,7 @@ function(e){return(t,s,i)=>((e,t,s)=>(s.configurable=!0,s.enumerable=!0,Reflect.
       background: var(--hs-accent); color: var(--hs-on-accent);
       font-size: 0.7rem; line-height: 18px; text-align: center;
     }
-  `],e([de({attribute:!1})],Ms.prototype,"current",void 0),e([de({attribute:!1})],Ms.prototype,"tab",void 0),e([de({type:Boolean})],Ms.prototype,"rail",void 0),e([de({attribute:!1})],Ms.prototype,"badges",void 0),e([de({attribute:!1})],Ms.prototype,"action",void 0),Ms=e([ce("hs-nav-bar")],Ms);const zs=a`
+  `],e([de({attribute:!1})],Xs.prototype,"current",void 0),e([de({attribute:!1})],Xs.prototype,"tab",void 0),e([de({type:Boolean})],Xs.prototype,"rail",void 0),e([de({attribute:!1})],Xs.prototype,"badges",void 0),e([de({attribute:!1})],Xs.prototype,"action",void 0),Xs=e([ce("hs-nav-bar")],Xs);const ei=a`
   .icon-button {
     display: inline-flex; align-items: center; justify-content: center;
     min-height: var(--hs-touch); min-width: var(--hs-touch);
@@ -2954,32 +2876,32 @@ function(e){return(t,s,i)=>((e,t,s)=>(s.configurable=!0,s.enumerable=!0,Reflect.
     font-family: var(--hs-font);
   }
   .icon-button:focus-visible { outline: 2px solid var(--hs-accent); outline-offset: -2px; }
-`,js="ha-menu-button";let Vs=class extends oe{constructor(){super(...arguments),this.narrow=!1,this.label="Barre latérale",this.toggle=()=>{this.dispatchEvent(new Event("hass-toggle-menu",{bubbles:!0,composed:!0}))}}connectedCallback(){super.connectedCallback(),this.unsubscribe=lt(js,()=>this.requestUpdate())}disconnectedCallback(){super.disconnectedCallback(),this.unsubscribe?.(),this.unsubscribe=void 0}render(){if(ot(js))return I`<ha-menu-button .hass=${this.hass} .narrow=${this.narrow}></ha-menu-button>`;return!this.hass?.kioskMode&&(this.narrow||"always_hidden"===this.hass?.dockedSidebar)?I`
+`,ti="ha-menu-button";let si=class extends oe{constructor(){super(...arguments),this.narrow=!1,this.label="Barre latérale",this.toggle=()=>{this.dispatchEvent(new Event("hass-toggle-menu",{bubbles:!0,composed:!0}))}}connectedCallback(){super.connectedCallback(),this.unsubscribe=Qe(ti,()=>this.requestUpdate())}disconnectedCallback(){super.disconnectedCallback(),this.unsubscribe?.(),this.unsubscribe=void 0}render(){if(Be(ti))return U`<ha-menu-button .hass=${this.hass} .narrow=${this.narrow}></ha-menu-button>`;return!this.hass?.kioskMode&&(this.narrow||"always_hidden"===this.hass?.dockedSidebar)?U`
       <button class="icon-button" aria-label=${this.label} @click=${this.toggle}>
         <hs-icon name="menu"></hs-icon>
-      </button>`:B}};Vs.styles=[Ce,zs,a`
+      </button>`:B}};si.styles=[xe,ei,a`
     :host { display: inline-flex; }
-  `],e([de({attribute:!1})],Vs.prototype,"hass",void 0),e([de({type:Boolean})],Vs.prototype,"narrow",void 0),e([de({type:String})],Vs.prototype,"label",void 0),Vs=e([ce("hs-menu-button")],Vs);const Rs="ha-icon-button-arrow-prev";let Hs=class extends oe{constructor(){super(...arguments),this.label="Retour"}connectedCallback(){super.connectedCallback(),this.unsubscribe=lt(Rs,()=>this.requestUpdate())}disconnectedCallback(){super.disconnectedCallback(),this.unsubscribe?.(),this.unsubscribe=void 0}render(){if(ot(Rs))return I`<ha-icon-button-arrow-prev .label=${this.label}></ha-icon-button-arrow-prev>`;const e="rtl"===document.dir;return I`
+  `],e([de({attribute:!1})],si.prototype,"hass",void 0),e([de({type:Boolean})],si.prototype,"narrow",void 0),e([de({type:String})],si.prototype,"label",void 0),si=e([ce("hs-menu-button")],si);const ii="ha-icon-button-arrow-prev";let ri=class extends oe{constructor(){super(...arguments),this.label="Retour"}connectedCallback(){super.connectedCallback(),this.unsubscribe=Qe(ii,()=>this.requestUpdate())}disconnectedCallback(){super.disconnectedCallback(),this.unsubscribe?.(),this.unsubscribe=void 0}render(){if(Be(ii))return U`<ha-icon-button-arrow-prev .label=${this.label}></ha-icon-button-arrow-prev>`;const e="rtl"===document.dir;return U`
       <button class="icon-button ${e?"rtl":""}" aria-label=${this.label}>
         <hs-icon name="back"></hs-icon>
-      </button>`}};Hs.styles=[Ce,zs,a`
+      </button>`}};ri.styles=[xe,ei,a`
     :host { display: inline-flex; }
     .rtl hs-icon { transform: scaleX(-1); }
-  `],e([de({type:String})],Hs.prototype,"label",void 0),Hs=e([ce("hs-back-button")],Hs);let Ts=class extends oe{constructor(){super(...arguments),this.current="liste",this.narrow=!1,this.pending=0,this.error=null,this.back=()=>{this.dispatchEvent(new CustomEvent("back-requested",{bubbles:!0,composed:!0}))}}render(){const e=Es(this.current);return I`
+  `],e([de({type:String})],ri.prototype,"label",void 0),ri=e([ce("hs-back-button")],ri);let ni=class extends oe{constructor(){super(...arguments),this.current="liste",this.narrow=!1,this.pending=0,this.error=null,this.back=()=>{this.dispatchEvent(new CustomEvent("back-requested",{bubbles:!0,composed:!0}))}}render(){const e=Js(this.current);return U`
       <div class="barre">
-        ${e.root?I`<hs-menu-button .hass=${this.hass} .narrow=${this.narrow}></hs-menu-button>`:I`<hs-back-button label="Retour" @click=${this.back}></hs-back-button>`}
+        ${e.root?U`<hs-menu-button .hass=${this.hass} .narrow=${this.narrow}></hs-menu-button>`:U`<hs-back-button label="Retour" @click=${this.back}></hs-back-button>`}
         <span class="titre">${e.label}</span>
-        ${this.pending>0?I`
+        ${this.pending>0?U`
           <span class="attente">
             <hs-icon name="clock"></hs-icon>${this.pending} en attente
           </span>`:B}
       </div>
-      ${this.error?I`
+      ${this.error?U`
         <p class="erreur" role="alert">
           <hs-icon name="alert"></hs-icon>
           <span class="message-erreur">${this.error}</span>
           <button class="fermer-erreur" @click=${()=>this.dispatchEvent(new CustomEvent("error-acknowledged",{bubbles:!0,composed:!0}))}>OK</button>
-        </p>`:B}`}};Ts.styles=[Ce,a`
+        </p>`:B}`}};ni.styles=[xe,a`
     :host { display: block; }
     /* HA's toolbar: --app-header-* with the card colours as fallback, so a
        theme that styles HA's own header styles this one too. */
@@ -3022,46 +2944,20 @@ function(e){return(t,s,i)=>((e,t,s)=>(s.configurable=!0,s.enumerable=!0,Reflect.
       font-weight: 600; cursor: pointer;
       font-family: var(--hs-font);
     }
-  `],e([de({attribute:!1})],Ts.prototype,"current",void 0),e([de({attribute:!1})],Ts.prototype,"hass",void 0),e([de({type:Boolean})],Ts.prototype,"narrow",void 0),e([de({type:Number})],Ts.prototype,"pending",void 0),e([de({attribute:!1})],Ts.prototype,"error",void 0),Ts=e([ce("hs-header")],Ts);const Os=a`
+  `],e([de({attribute:!1})],ni.prototype,"current",void 0),e([de({attribute:!1})],ni.prototype,"hass",void 0),e([de({type:Boolean})],ni.prototype,"narrow",void 0),e([de({type:Number})],ni.prototype,"pending",void 0),e([de({attribute:!1})],ni.prototype,"error",void 0),ni=e([ce("hs-header")],ni);const ai=a`
   :host { display: block; height: 100%; background: var(--hs-surface-2); }
   /* DOM order: the bar BEFORE the column, so the rail sits on the left in a
      row. In column-reverse the bar goes back to the bottom without leaving
      its DOM place — tab order intact, and no dvh nor :has(), absent from
-     Chrome 100 (the kitchen tablet). position: relative carries the
-     overlay. */
-  .coquille { position: relative; display: flex; flex-direction: column-reverse; height: 100%; }
+     Chrome 100 (the kitchen tablet). */
+  .coquille { display: flex; flex-direction: column-reverse; height: 100%; }
   .coquille.large { flex-direction: row; }
   .column { flex: 1; display: flex; flex-direction: column; min-height: 0; }
   .contenu { flex: 1; overflow-y: auto; }
   .navigation { flex: 0 0 auto; }
-  .ranger { display: block; margin: var(--hs-space-3); }
-  /* An opaque overlay that ALSO covers the bar: while a leave is armed, no
-     other destination is a tap away. No native dialog (Chrome 100), no
-     inset either: the four sides say it just as well. */
-  .confirmation-quitter-rangement {
-    position: absolute; top: 0; right: 0; bottom: 0; left: 0; z-index: 2;
-    display: flex; flex-direction: column; justify-content: center;
-    gap: var(--hs-space-2);
-    padding: var(--hs-space-3);
-    background: var(--hs-surface); color: var(--hs-text);
-  }
-  .confirmation-quitter-rangement p { margin: 0; }
-  .confirm-leave, .cancel-leave {
-    min-height: var(--hs-touch); width: 100%;
-    border-radius: var(--hs-radius-s); border: none; font-size: 0.95rem;
-    font-family: var(--hs-font); cursor: pointer;
-  }
-  /* A border, not a fill: no text holds 4.5:1 on --hs-danger under the
-     default HA theme (spec § 6.1 ter). Two taps protect this gesture, not
-     its colour. */
-  .confirm-leave {
-    background: var(--hs-surface); color: var(--hs-text);
-    border: 2px solid var(--hs-danger);
-  }
-  .cancel-leave { background: var(--hs-accent); color: var(--hs-on-accent); }
-`,Ds=[["--hs-accent","--hs-computed-on-accent"],["--hs-warning","--hs-computed-on-warning"]];function Ns(e){const t=e.trim(),s=/^rgba?\(\s*(\d+)\s*,\s*(\d+)\s*,\s*(\d+)/.exec(t);if(s)return[Number(s[1]),Number(s[2]),Number(s[3])];const i=/^#([0-9a-fA-F]{3}|[0-9a-fA-F]{6})$/.exec(t);if(i){const e=3===i[1].length?i[1].split("").map(e=>e+e).join(""):i[1];return[0,2,4].map(t=>parseInt(e.slice(t,t+2),16))}return null}function Fs([e,t,s]){const i=e=>{const t=e/255;return t<=.03928?t/12.92:((t+.055)/1.055)**2.4};return.2126*i(e)+.7152*i(t)+.0722*i(s)}function Is(e,t){const[s,i]=Fs(e)>Fs(t)?[Fs(e),Fs(t)]:[Fs(t),Fs(e)];return(s+.05)/(i+.05)}function Us(e){return Is(e,[255,255,255])>Is(e,[20,20,20])?"#ffffff":"#141414"}function Bs(e){const t=e.shadowRoot??e,s=document.createElement("span");s.style.cssText="position:absolute;width:0;height:0;opacity:0;pointer-events:none",t.appendChild(s);try{for(const[t,i]of Ds){s.style.color=`var(${t})`;const r=Ns(getComputedStyle(s).color);r&&e.style.setProperty(i,Us(r))}}finally{s.remove()}}const Zs="/list",Qs={catalog:"catalogue",log:"journal",planner:"planning",recipes:"recettes",batteries:"piles",equipment:"equipements",settings:"reglages",receipt:"ticket",cart:"courses"},Js=new Map(Cs.map(e=>[e.segment,e]));function Gs(e){const t=e.split("/").filter(e=>e.length>0);if(0===t.length)return null;const s=function(e){if(e.length>=2){const t=Js.get(`${e[0]}/${e[1]}`);if(t)return{destination:t,used:2,legacy:!1}}const t=Js.get(e[0]);if(t)return{destination:t,used:1,legacy:!1};const s=Qs[e[0]];return s?{destination:Es(s),used:1,legacy:!0}:null}(t);if(!s)return null;const{destination:i,used:r,legacy:n}=s,a=t[r]??null;return i.param?null===a&&qs(i.screen)?null:{screen:i.screen,param:a,legacy:n}:{screen:i.screen,param:null,legacy:n}}const Ws=function(){const e=Gs(Zs);if(!e)throw new Error(`DEFAULT_PATH names no screen: ${Zs}`);return e.screen}();function Ks(e,t=null){const s=Es(e);if(!s.param)return`/${s.segment}`;if(null==t){if(qs(e))throw new Error(`Screen "${e}" requires a parameter: pathOf(${e}, …)`);return`/${s.segment}`}return`/${s.segment}/${t}`}function Ys(e,t){return t===e?"replace":Ss(t)||function(e,t){for(let s=Ls(e);null!==s;s=Ls(s))if(s===t)return!0;return!1}(t,e)?"push":"replace"}function Xs(e){const t=e;return t&&1===t.hs?{...t,parents:Array.isArray(t.parents)?t.parents:[]}:null}function ei(e){return e.parents.length>0?e.parents[e.parents.length-1]:null!==e.parentPath?Gs(e.parentPath)?.screen??null:null}class ti{constructor(e,t){this.prefix=e,this.onScreen=t,this.shown=null,this.pending=null,this.transientPath=null}sync(e){this.shown=e}ownState(e){const t=Xs(window.history.state);return t&&t.screen===e?t:null}parentFor(e){const t=this.ownState(e);if(Ss(e)&&t&&t.depth>0){const e=ei(t);if(null!==e)return e}return Ls(e)}tabFor(e){const t=this.ownState(e);return Ps(t&&t.depth>0&&t.parents.length>0?t.parents[0]:e)}consumeUnwindEcho(e){if(this.pending)return!0;const t=e===this.transientPath;return this.transientPath=null,t}go(e,t=null,s={}){if(this.pending)return void(this.pending={to:e,param:t,replace:s.replace??!1});const i=this.shown,r=Xs(window.history.state),n=r?.depth??0,a=n<window.history.length,o=a?n:0,l=a&&r?r.parents:[];if(!s.replace&&null===t&&null!==i){const t=r&&r.screen===i?l:[],s=t.lastIndexOf(e);if(s>=0&&t.length-s<=o)return void this.traverse(s-t.length,{to:e,param:null,replace:!1});if(this.parentFor(i)===e)return void this.back(i)}const c=qs(e)&&null==t?null:Ks(e,t);if(null===c)return this.shown=e,void this.onScreen(e,null);const u=s.replace||null===i?"replace":Ys(i,e);if(!s.replace&&"replace"===u&&o>0)return void this.traverse(-o,{to:e,param:t,replace:!1});this.shown=e;const h="push"===u?{hs:1,screen:e,parentPath:this.currentPath(),depth:o+1,parents:[...l,i]}:{hs:1,screen:e,parentPath:r?.parentPath??null,depth:o,parents:l};this.write(u,h,c),this.onScreen(e,c)}traverse(e,t){this.pending=t;const s=()=>{window.removeEventListener("popstate",s);const{to:e,param:t,replace:i}=this.pending;this.pending=null;const r=this.currentPath(),n=Xs(window.history.state)?.screen??(null!==r?Gs(r)?.screen:null)??null;this.shown=n;const a=qs(e)&&null===t?null:Ks(e,t);i||n!==e||null!==a&&a!==r?(this.transientPath=r,this.go(e,t,{replace:i})):this.onScreen(e,r)};window.addEventListener("popstate",s),window.history.go(e)}back(e){const t=this.parentFor(e);if(null===t||this.pending)return;const s=this.ownState(e);if(s&&s.depth>0&&ei(s)===t)return void this.traverse(-1,{to:t,param:null,replace:!1});const i=Ks(t),r=Xs(window.history.state);this.shown=t,this.write("replace",{hs:1,screen:t,parentPath:r?.parentPath??null,depth:r?.depth??0,parents:r?.parents??[]},i),this.onScreen(t,i)}currentPath(){const e=this.prefix(),t=window.location.pathname;if(!t.startsWith(e))return null;const s=t.slice(e.length);return Gs(s)?s:null}write(e,t,s){const i=`${this.prefix()}${s}`;"push"===e?window.history.pushState(t,"",i):window.history.replaceState(t,"",i),window.dispatchEvent(new CustomEvent("location-changed",{detail:{replace:"replace"===e},bubbles:!0,composed:!0}))}}let si=class extends oe{constructor(){super(...arguments),this.narrow=!1,this.ecran="scanner",this.pendingCount=0,this.session=null,this.currentLookup=null,this.lastSheet=null,this.enAttenteRangement=[],this.queueError=null,this.navigationArmee=null,this.produitAManger=null,this.batchToEat=null,this.lastAppliedPath=null,this.nav=new ti(()=>this.route?.prefix??"/home-stock",(e,t)=>{null!==t&&(this.lastAppliedPath=t),this.ecran=e}),this.auRetourDuReseau=()=>{this.file?.rejouer().then(()=>{this.pendingCount=this.file.size()})},this.surCodeLu=async e=>{await this.chargerFiche(e.detail.code)},this.surArticlePret=e=>{const{articleId:t,quantite:s,prixUnitaire:i,mode:r,offDroppedFields:n}=e.detail;if("panier"===r)return this.file.ajouter("home_stock/session/add_line",{article_id:t,quantity:s,unit_price:i}),this.pendingCount=this.file.size(),this.file.rejouer().then(()=>{this.pendingCount=this.file.size()}),this.lastSheet=function(e,t,s=[]){return e?{nom:e.off?.label??e.article?.label??e.product?.name??e.code,marque:e.off?.brand??e.article?.brand??null,image:e.off?.image??e.article?.image??null,statut:t,ignores:s}:null}(this.currentLookup,"Ajouté au panier.",n),this.currentLookup=null,void this.nav.go("scanner");const a=function(e,t,s,i){return{source:"autonome",id:`autonome-${crypto.randomUUID()}`,article_id:t,quantity:s,unit_price:i,product_name:e?.product?.name??e?.off?.label??e?.article?.label??e?.off?.generic_name??"Article",base_unit:e?.product?.base_unit??"piece",default_location_id:e?.product?.default_location_id??null,default_shelf_life_days:e?.product?.default_shelf_life_days??null,brand:e?.off?.brand??e?.article?.brand??null,image:e?.off?.image??e?.article?.image??null,net_quantity:e?.article?.net_quantity??e?.off?.net_quantity??null}}(this.currentLookup,t,s,i);this.enAttenteRangement=[...this.enAttenteRangement,a],this.currentLookup=null,this.nav.go("rangement")},this.surSessionChangee=async()=>{await this.actualiserSession(),this.nav.go("scanner")},this.surMangerProduit=e=>{this.produitAManger=e.detail.product_id,this.batchToEat=e.detail.batch_id??null,this.demanderNavigation("consommation",e.detail.product_id)},this.surConsommationEnregistree=()=>{this.produitAManger=null,this.batchToEat=null,this.goUp()},this.surLigneAutonomeRangee=e=>{this.enAttenteRangement=this.enAttenteRangement.filter(t=>t.id!==e.detail.id)},this.surRangementTermine=()=>{this.navigationArmee=null,this.nav.go("scanner")},this.surFileChangee=()=>{this.pendingCount=this.file.size()},this.largeMesuree="undefined"!=typeof window&&window.innerWidth>=1e3,this.surRedimensionnement=()=>{this.largeMesuree=window.innerWidth>=1e3},this.ticketOuvert=null,this.agentTicketConfigure=!0,this.surAllerListe=()=>{this.demanderNavigation("liste")},this.surTicketOuvert=e=>{this.ticketOuvert=e.detail.ticket,this.agentTicketConfigure=e.detail.agent_configure??!0,this.demanderNavigation("ticket",e.detail.ticket?.id??null)},this.recetteOuverte=null,this.repasDeLaRecette=null,this.repasAValider=null,this.surRecetteOuverte=e=>{this.recetteOuverte=e.detail.recipe_id,this.repasDeLaRecette=e.detail.meal_id??null,this.demanderNavigation("recette",e.detail.recipe_id)},this.surValiderRepas=e=>{this.repasAValider=e.detail.meal_id,this.demanderNavigation("validation",e.detail.meal_id)},this.surRepasValide=()=>{this.repasAValider=null,this.demanderNavigation("planning")},this.parametreArme=null,this.cheminArme=null,this.surTicketChoisi=e=>{this.chargerTicket(e.detail.receipt_id),this.demanderNavigation("ticket",e.detail.receipt_id)},this.goUp=()=>{const e=this.nav.parentFor(this.ecran);null!==e&&(this.departARisque(e)?this.armer(e,null):this.nav.back(this.ecran))},this.confirmerNavigation=()=>{const e=this.navigationArmee,t=this.parametreArme,s=this.cheminArme;if(this.navigationArmee=null,this.parametreArme=null,this.cheminArme=null,e){if(null!==s){const e=Gs(s),t=e?e.screen:Ws;return this.nav.go(t,e?.param??null,{replace:!0}),void(e&&this.applyRouteParam(e.screen,e.param))}this.nav.go(e,t)}},this.annulerNavigation=()=>{this.navigationArmee=null,this.parametreArme=null,this.cheminArme=null},this.surOngletChoisi=e=>{const t=ws.find(t=>t.id===e.detail.tab);t&&this.demanderNavigation(t.root)},this.onErrorAcknowledged=()=>{this.queueError=null},this.empreinteTheme=[]}showScreen(e){this.ecran=e,this.nav.sync(e)}willUpdate(e){if(!e.has("route"))return;const t=this.route?.path??"";this.nav.consumeUnwindEcho(t)||t!==this.lastAppliedPath&&(this.lastAppliedPath=t,this.appliquerChemin(t))}appliquerChemin(e){const t=Gs(e),s=t?t.screen:Ws;if(this.departARisque(s))return this.armer(s,null,e),void this.nav.go("rangement",null,{replace:!0});t?(t.legacy?this.nav.go(t.screen,t.param,{replace:!0}):this.showScreen(t.screen),this.applyRouteParam(t.screen,t.param)):this.nav.go(Ws,null,{replace:!0})}applyRouteParam(e,t){null!==t?"recette"===e?this.recetteOuverte=Number(t):"validation"===e?this.repasAValider=Number(t):"consommation"===e?(this.produitAManger=Number(t),this.batchToEat=null):"ticket"===e?this.chargerTicket(Number(t)):"fiche"===e&&this.chargerFiche(t,!1):"ticket"===e?(this.ticketOuvert=null,this.agentTicketConfigure=!0):"consommation"===e&&(this.produitAManger=null,this.batchToEat=null)}async chargerTicket(e){this.agentTicketConfigure=!0,this.ticketOuvert=null;try{this.ticketOuvert=await this.connexion.appeler("home_stock/receipt/get",{receipt_id:e})}catch{this.queueError=`Ticket n° ${e} introuvable ou injoignable.`}}connectedCallback(){super.connectedCallback(),window.addEventListener("resize",this.surRedimensionnement),this.addEventListener("recette-ouverte",this.surRecetteOuverte),this.addEventListener("valider-repas",this.surValiderRepas),this.addEventListener("repas-valide",this.surRepasValide),this.connexion=new me(this.hass),this.file=new $e(window.localStorage,(e,t)=>this.connexion.appeler(e,t),(e,t)=>{this.queueError=t}),this.pendingCount=this.file.size(),this.file.rejouer().then(()=>{this.pendingCount=this.file.size()}),this.actualiserSession(),this.connexion.abonner(()=>{this.actualiserSession(),this.requestUpdate()}).then(e=>{this.isConnected?this.desabonner=e:e()}),window.addEventListener("online",this.auRetourDuReseau),this.addEventListener("ticket-ouvert",this.surTicketOuvert),this.addEventListener("aller-liste",this.surAllerListe),this.addEventListener("manger-produit",this.surMangerProduit),this.addEventListener("consommation-enregistree",this.surConsommationEnregistree)}disconnectedCallback(){super.disconnectedCallback(),this.desabonner?.(),this.desabonner=void 0,window.removeEventListener("online",this.auRetourDuReseau),window.removeEventListener("resize",this.surRedimensionnement),this.removeEventListener("recette-ouverte",this.surRecetteOuverte),this.removeEventListener("valider-repas",this.surValiderRepas),this.removeEventListener("repas-valide",this.surRepasValide),this.removeEventListener("manger-produit",this.surMangerProduit),this.removeEventListener("consommation-enregistree",this.surConsommationEnregistree)}async actualiserSession(){try{this.session=await this.connexion.appeler("home_stock/session/current")}catch{}}async chargerFiche(e,t=!0){try{const s=await this.connexion.appeler("home_stock/lookup",{code:e});this.currentLookup=s,t?this.nav.go("fiche",e):this.showScreen("fiche")}catch{this.lastSheet={nom:e,marque:null,image:null,statut:"Connexion indisponible — réessayez."},t||this.nav.go("scanner",null,{replace:!0})}}get lignesSessionARanger(){return this.session?.session&&"to_store"===this.session.session.state?this.session.lines.filter(e=>null===e.stored_at).map(e=>({...e,source:"session"})):[]}get lignesARanger(){return[...this.lignesSessionARanger,...this.enAttenteRangement]}get large(){return this.largeMesuree&&!this.narrow}departARisque(e){return"rangement"===this.ecran&&"rangement"!==e&&this.enAttenteRangement.length>0}armer(e,t,s=null){this.navigationArmee=e,this.parametreArme=t,this.cheminArme=s}demanderNavigation(e,t=null){this.departARisque(e)?this.armer(e,t):this.nav.go(e,t)}get pastilles(){const e=this.lignesARanger.length,t="shopping"===this.session?.session?.state?this.session.totals.lines:0;return{shopping:e||t}}get actionPrimaire(){return"more"!==this.nav.tabFor(this.ecran)&&"scanner"!==this.ecran?{icon:"scan",label:"Scanner un article",text:"Scanner"}:null}render(){return function(e){return I`
+`,oi=[["--hs-accent","--hs-computed-on-accent"],["--hs-warning","--hs-computed-on-warning"]];function li(e){const t=e.trim(),s=/^rgba?\(\s*(\d+)\s*,\s*(\d+)\s*,\s*(\d+)/.exec(t);if(s)return[Number(s[1]),Number(s[2]),Number(s[3])];const i=/^#([0-9a-fA-F]{3}|[0-9a-fA-F]{6})$/.exec(t);if(i){const e=3===i[1].length?i[1].split("").map(e=>e+e).join(""):i[1];return[0,2,4].map(t=>parseInt(e.slice(t,t+2),16))}return null}function ci([e,t,s]){const i=e=>{const t=e/255;return t<=.03928?t/12.92:((t+.055)/1.055)**2.4};return.2126*i(e)+.7152*i(t)+.0722*i(s)}function hi(e,t){const[s,i]=ci(e)>ci(t)?[ci(e),ci(t)]:[ci(t),ci(e)];return(s+.05)/(i+.05)}function ui(e){return hi(e,[255,255,255])>hi(e,[20,20,20])?"#ffffff":"#141414"}function di(e){const t=e.shadowRoot??e,s=document.createElement("span");s.style.cssText="position:absolute;width:0;height:0;opacity:0;pointer-events:none",t.appendChild(s);try{for(const[t,i]of oi){s.style.color=`var(${t})`;const r=li(getComputedStyle(s).color);r&&e.style.setProperty(i,ui(r))}}finally{s.remove()}}const pi="/list",mi={catalog:"catalogue",log:"journal",planner:"planning",recipes:"recettes",batteries:"piles",equipment:"equipements",settings:"reglages",receipt:"ticket",cart:"courses","put-away":"stock"},gi=new Map(Qs.map(e=>[e.segment,e]));function bi(e){const t=e.split("/").filter(e=>e.length>0);if(0===t.length)return null;const s=function(e){if(e.length>=2){const t=gi.get(`${e[0]}/${e[1]}`);if(t)return{destination:t,used:2,legacy:!1}}const t=gi.get(e[0]);if(t)return{destination:t,used:1,legacy:!1};const s=mi[e[0]];return s?{destination:Js(s),used:1,legacy:!0}:null}(t);if(!s)return null;const{destination:i,used:r,legacy:n}=s,a=t[r]??null;return i.param?null===a&&Ws(i.screen)?null:{screen:i.screen,param:a,legacy:n}:{screen:i.screen,param:null,legacy:n}}const vi=function(){const e=bi(pi);if(!e)throw new Error(`DEFAULT_PATH names no screen: ${pi}`);return e.screen}();function fi(e,t=null){const s=Js(e);if(!s.param)return`/${s.segment}`;if(null==t){if(Ws(e))throw new Error(`Screen "${e}" requires a parameter: pathOf(${e}, …)`);return`/${s.segment}`}return`/${s.segment}/${t}`}function xi(e,t){return t===e?"replace":Ks(t)||function(e,t){for(let s=Gs(e);null!==s;s=Gs(s))if(s===t)return!0;return!1}(t,e)?"push":"replace"}function yi(e){const t=e;return t&&1===t.hs?{...t,parents:Array.isArray(t.parents)?t.parents:[]}:null}function $i(e){return e.parents.length>0?e.parents[e.parents.length-1]:null!==e.parentPath?bi(e.parentPath)?.screen??null:null}class _i{constructor(e,t){this.prefix=e,this.onScreen=t,this.shown=null,this.pending=null,this.transientPath=null}sync(e){this.shown=e}ownState(e){const t=yi(window.history.state);return t&&t.screen===e?t:null}parentFor(e){const t=this.ownState(e);if(Ks(e)&&t&&t.depth>0){const e=$i(t);if(null!==e)return e}return Gs(e)}tabFor(e){const t=this.ownState(e);return Ys(t&&t.depth>0&&t.parents.length>0?t.parents[0]:e)}consumeUnwindEcho(e){if(this.pending)return!0;const t=e===this.transientPath;return this.transientPath=null,t}go(e,t=null,s={}){if(this.pending)return void(this.pending={to:e,param:t,replace:s.replace??!1});const i=this.shown,r=yi(window.history.state),n=r?.depth??0,a=n<window.history.length,o=a?n:0,l=a&&r?r.parents:[];if(!s.replace&&null===t&&null!==i){const t=r&&r.screen===i?l:[],s=t.lastIndexOf(e);if(s>=0&&t.length-s<=o)return void this.traverse(s-t.length,{to:e,param:null,replace:!1});if(this.parentFor(i)===e)return void this.back(i)}const c=Ws(e)&&null==t?null:fi(e,t);if(null===c)return this.shown=e,void this.onScreen(e,null);const h=s.replace||null===i?"replace":xi(i,e);if(!s.replace&&"replace"===h&&o>0)return void this.traverse(-o,{to:e,param:t,replace:!1});this.shown=e;const u="push"===h?{hs:1,screen:e,parentPath:this.currentPath(),depth:o+1,parents:[...l,i]}:{hs:1,screen:e,parentPath:r?.parentPath??null,depth:o,parents:l};this.write(h,u,c),this.onScreen(e,c)}traverse(e,t){this.pending=t;const s=()=>{window.removeEventListener("popstate",s);const{to:e,param:t,replace:i}=this.pending;this.pending=null;const r=this.currentPath(),n=yi(window.history.state)?.screen??(null!==r?bi(r)?.screen:null)??null;this.shown=n;const a=Ws(e)&&null===t?null:fi(e,t);i||n!==e||null!==a&&a!==r?(this.transientPath=r,this.go(e,t,{replace:i})):this.onScreen(e,r)};window.addEventListener("popstate",s),window.history.go(e)}back(e){const t=this.parentFor(e);if(null===t||this.pending)return;const s=this.ownState(e);if(s&&s.depth>0&&$i(s)===t)return void this.traverse(-1,{to:t,param:null,replace:!1});const i=fi(t),r=yi(window.history.state);this.shown=t,this.write("replace",{hs:1,screen:t,parentPath:r?.parentPath??null,depth:r?.depth??0,parents:r?.parents??[]},i),this.onScreen(t,i)}currentPath(){const e=this.prefix(),t=window.location.pathname;if(!t.startsWith(e))return null;const s=t.slice(e.length);return bi(s)?s:null}write(e,t,s){const i=`${this.prefix()}${s}`;"push"===e?window.history.pushState(t,"",i):window.history.replaceState(t,"",i),window.dispatchEvent(new CustomEvent("location-changed",{detail:{replace:"replace"===e},bubbles:!0,composed:!0}))}}const ki=new Set(["not_loaded","invalid_field","invalid_value","not_found","already_exists","conversion_refused","shopping_refused","insufficient_stock"]),wi=new Set(["invalid_field","invalid_value","not_found","already_exists","conversion_refused","shopping_refused","insufficient_stock","delete_blocked","invalid_format","not_allowed","not_supported","unauthorized","service_validation_error"]);function Ci(e){return!!(t=e)&&"object"==typeof t&&"string"==typeof t.code&&"string"==typeof t.message&&wi.has(e.code);var t}function Ai(e){return ki.has(e.code)?e.message:"Une action a été refusée et n’a pas pu être envoyée."}const Ei="home_stock.file";class qi{constructor(e,t,s){this.stockage=e,this.envoyer=t,this.surRefus=s,this.actions=[],this.enVol=null;try{this.actions=JSON.parse(this.stockage.getItem(Ei)??"[]")}catch{this.actions=[]}}ajouter(e,t){const s={...t};let i;"string"!=typeof s.idempotency_key&&(s.idempotency_key=crypto.randomUUID());const r=new Promise(e=>{i=e});let n;const a=new Promise(e=>{n=e});let o;const l=new Promise(e=>{o=e});let c;const h=new Promise(e=>{c=e});return this.actions.push({type:e,charge:s,resoudre:i,repondre:n,reportRefusal:o,settle:c}),this.ecrire(),{cle:s.idempotency_key,sort:r,reponse:a,refusal:l,settled:h}}size(){return this.actions.length}async rejouer(){const e=this.enVol,t=(async()=>{e&&await e.catch(()=>{}),await this.boucle()})();this.enVol=t;try{await t}finally{this.enVol===t&&(this.enVol=null)}}async boucle(){for(;this.actions.length;){const e=this.actions[0];let t;try{t=await this.envoyer(e.type,e.charge)}catch(t){if(Ci(t)){this.actions.shift(),this.ecrire(),e.resoudre?.("refusee"),e.repondre?.(void 0),e.reportRefusal?.(Ai(t)),e.settle?.({sent:!1,reason:Ai(t)}),this.surRefus?.(e,Ai(t));continue}for(const e of this.actions)e.resoudre?.("en-attente"),e.repondre?.(void 0),e.reportRefusal?.(null),e.resoudre=void 0,e.repondre=void 0,e.reportRefusal=void 0;return}this.actions.shift(),this.ecrire(),e.resoudre?.("envoyee"),e.repondre?.(t),e.reportRefusal?.(null),e.settle?.({sent:!0,response:t})}}ecrire(){this.stockage.setItem(Ei,JSON.stringify(this.actions.map(({type:e,charge:t})=>({type:e,charge:t}))))}}class Si{constructor(e,t){this.host=e,this.send=t,this.pending=0,this.error=null,this.replay=()=>{this.file?.rejouer().then(()=>this.changed())},this.changed=()=>{this.file&&(this.pending=this.file.size(),this.host.requestUpdate())},this.acknowledge=()=>{this.error=null,this.host.requestUpdate()},e.addController(this)}hostConnected(){this.file??=new qi(window.localStorage,this.send,(e,t)=>this.report(t)),this.pending=this.file.size(),this.replay(),window.addEventListener("online",this.replay)}hostDisconnected(){window.removeEventListener("online",this.replay)}report(e){this.error=e,this.host.requestUpdate()}}class Li{constructor(e,t,s){this.host=e,this.call=t,this.queue=s,this.session=null,this.finished=null,this.finishing=new Set,this.refresh=async()=>{try{this.session=await this.call("home_stock/session/current"),this.host.requestUpdate()}catch{}},this.close=()=>{this.finished=null,this.host.requestUpdate()},e.addController(this)}hostConnected(){this.refresh()}get openSession(){const e=this.session;return e&&"shopping"===e.session.state&&!this.finishing.has(e.session.id)?e:null}get shopping(){return null===this.finished&&null!==this.openSession}get badge(){return this.shopping?this.session.totals.lines:0}addToCart(e,t,s){const i=this.queue.file,r=i.ajouter("home_stock/session/add_line",{article_id:e,quantity:t,unit_price:s});this.queue.changed(),i.rejouer().then(()=>this.queue.changed()),this.refreshWhenSent(r.settled)}finish(e){const t=this.queue.file;if(!t)return;this.finished={...e,result:null},this.finishing.add(e.sessionId),this.host.requestUpdate();const s=t.ajouter("home_stock/session/finish",{session_id:e.sessionId});this.queue.changed(),t.rejouer().then(()=>this.queue.changed()),s.settled.then(t=>{this.finishing.delete(e.sessionId),this.finished?.sessionId===e.sessionId&&(this.finished=t.sent?{...this.finished,result:t.response}:null),this.host.requestUpdate(),this.refresh()})}refreshWhenSent(e){e.then(e=>{e.sent&&this.refresh()})}}const zi=["recette-ouverte","valider-repas","repas-valide","manger-produit","consommation-enregistree","ticket-ouvert","aller-liste"];class Pi{constructor(e,t){this.host=e,this.deps=t,this.lookup=null,this.lastSheet=null,this.recipe=null,this.recipeMeal=null,this.mealToValidate=null,this.productToEat=null,this.batchToEat=null,this.receipt=null,this.receiptAgentConfigured=!0,this.receiptSessionId=null,this.onReceiptChosen=e=>{this.loadReceipt(e.detail.receipt_id),this.deps.nav.go("ticket",e.detail.receipt_id)},this.onCodeRead=e=>{this.loadItem(e.detail.code)},this.onPutAway=e=>{this.itemDone(e.detail.queued?"Rangement en attente de réseau.":"Rangé dans le stock.",e.detail.offDroppedFields),this.deps.goUp()},e.addController(this),this.handlers={"recette-ouverte":e=>this.set(()=>{this.recipe=e.detail.recipe_id,this.recipeMeal=e.detail.meal_id??null},"recette",e.detail.recipe_id),"valider-repas":e=>this.set(()=>{this.mealToValidate=e.detail.meal_id},"validation",e.detail.meal_id),"repas-valide":()=>this.set(()=>{this.mealToValidate=null},"planning"),"manger-produit":e=>this.set(()=>{this.productToEat=e.detail.product_id,this.batchToEat=e.detail.batch_id??null},"consommation",e.detail.product_id),"consommation-enregistree":()=>{this.productToEat=null,this.batchToEat=null,this.deps.goUp()},"ticket-ouvert":e=>this.set(()=>{this.receipt=e.detail.ticket,this.receiptAgentConfigured=e.detail.agent_configure??!0,this.receiptSessionId=e.detail.session_id??null},"ticket",e.detail.ticket?.id??null),"aller-liste":()=>this.deps.nav.go("liste")}}hostConnected(){for(const e of zi)this.host.addEventListener(e,this.handlers[e])}hostDisconnected(){for(const e of zi)this.host.removeEventListener(e,this.handlers[e])}set(e,t,s=null){e(),this.host.requestUpdate(),this.deps.nav.go(t,s)}applyRouteParam(e,t){null!==t?("recette"===e?this.recipe=Number(t):"validation"===e?this.mealToValidate=Number(t):"consommation"===e?(this.productToEat=Number(t),this.batchToEat=null):"ticket"===e?this.loadReceipt(Number(t)):"fiche"===e&&this.loadItem(t,!1),this.host.requestUpdate()):"ticket"===e?(this.receipt=null,this.receiptAgentConfigured=!0,this.receiptSessionId=null):"consommation"===e&&(this.productToEat=null,this.batchToEat=null)}async loadReceipt(e){this.receiptAgentConfigured=!0,this.receiptSessionId=null,this.receipt=null,this.host.requestUpdate();try{this.receipt=await this.deps.call("home_stock/receipt/get",{receipt_id:e}),this.host.requestUpdate()}catch{this.deps.report(`Ticket n° ${e} introuvable ou injoignable.`)}}async loadItem(e,t=!0){try{this.lookup=await this.deps.call("home_stock/lookup",{code:e}),t?this.deps.nav.go("fiche",e):this.deps.show("fiche")}catch{this.lastSheet={nom:e,marque:null,image:null,statut:"Connexion indisponible — réessayez."},t||this.deps.nav.go("scanner",null,{replace:!0})}this.host.requestUpdate()}itemDone(e,t){this.lastSheet=function(e,t,s=[]){return e?{nom:e.off?.label??e.article?.label??e.product?.name??e.code,marque:e.off?.brand??e.article?.brand??null,image:e.off?.image??e.article?.image??null,statut:t,ignores:s}:null}(this.lookup,e,t),this.lookup=null,this.host.requestUpdate()}}let Mi=class extends oe{constructor(){super(...arguments),this.narrow=!1,this.ecran="scanner",this.measuredWide="undefined"!=typeof window&&window.innerWidth>=1e3,this.call=(e,t={})=>this.connexion.appeler(e,t),this.queue=new Si(this,(e,t)=>this.call(e,t)),this.shopping=new Li(this,this.call,this.queue),this.lastAppliedPath=null,this.nav=new _i(()=>this.route?.prefix??"/home-stock",(e,t)=>{null!==t&&(this.lastAppliedPath=t),this.ecran=e}),this.details=new Pi(this,{call:this.call,nav:this.nav,show:e=>this.showScreen(e),goUp:()=>this.goUp(),report:e=>this.queue.report(e)}),this.onResize=()=>{this.measuredWide=window.innerWidth>=1e3},this.onItemReady=e=>{const{articleId:t,quantite:s,prixUnitaire:i,mode:r,offDroppedFields:n}=e.detail;"panier"===r&&(this.shopping.addToCart(t,s,i),this.details.itemDone("Ajouté au panier.",n),this.nav.go("scanner"))},this.onSessionChanged=e=>{this.shopping.refresh(),this.shopping.refreshWhenSent(e.detail.settled)},this.onFinish=e=>{this.shopping.finish(e.detail)},this.goUp=()=>{this.nav.back(this.ecran)},this.onTab=e=>{const t=Bs.find(t=>t.id===e.detail.tab);t&&this.nav.go(t.root)},this.themePrint=[]}get pendingCount(){return this.queue.pending}get recetteOuverte(){return this.details.recipe}get repasAValider(){return this.details.mealToValidate}get ticketOuvert(){return this.details.receipt}get large(){return this.measuredWide&&!this.narrow}showScreen(e){this.ecran=e,this.nav.sync(e)}willUpdate(e){if(!e.has("route"))return;const t=this.route?.path??"";this.nav.consumeUnwindEcho(t)||t!==this.lastAppliedPath&&(this.lastAppliedPath=t,this.applyPath(t))}applyPath(e){const t=bi(e);t?(t.legacy?this.nav.go(t.screen,t.param,{replace:!0}):this.showScreen(t.screen),this.details.applyRouteParam(t.screen,t.param)):this.nav.go(vi,null,{replace:!0})}connectedCallback(){this.connexion=new me(this.hass),super.connectedCallback(),window.addEventListener("resize",this.onResize),this.connexion.abonner(()=>{this.shopping.refresh(),this.requestUpdate()}).then(e=>{this.isConnected?this.unsubscribe=e:e()})}disconnectedCallback(){super.disconnectedCallback(),this.unsubscribe?.(),this.unsubscribe=void 0,window.removeEventListener("resize",this.onResize)}get primaryAction(){return"more"!==this.nav.tabFor(this.ecran)&&"scanner"!==this.ecran?{icon:"scan",label:"Scanner un article",text:"Scanner"}:null}render(){const e=this.details;return function(e){return U`
     <div class="coquille ${e.large?"large":""}">
-      ${e.fullScreen?B:I`
+      ${e.fullScreen?B:U`
       <hs-nav-bar class="navigation" .current=${e.current} .tab=${e.tab} .rail=${e.large}
         .badges=${e.badges} .action=${e.action}
         @onglet-choisi=${e.on.tab} @action-primaire=${e.on.action}></hs-nav-bar>`}
@@ -3071,13 +2967,4 @@ function(e){return(t,s,i)=>((e,t,s)=>(s.configurable=!0,s.enumerable=!0,Reflect.
           @back-requested=${e.on.back} @error-acknowledged=${e.on.errorAcknowledged}></hs-header>
         <main class="contenu">${e.content}</main>
       </div>
-      <!-- OVER the content, never instead of it: the screen underneath stays
-           MOUNTED, so the put-away screen keeps the locations typed by hand
-           (local state of home-stock-rangement) when the user picks « stay ». -->
-      ${e.overlay}
-    </div>`}({current:this.ecran,tab:this.nav.tabFor(this.ecran),hass:this.hass,narrow:this.narrow,large:this.large,pending:this.pendingCount,error:this.queueError,badges:this.pastilles,action:this.actionPrimaire,fullScreen:"fiche"===this.ecran,content:ks({screen:this.ecran,hass:this.hass,connexion:this.connexion,file:this.file,pending:this.pendingCount,large:this.large,session:this.session,lookup:this.currentLookup,lastSheet:this.lastSheet,linesToStore:this.lignesARanger,productToEat:this.produitAManger,batchToEat:this.batchToEat,recipe:this.recetteOuverte,recipeMeal:this.repasDeLaRecette,mealToValidate:this.repasAValider,receipt:this.ticketOuvert,receiptAgentConfigured:this.agentTicketConfigure,on:{queueChanged:this.surFileChangee,codeRead:this.surCodeLu,itemReady:this.surArticlePret,sessionChanged:this.surSessionChangee,standaloneStored:this.surLigneAutonomeRangee,putAwayDone:this.surRangementTermine,recipeClosed:this.goUp,navigate:e=>this.demanderNavigation(e),receiptChosen:this.surTicketChoisi}}),overlay:this.navigationArmee?(e=this.confirmerNavigation,t=this.annulerNavigation,I`
-    <div class="confirmation-quitter-rangement">
-      <p>${"Des articles rapportés seuls n’ont pas encore été rangés : ils seront perdus si vous quittez maintenant."}</p>
-      <button class="confirm-leave" @click=${e}>${"Quitter quand même"}</button>
-      <button class="cancel-leave" @click=${t}>${"Rester ici"}</button>
-    </div>`):B,on:{tab:this.surOngletChoisi,action:()=>this.demanderNavigation("scanner"),back:this.goUp,errorAcknowledged:this.onErrorAcknowledged}});var e,t}themeAChange(){const e=[this.hass?.themes,this.hass?.themes?.darkMode,this.hass?.selectedTheme],t=e.length!==this.empreinteTheme.length||e.some((e,t)=>e!==this.empreinteTheme[t]);return this.empreinteTheme=e,t}firstUpdated(){Bs(this),this.themeAChange()}updated(e){e.has("hass")&&this.themeAChange()&&Bs(this)}};si.styles=[Ce,Os],e([de({attribute:!1})],si.prototype,"hass",void 0),e([de({attribute:!1})],si.prototype,"narrow",void 0),e([de({attribute:!1})],si.prototype,"route",void 0),e([pe()],si.prototype,"ecran",void 0),e([pe()],si.prototype,"pendingCount",void 0),e([pe()],si.prototype,"session",void 0),e([pe()],si.prototype,"currentLookup",void 0),e([pe()],si.prototype,"lastSheet",void 0),e([pe()],si.prototype,"enAttenteRangement",void 0),e([pe()],si.prototype,"queueError",void 0),e([pe()],si.prototype,"navigationArmee",void 0),e([pe()],si.prototype,"produitAManger",void 0),e([pe()],si.prototype,"batchToEat",void 0),e([pe()],si.prototype,"largeMesuree",void 0),e([pe()],si.prototype,"ticketOuvert",void 0),e([pe()],si.prototype,"agentTicketConfigure",void 0),e([pe()],si.prototype,"recetteOuverte",void 0),e([pe()],si.prototype,"repasDeLaRecette",void 0),e([pe()],si.prototype,"repasAValider",void 0),si=e([ce("home-stock-panel")],si);export{si as PanneauGardeManger};
+    </div>`}({current:this.ecran,tab:this.nav.tabFor(this.ecran),hass:this.hass,narrow:this.narrow,large:this.large,pending:this.queue.pending,error:this.queue.error,badges:{shopping:this.shopping.badge},action:this.primaryAction,fullScreen:"fiche"===this.ecran,content:Ns({screen:this.ecran,hass:this.hass,connexion:this.connexion,file:this.queue.file,pending:this.queue.pending,large:this.large,session:this.shopping.openSession,shopping:this.shopping.shopping,finishedTrip:this.shopping.finished,lookup:e.lookup,lastSheet:e.lastSheet,productToEat:e.productToEat,batchToEat:e.batchToEat,recipe:e.recipe,recipeMeal:e.recipeMeal,mealToValidate:e.mealToValidate,receipt:e.receipt,receiptAgentConfigured:e.receiptAgentConfigured,receiptSessionId:e.receiptSessionId,on:{queueChanged:this.queue.changed,codeRead:e.onCodeRead,itemReady:this.onItemReady,sessionChanged:this.onSessionChanged,putAway:e.onPutAway,finish:this.onFinish,finishedClosed:this.shopping.close,recipeClosed:this.goUp,navigate:e=>this.nav.go(e),receiptChosen:e.onReceiptChosen}}),on:{tab:this.onTab,action:()=>this.nav.go("scanner"),back:this.goUp,errorAcknowledged:this.queue.acknowledge}})}themeChanged(){const e=[this.hass?.themes,this.hass?.themes?.darkMode,this.hass?.selectedTheme],t=e.length!==this.themePrint.length||e.some((e,t)=>e!==this.themePrint[t]);return this.themePrint=e,t}firstUpdated(){di(this),this.themeChanged()}updated(e){e.has("hass")&&this.themeChanged()&&di(this)}};Mi.styles=[xe,ai],e([de({attribute:!1})],Mi.prototype,"hass",void 0),e([de({attribute:!1})],Mi.prototype,"narrow",void 0),e([de({attribute:!1})],Mi.prototype,"route",void 0),e([pe()],Mi.prototype,"ecran",void 0),e([pe()],Mi.prototype,"measuredWide",void 0),Mi=e([ce("home-stock-panel")],Mi);export{Mi as HomeStockPanel};

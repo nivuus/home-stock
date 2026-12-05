@@ -37,6 +37,7 @@ function fausseFile() {
 function monter(props: {
   ticket?: ReceiptData | null;
   agentConfigure?: boolean;
+  sessionId?: number | null;
   file?: ReturnType<typeof fausseFile>;
   televerser?: ReturnType<typeof vi.fn>;
   enAttente?: number;
@@ -49,6 +50,7 @@ function monter(props: {
   (element as unknown as { money: unknown }).money = { locale: 'fr', currency: 'EUR' };
   element.ticket = props.ticket ?? null;
   element.agentConfigure = props.agentConfigure ?? true;
+  (element as unknown as { sessionId: number | null }).sessionId = props.sessionId ?? null;
   if (props.file) element.file = props.file;
   if (props.televerser) element.televerser = props.televerser;
   element.enAttente = props.enAttente ?? 0;
@@ -84,7 +86,7 @@ describe('<home-stock-ticket>', () => {
     const file = fausseFile();
     const televerser = vi.fn().mockResolvedValue(
       'media-source://media_source/local/home_stock/receipts/a.jpg');
-    const element = monter({ ticket: null, file, televerser });
+    const element = monter({ ticket: null, sessionId: 12, file, televerser });
     await element.updateComplete;
 
     await deposer(element);
@@ -92,13 +94,24 @@ describe('<home-stock-ticket>', () => {
     expect(televerser).toHaveBeenCalled();
     expect(file.ajouter).toHaveBeenCalledWith('home_stock/receipt/submit', {
       media_content_id: 'media-source://media_source/local/home_stock/receipts/a.jpg',
+      session_id: 12,
     });
+  });
+
+  it('offers no photo when no finished trip is named (a bare /more/receipt)', async () => {
+    const file = fausseFile();
+    const element = monter({ ticket: null, sessionId: null, file, televerser: vi.fn() });
+    await element.updateComplete;
+
+    expect(element.shadowRoot!.querySelector('.photo')).toBeNull();
+    expect(element.shadowRoot!.textContent).toContain('Aucun ticket ouvert');
+    expect(file.ajouter).not.toHaveBeenCalled();
   });
 
   it('affiche un 403 en français et n’envoie rien', async () => {
     const file = fausseFile();
     const televerser = vi.fn().mockRejectedValue(new Error('403'));
-    const element = monter({ ticket: null, file, televerser });
+    const element = monter({ ticket: null, sessionId: 12, file, televerser });
     await element.updateComplete;
 
     await deposer(element);
@@ -110,7 +123,7 @@ describe('<home-stock-ticket>', () => {
 
   it('traduit un refus de taille ou de type', async () => {
     const televerser = vi.fn().mockRejectedValue(new Error('413'));
-    const element = monter({ ticket: null, file: fausseFile(), televerser });
+    const element = monter({ ticket: null, sessionId: 12, file: fausseFile(), televerser });
     await element.updateComplete;
     await deposer(element);
     expect(element.shadowRoot!.querySelector('.erreur')!.textContent).toContain('20 Mo');

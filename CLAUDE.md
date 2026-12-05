@@ -57,7 +57,8 @@ cd frontend && npx vitest run --maxWorkers=4   # never watch mode; bound the wor
   unidirectionnel, simulation par défaut), `receipt/` (tickets, `ai_task`), `recipes/`
   (TheMealDB), `migration_check.py` (contrôles de la bascule Grocy).
 - `panel.py` sert `panel/home-stock-panel.js` (bundle **suivi par git**) ; sources dans
-  `frontend/src/` (points d'entrée `panneau.ts`, écrans dans `ecrans/`, `shell/`, `scan/`).
+  `frontend/src/` (points d'entrée `panneau.ts`, ses contrôleurs dans `panel/`, écrans dans `ecrans/`,
+  `shell/`, `scan/`).
 - Hors intégration : `custom_sentences/fr/home_stock.yaml` (7 phrases),
   `packages/home_stock_intents.yaml` (leurs `intent_script`), `blueprints/automation/home_stock/`,
   `docs/exploitation.md` (montage, import Grocy), `docs/extinction/` (18 gestes, à la main),

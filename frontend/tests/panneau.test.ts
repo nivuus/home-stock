@@ -65,17 +65,18 @@ async function ongletsAffiches(element: any): Promise<string[]> {
     .map((b: any) => b.querySelector('span').textContent.trim());
 }
 
-/** The count shown as a badge on a tab, or `null` when there is none. */
-async function pastilleOnglet(element: any, onglet: string): Promise<string | null> {
-  const barre = await barreDe(element);
-  const bouton = barre.shadowRoot!.querySelector(`[data-tab="${onglet}"]`);
-  return bouton?.querySelector('.badge')?.textContent?.trim() ?? null;
+/** What a fake answers to a message its test does not care about: with no
+ *  trip open, or none waiting for its receipt, the server answers `null`. */
+function answerByDefault(msg: { type: string }): unknown {
+  const nulls = ['home_stock/session/current', 'home_stock/session/last_finished'];
+  return nulls.includes(msg.type) ? null : {};
 }
 
 function hassFactice(surAbonnement: () => Promise<() => void>): Hass {
   return {
     connection: {
-      sendMessagePromise: vi.fn().mockResolvedValue({}),
+      sendMessagePromise: vi.fn().mockImplementation((msg: { type: string }) =>
+        Promise.resolve(answerByDefault(msg))),
       subscribeMessage: vi.fn().mockImplementation(surAbonnement),
     },
     language: 'fr',
@@ -125,13 +126,6 @@ function sessionOuverte(etat: 'shopping' | 'to_store', store: string | null, lig
     stores: store ? [store] : [],
   };
 }
-
-/** Une liste de courses vide, mais BIEN FORMÉE : `home-stock-list` se charge
- *  toute seule au montage, et un `{}` la fait exploser au rendu. */
-const LISTE_VIDE = {
-  items: [], store_id: null, store_name: null,
-  estimate: { amount: 0, confidence: 0, priced: 0, total: 0 },
-};
 
 const LIGNE_SESSION = {
   id: 100, article_id: 42, quantity: 500, unit_price: 0.005, stored_at: null, batch_id: null,
@@ -224,7 +218,7 @@ describe('panneau : le scan devient une fiche, avec le bon mode', () => {
     const hass = hassAvecReponses((msg: any) => {
       if (msg.type === 'home_stock/session/current') return Promise.resolve(sessionOuverte('shopping', 'Leclerc'));
       if (msg.type === 'home_stock/lookup') return Promise.resolve(RESULTAT_FACTICE);
-      return Promise.resolve({});
+      return Promise.resolve(answerByDefault(msg));
     });
     const element = monter(hass);
     await laisserPasserLesMicrotaches();
@@ -245,7 +239,7 @@ describe('panneau : le scan devient une fiche, avec le bon mode', () => {
     const hass = hassAvecReponses((msg: any) => {
       if (msg.type === 'home_stock/session/current') return Promise.resolve(null);
       if (msg.type === 'home_stock/lookup') return Promise.resolve(RESULTAT_FACTICE);
-      return Promise.resolve({});
+      return Promise.resolve(answerByDefault(msg));
     });
     const element = monter(hass);
     await laisserPasserLesMicrotaches();
@@ -267,7 +261,7 @@ describe('panneau : le scan devient une fiche, avec le bon mode', () => {
         return Promise.resolve(sessionOuverte('to_store', 'Leclerc', [{ ...LIGNE_SESSION }]));
       }
       if (msg.type === 'home_stock/lookup') return Promise.resolve(RESULTAT_FACTICE);
-      return Promise.resolve({});
+      return Promise.resolve(answerByDefault(msg));
     });
     const element = monter(hass);
     await laisserPasserLesMicrotaches();
@@ -278,6 +272,49 @@ describe('panneau : le scan devient une fiche, avec le bon mode', () => {
 
     const fiche = element.shadowRoot!.querySelector('home-stock-fiche') as any;
     expect(fiche.mode).toBe('rangement');
+  });
+});
+
+describe('panel: out of a trip, the item sheet puts the item away itself', () => {
+  beforeEach(() => { window.localStorage.clear(); });
+  afterEach(() => { document.body.innerHTML = ''; });
+
+  it('sends stock/add with an estimated date, then goes back to the scanner with the news', async () => {
+    const hass = hassAvecReponses((msg: any) => {
+      if (msg.type === 'home_stock/session/current') return Promise.resolve(null);
+      if (msg.type === 'home_stock/lookup') return Promise.resolve(RESULTAT_FACTICE);
+      if (msg.type === 'home_stock/stock/add') return Promise.resolve({ batch_id: 77 });
+      return Promise.resolve(answerByDefault(msg));
+    });
+    const element = document.createElement('home-stock-panel') as HTMLElement & {
+      hass: Hass; updateComplete: Promise<boolean>; ecran: string;
+    };
+    element.hass = hass;
+    allerA(element, '/stock');
+    document.body.appendChild(element);
+    await laisserPasserLesMicrotaches();
+    // The floating Scan button: the scanner is pushed over Stock, its opener.
+    (await barreDe(element)).dispatchEvent(new CustomEvent('action-primaire'));
+    await element.updateComplete;
+    element.shadowRoot!.querySelector('home-stock-scanner')!.dispatchEvent(new CustomEvent('code-lu', {
+      detail: { code: '3229820129488' }, bubbles: true, composed: true }));
+    await laisserPasserLesMicrotaches();
+    await element.updateComplete;
+    const fiche = element.shadowRoot!.querySelector('home-stock-fiche') as any;
+    await fiche.updateComplete;
+
+    (fiche.shadowRoot.querySelector('.action-principale') as HTMLButtonElement).click();
+    for (let i = 0; i < 20 && element.ecran !== 'scanner'; i += 1) {
+      await laisserPasserLesMicrotaches();
+      await element.updateComplete;
+    }
+
+    expect(hass.connection.sendMessagePromise).toHaveBeenCalledWith(expect.objectContaining({
+      type: 'home_stock/stock/add', article_id: 42, location_id: 3, estimate_best_before: true }));
+    expect(element.ecran).toBe('scanner');
+    const scanner = element.shadowRoot!.querySelector('home-stock-scanner') as any;
+    expect(scanner.derniereFiche).toMatchObject({ nom: 'Muesli', statut: 'Rangé dans le stock.' });
+    expect(element.shadowRoot!.querySelector('home-stock-rangement')).toBeNull();
   });
 });
 
@@ -318,7 +355,7 @@ describe('panneau : l’ajout au panier passe par la file hors-ligne', () => {
       if (msg.type === 'home_stock/session/current') return Promise.resolve(sessionOuverte('shopping', null));
       if (msg.type === 'home_stock/lookup') return Promise.resolve(RESULTAT_FACTICE);
       if (msg.type === 'home_stock/session/add_line') return Promise.reject(new Error('hors ligne'));
-      return Promise.resolve({});
+      return Promise.resolve(answerByDefault(msg));
     });
     const { element, fiche } = await monterSurLaFiche(hass);
 
@@ -359,193 +396,6 @@ describe('panneau : l’ajout au panier passe par la file hors-ligne', () => {
   });
 });
 
-describe('panneau : un article rapporté seul route directement au rangement', () => {
-  beforeEach(() => {
-    window.localStorage.clear();
-  });
-
-  afterEach(() => {
-    document.body.innerHTML = '';
-  });
-
-  it('bascule sur l’écran de rangement avec une ligne autonome, plutôt que de garder la fiche', async () => {
-    const hass = hassAvecReponses((msg: any) => {
-      if (msg.type === 'home_stock/session/current') return Promise.resolve(null); // pas de session : rangement
-      if (msg.type === 'home_stock/lookup') return Promise.resolve(RESULTAT_FACTICE);
-      if (msg.type === 'home_stock/locations/list') return Promise.resolve({ locations: [] });
-      return Promise.resolve({});
-    });
-    const element = document.createElement('home-stock-panel') as HTMLElement & {
-      hass: Hass; updateComplete: Promise<boolean>; ecran: string;
-    };
-    element.hass = hass;
-    document.body.appendChild(element);
-    await laisserPasserLesMicrotaches();
-
-    const scanner = element.shadowRoot!.querySelector('home-stock-scanner')!;
-    scanner.dispatchEvent(new CustomEvent('code-lu', {
-      detail: { code: '3229820129488' }, bubbles: true, composed: true,
-    }));
-    await laisserPasserLesMicrotaches();
-    await (element as any).updateComplete;
-
-    const fiche = element.shadowRoot!.querySelector('home-stock-fiche')!;
-    fiche.dispatchEvent(new CustomEvent('article-pret', {
-      detail: { articleId: 42, quantite: 500, prixUnitaire: 0.005, mode: 'rangement', offDroppedFields: [] },
-      bubbles: true, composed: true,
-    }));
-    await laisserPasserLesMicrotaches();
-    await (element as any).updateComplete;
-
-    expect(element.ecran).toBe('rangement');
-    const rangement = element.shadowRoot!.querySelector('home-stock-rangement') as any;
-    expect(rangement).not.toBeNull();
-    expect(rangement.lignes).toHaveLength(1);
-    expect(rangement.lignes[0]).toMatchObject({
-      source: 'autonome', article_id: 42, quantity: 500, unit_price: 0.005,
-      base_unit: 'g', default_location_id: 3, default_shelf_life_days: 10,
-    });
-  });
-});
-
-describe('panneau : parcours complet, du scan au lot rangé', () => {
-  beforeEach(() => {
-    window.localStorage.clear();
-  });
-
-  afterEach(() => {
-    document.body.innerHTML = '';
-  });
-
-  it('scanne, ajoute au panier, passe en caisse puis range la ligne via un raccourci de DLC', async () => {
-    let etatSession = sessionOuverte('shopping', 'Leclerc', []);
-    const appels: any[] = [];
-    // Le vrai serveur pousse un événement à chaque écriture (rafraîchissement
-    // du coordinator) : le panneau ré-interroge `session/current` sur ce
-    // signal. Le mock `subscribeMessage` ne pousse rien tout seul — le test
-    // simule ce signal explicitement après chaque écriture, comme le ferait
-    // le serveur.
-    let rappelAbonnement: (() => void) | undefined;
-    const hass: Hass & { connection: { sendMessagePromise: ReturnType<typeof vi.fn> } } = {
-      connection: {
-        sendMessagePromise: vi.fn().mockImplementation((msg: any) => {
-          appels.push(msg);
-          if (msg.type === 'home_stock/session/current') return Promise.resolve(etatSession);
-          if (msg.type === 'home_stock/lookup') return Promise.resolve(RESULTAT_FACTICE);
-          if (msg.type === 'home_stock/locations/list') {
-            return Promise.resolve({ locations: [{ id: 3, name: 'Placard', kind: 'cupboard', position: 0 }] });
-          }
-          if (msg.type === 'home_stock/session/add_line') {
-            etatSession = sessionOuverte('shopping', 'Leclerc', [{ ...LIGNE_SESSION }]);
-            return Promise.resolve({ ...LIGNE_SESSION });
-          }
-          if (msg.type === 'home_stock/session/checkout') {
-            etatSession = sessionOuverte('to_store', 'Leclerc', [{ ...LIGNE_SESSION }]);
-            return Promise.resolve({});
-          }
-          if (msg.type === 'home_stock/session/store_line') {
-            etatSession = sessionOuverte('to_store', 'Leclerc',
-              [{ ...LIGNE_SESSION, stored_at: '2026-08-19', batch_id: 7 }]);
-            return Promise.resolve({ line_id: LIGNE_SESSION.id, batch_id: 7, already_stored: false });
-          }
-          return Promise.resolve({});
-        }),
-        subscribeMessage: vi.fn().mockImplementation((rappel: () => void) => {
-          rappelAbonnement = rappel;
-          return Promise.resolve(() => {});
-        }),
-      },
-      language: 'fr',
-      config: { currency: 'EUR' },
-    } as unknown as Hass & { connection: { sendMessagePromise: ReturnType<typeof vi.fn> } };
-
-    const element = document.createElement('home-stock-panel') as HTMLElement & {
-      hass: Hass; updateComplete: Promise<boolean>; ecran: string;
-    };
-    element.hass = hass;
-    document.body.appendChild(element);
-    await laisserPasserLesMicrotaches();
-
-    // 1. Scan → fiche en mode panier.
-    const scanner = element.shadowRoot!.querySelector('home-stock-scanner')!;
-    scanner.dispatchEvent(new CustomEvent('code-lu', {
-      detail: { code: '3229820129488' }, bubbles: true, composed: true,
-    }));
-    await laisserPasserLesMicrotaches();
-    await (element as any).updateComplete;
-    const fiche = element.shadowRoot!.querySelector('home-stock-fiche')!;
-    expect((fiche as any).mode).toBe('panier');
-
-    // 2. Confirmation → ajouté au panier (file), retour scanner.
-    fiche.dispatchEvent(new CustomEvent('article-pret', {
-      detail: { articleId: 42, quantite: 500, prixUnitaire: 0.005, mode: 'panier', offDroppedFields: [] },
-      bubbles: true, composed: true,
-    }));
-    await laisserPasserLesMicrotaches();
-    await (element as any).updateComplete;
-    expect(element.ecran).toBe('scanner');
-
-    // Le serveur a traité add_line et rafraîchi le coordinator : le panneau
-    // ré-interroge session/current sur ce signal.
-    rappelAbonnement!();
-    await laisserPasserLesMicrotaches();
-    await (element as any).updateComplete;
-
-    // 3. The « Courses » tab carries the count as a badge, and shows the cart
-    // while shopping (the old `/cart` URL still leads there).
-    expect(await pastilleOnglet(element, 'shopping')).toBe('1');
-    allerA(element, '/cart');
-    await (element as any).updateComplete;
-    expect(element.ecran).toBe('courses');
-    const panier = element.shadowRoot!.querySelector('home-stock-panier') as any;
-    expect(panier.data.lines).toHaveLength(1);
-    expect(panier.data.totals.total).toBe(etatSession.totals.total);
-
-    // 4. Passage en caisse depuis l'écran panier.
-    const boutonCaisse = panier.shadowRoot.querySelector('.checkout') as HTMLButtonElement;
-    boutonCaisse.click();
-    await laisserPasserLesMicrotaches();
-    await (element as any).updateComplete;
-    expect(appels.some((m) => m.type === 'home_stock/session/checkout')).toBe(true);
-
-    rappelAbonnement!();
-    await laisserPasserLesMicrotaches();
-    await (element as any).updateComplete;
-
-    // 5. One line waits to be put away: the « Courses » badge says so, and
-    // Courses offers the way to the put-away screen.
-    expect(await pastilleOnglet(element, 'shopping')).toBe('1');
-    const ranger = element.shadowRoot!.querySelector('hs-button.ranger') as HTMLElement;
-    expect(ranger, 'le bouton « Ranger »').not.toBeNull();
-    ranger.click();
-    await laisserPasserLesMicrotaches();
-    await (element as any).updateComplete;
-    expect(element.ecran).toBe('rangement');
-
-    const rangement = element.shadowRoot!.querySelector('home-stock-rangement') as any;
-    await laisserPasserLesMicrotaches();
-    await (element as any).updateComplete;
-
-    // 6. Un appui sur un raccourci de DLC range la ligne : store_line est
-    // appelé avec le bon emplacement et la bonne date.
-    const boutonRaccourci = rangement.shadowRoot.querySelector('.raccourci-dlc') as HTMLButtonElement;
-    boutonRaccourci.click();
-    await laisserPasserLesMicrotaches();
-
-    expect(appels.some((m) => m.type === 'home_stock/session/store_line'
-      && m.line_id === LIGNE_SESSION.id && m.location_id === 3)).toBe(true);
-
-    // 7. Le rafraîchissement (abonnement) fait redescendre une session sans
-    // ligne en attente (stored_at posé) : le panneau revient au scanner.
-    rappelAbonnement!();
-    await laisserPasserLesMicrotaches();
-    await (element as any).updateComplete;
-    await laisserPasserLesMicrotaches();
-    await (element as any).updateComplete;
-    expect(element.ecran).toBe('scanner');
-  });
-});
-
 
 describe('panneau : un refus du serveur sur une écriture en file remonte en français', () => {
   beforeEach(() => {
@@ -563,7 +413,7 @@ describe('panneau : un refus du serveur sur une écriture en file remonte en fra
       if (msg.type === 'home_stock/session/add_line') {
         return Promise.reject({ code: 'shopping_refused', message: 'Cette ligne est déjà rangée.' });
       }
-      return Promise.resolve({});
+      return Promise.resolve(answerByDefault(msg));
     });
     const element = document.createElement('home-stock-panel') as HTMLElement & {
       hass: Hass; updateComplete: Promise<boolean>;
@@ -602,122 +452,6 @@ describe('panneau : un refus du serveur sur une écriture en file remonte en fra
   });
 });
 
-describe('panneau : quitter le rangement avec des articles autonomes en attente prévient d’abord', () => {
-  beforeEach(() => {
-    window.localStorage.clear();
-  });
-
-  afterEach(() => {
-    document.body.innerHTML = '';
-    vi.restoreAllMocks();
-  });
-
-  async function monterSurLeRangement(): Promise<HTMLElement & { ecran: string; updateComplete: Promise<boolean> }> {
-    const hass = hassAvecReponses((msg: any) => {
-      if (msg.type === 'home_stock/session/current') return Promise.resolve(null); // pas de session : rangement
-      if (msg.type === 'home_stock/lookup') return Promise.resolve(RESULTAT_FACTICE);
-      if (msg.type === 'home_stock/locations/list') return Promise.resolve({ locations: [] });
-      // Quitter le rangement mène désormais à la LISTE (racine de la famille
-      // « Courses »), qui se charge toute seule au montage.
-      if (msg.type === 'home_stock/list/items') return Promise.resolve(LISTE_VIDE);
-      return Promise.resolve({});
-    });
-    const element = document.createElement('home-stock-panel') as HTMLElement & {
-      hass: Hass; updateComplete: Promise<boolean>; ecran: string;
-    };
-    element.hass = hass;
-    document.body.appendChild(element);
-    await laisserPasserLesMicrotaches();
-
-    const scanner = element.shadowRoot!.querySelector('home-stock-scanner')!;
-    scanner.dispatchEvent(new CustomEvent('code-lu', {
-      detail: { code: '3229820129488' }, bubbles: true, composed: true,
-    }));
-    await laisserPasserLesMicrotaches();
-    await element.updateComplete;
-
-    const fiche = element.shadowRoot!.querySelector('home-stock-fiche')!;
-    fiche.dispatchEvent(new CustomEvent('article-pret', {
-      detail: { articleId: 42, quantite: 500, prixUnitaire: 0.005, mode: 'rangement', offDroppedFields: [] },
-      bubbles: true, composed: true,
-    }));
-    await laisserPasserLesMicrotaches();
-    await element.updateComplete;
-    expect(element.ecran).toBe('rangement');
-    return element;
-  }
-
-  // Volontairement AUCUN test ici ne stub `window.confirm` : c'est
-  // exactement ce que la popup native empêchait de vérifier. Là où les
-  // popups système sont coupées (Fully Kiosk, et jsdom qui répond « Not
-  // implemented »), `confirm()` rend `undefined` — un panneau qui en
-  // dépendrait resterait bloqué sur l'écran de rangement sans le moindre
-  // avertissement visible. Le remplacement est un geste à deux appuis, en
-  // boutons, dans l'écran — le même que la suppression d'une ligne.
-
-  it('arme un avertissement en boutons (pas de popup) au lieu de naviguer tout de suite', async () => {
-    const element = await monterSurLeRangement();
-
-    await cliquerOnglet(element, 'list');
-    await element.updateComplete;
-
-    // Toujours sur le rangement : le premier appui arme, il ne navigue pas.
-    expect(element.ecran).toBe('rangement');
-    expect(element.shadowRoot!.querySelector('.confirmation-quitter-rangement')).not.toBeNull();
-    expect(element.shadowRoot!.querySelector('.confirm-leave')).not.toBeNull();
-    expect(element.shadowRoot!.querySelector('.cancel-leave')).not.toBeNull();
-  });
-
-  it('reste sur le rangement si l’utilisateur choisit « Rester ici »', async () => {
-    const element = await monterSurLeRangement();
-
-    await cliquerOnglet(element, 'list');
-    await element.updateComplete;
-
-    (element.shadowRoot!.querySelector('.cancel-leave') as HTMLButtonElement).click();
-    await element.updateComplete;
-
-    expect(element.ecran).toBe('rangement');
-    // L'avertissement lui-même a disparu : un appui sur « Scanner » sans
-    // confirmer ne doit pas laisser une gâchette armée en silence.
-    expect(element.shadowRoot!.querySelector('.confirmation-quitter-rangement')).toBeNull();
-  });
-
-  it('quitte le rangement quand l’utilisateur confirme « Quitter quand même »', async () => {
-    const element = await monterSurLeRangement();
-
-    await cliquerOnglet(element, 'list');
-    await element.updateComplete;
-
-    (element.shadowRoot!.querySelector('.confirm-leave') as HTMLButtonElement).click();
-    await element.updateComplete;
-
-    // The « Liste » tab leads to its root.
-    expect(element.ecran).toBe('liste');
-  });
-
-  it('ne demande rien pour naviguer ailleurs quand rien n’est en attente', async () => {
-    const hass = hassAvecReponses((msg: any) => {
-      if (msg.type === 'home_stock/session/current') return Promise.resolve(sessionOuverte('shopping', 'Leclerc'));
-      if (msg.type === 'home_stock/list/items') return Promise.resolve(LISTE_VIDE);
-      return Promise.resolve({});
-    });
-    const element = document.createElement('home-stock-panel') as HTMLElement & {
-      hass: Hass; updateComplete: Promise<boolean>; ecran: string;
-    };
-    element.hass = hass;
-    document.body.appendChild(element);
-    await laisserPasserLesMicrotaches();
-    await element.updateComplete;
-
-    await cliquerOnglet(element, 'list');
-    await element.updateComplete;
-
-    expect(element.ecran).toBe('liste');
-    expect(element.shadowRoot!.querySelector('.confirmation-quitter-rangement')).toBeNull();
-  });
-});
-
 describe('panneau : le catalogue et les réglages sont toujours atteignables', () => {
   beforeEach(() => {
     window.localStorage.clear();
@@ -747,7 +481,7 @@ describe('panneau : le catalogue et les réglages sont toujours atteignables', (
       if (msg.type === 'home_stock/stock/view_settings') {
         return Promise.resolve({ expiration_alert_days: 3, today: '2026-12-05' });
       }
-      return Promise.resolve({});
+      return Promise.resolve(answerByDefault(msg));
     });
     const element = monter(hass);
     await laisserPasserLesMicrotaches();
@@ -770,7 +504,7 @@ describe('panneau : le catalogue et les réglages sont toujours atteignables', (
       if (msg.type === 'home_stock/session/current') return Promise.resolve(null);
       if (msg.type === 'home_stock/aisles/list') return Promise.resolve({ aisles: [] });
       if (msg.type === 'home_stock/locations/list') return Promise.resolve({ locations: [] });
-      return Promise.resolve({});
+      return Promise.resolve(answerByDefault(msg));
     });
     const element = monter(hass);
     await laisserPasserLesMicrotaches();
@@ -786,37 +520,6 @@ describe('panneau : le catalogue et les réglages sont toujours atteignables', (
     expect(reglages.file).toBeDefined();
   });
 
-  it('quitter un rangement en attente vers le catalogue prévient d’abord, comme vers tout autre écran', async () => {
-    const hass = hassAvecReponses((msg: any) => {
-      if (msg.type === 'home_stock/session/current') return Promise.resolve(null);
-      if (msg.type === 'home_stock/lookup') return Promise.resolve(RESULTAT_FACTICE);
-      if (msg.type === 'home_stock/locations/list') return Promise.resolve({ locations: [] });
-      return Promise.resolve({});
-    });
-    const element = monter(hass);
-    await laisserPasserLesMicrotaches();
-
-    const scanner = element.shadowRoot!.querySelector('home-stock-scanner')!;
-    scanner.dispatchEvent(new CustomEvent('code-lu', {
-      detail: { code: '3229820129488' }, bubbles: true, composed: true,
-    }));
-    await laisserPasserLesMicrotaches();
-    await (element as any).updateComplete;
-    const fiche = element.shadowRoot!.querySelector('home-stock-fiche')!;
-    fiche.dispatchEvent(new CustomEvent('article-pret', {
-      detail: { articleId: 42, quantite: 500, prixUnitaire: 0.005, mode: 'rangement', offDroppedFields: [] },
-      bubbles: true, composed: true,
-    }));
-    await laisserPasserLesMicrotaches();
-    await (element as any).updateComplete;
-    expect(element.ecran).toBe('rangement');
-
-    await cliquerOnglet(element, 'stock');
-    await (element as any).updateComplete;
-
-    expect(element.ecran).toBe('rangement');
-    expect(element.shadowRoot!.querySelector('.confirmation-quitter-rangement')).not.toBeNull();
-  });
 });
 
 describe('panneau : le journal et l’écran « manger »', () => {
@@ -850,7 +553,7 @@ describe('panneau : le journal et l’écran « manger »', () => {
           end: '2026-08-22T02:00:00', entries: [],
           totals: { kcal: 0, cost: 0, waste_cost: 0, unvalued: 0 } });
       }
-      return Promise.resolve({});
+      return Promise.resolve(answerByDefault(msg));
     });
     const element = document.createElement('home-stock-panel') as HTMLElement & {
       hass: Hass; updateComplete: Promise<boolean>; ecran: string;
@@ -902,7 +605,7 @@ describe('panneau : le journal et l’écran « manger »', () => {
           totals: { kcal: 0, cost: 0, waste_cost: 0, unvalued: 0 } });
       }
       if (msg.type === 'home_stock/journal/series') return Promise.resolve({ granularity: 'day', buckets: [] });
-      return Promise.resolve({});
+      return Promise.resolve(answerByDefault(msg));
     });
     const element = document.createElement('home-stock-panel') as HTMLElement & {
       hass: Hass; updateComplete: Promise<boolean>; ecran: string;
@@ -921,264 +624,6 @@ describe('panneau : le journal et l’écran « manger »', () => {
     expect(journal.connexion).toBeDefined();
   });
 
-  it('quitter un rangement en attente vers « manger » prévient d’abord, comme vers tout autre écran', async () => {
-    const hass = hassAvecReponses((msg: any) => {
-      if (msg.type === 'home_stock/session/current') return Promise.resolve(null);
-      if (msg.type === 'home_stock/lookup') return Promise.resolve(RESULTAT_FACTICE);
-      if (msg.type === 'home_stock/locations/list') return Promise.resolve({ locations: [] });
-      return Promise.resolve({});
-    });
-    const element = document.createElement('home-stock-panel') as HTMLElement & {
-      hass: Hass; updateComplete: Promise<boolean>; ecran: string; shadowRoot: ShadowRoot;
-    };
-    element.hass = hass;
-    document.body.appendChild(element);
-    await laisserPasserLesMicrotaches();
-
-    const scanner = element.shadowRoot!.querySelector('home-stock-scanner')!;
-    scanner.dispatchEvent(new CustomEvent('code-lu', {
-      detail: { code: '3229820129488' }, bubbles: true, composed: true,
-    }));
-    await laisserPasserLesMicrotaches();
-    await (element as any).updateComplete;
-    const fiche = element.shadowRoot!.querySelector('home-stock-fiche')!;
-    fiche.dispatchEvent(new CustomEvent('article-pret', {
-      detail: { articleId: 42, quantite: 500, prixUnitaire: 0.005, mode: 'rangement', offDroppedFields: [] },
-      bubbles: true, composed: true,
-    }));
-    await laisserPasserLesMicrotaches();
-    await (element as any).updateComplete;
-    expect(element.ecran).toBe('rangement');
-
-    element.dispatchEvent(new CustomEvent('manger-produit',
-      { detail: { product_id: 42 }, bubbles: true, composed: true }));
-    await (element as any).updateComplete;
-
-    expect(element.ecran).toBe('rangement');
-    expect(element.shadowRoot!.querySelector('.confirmation-quitter-rangement')).not.toBeNull();
-  });
-});
-
-/** Un serveur en mémoire qui se comporte comme le vrai : une seule session
- *  ouverte à la fois, `current` qui ne rend que les sessions `shopping` ou
- *  `to_store`, et une session qui se clôt d'elle-même quand toutes ses
- *  lignes sont rangées (voir `ShoppingService.store_line`). C'est ce qu'il
- *  faut pour éprouver le PARCOURS, pas seulement un écran isolé. */
-function serveurDeCourses() {
-  // Depuis le lot 4, `home_stock/stores/list` rend des LIGNES : le panneau
-  // envoie `store_id` à la place d'une chaîne quand on touche une pastille.
-  const magasins = [
-    { id: 1, name: 'Leclerc', position: 0, active: 1, observed_sessions: 0, last_seen: null },
-    { id: 2, name: 'Lidl', position: 1, active: 1, observed_sessions: 0, last_seen: null },
-  ];
-  const emplacements = [{ id: 3, name: 'Placard', kind: 'cupboard', position: 0 }];
-  const lignes: any[] = [];
-  let session: any = null;
-  let prochainId = 1;
-  const envoyes: any[] = [];
-
-  const totaux = () => {
-    const miennes = lignes.filter((l) => l.session_id === session.id);
-    return {
-      lines: miennes.length,
-      pending: miennes.filter((l) => l.stored_at === null).length,
-      total: Math.round(miennes.reduce((s, l) => s + l.quantity * (l.unit_price ?? 0), 0) * 100) / 100,
-    };
-  };
-
-  const repondre = async (msg: any): Promise<unknown> => {
-    envoyes.push(msg);
-    switch (msg.type) {
-      case 'home_stock/stores/list':
-        return { stores: magasins };
-      case 'home_stock/locations/list':
-        return { locations: emplacements };
-      case 'home_stock/lookup':
-        return RESULTAT_FACTICE;
-      case 'home_stock/session/current':
-        if (!session || session.state === 'done') return null;
-        return {
-          session, lines: lignes.filter((l) => l.session_id === session.id),
-          totals: totaux(), stores: magasins,
-        };
-      case 'home_stock/session/start':
-        if (session && session.state === 'shopping') {
-          return Promise.reject({ code: 'shopping_refused', message: 'Une session de courses est déjà ouverte.' });
-        }
-        // Comme le service réel : `store_id` prime, et c'est le nom du
-        // magasin trouvé qui est écrit sur la session.
-        session = {
-          id: prochainId++, state: 'shopping',
-          store: msg.store_id
-            ? magasins.find((m) => m.id === msg.store_id)?.name ?? null
-            : msg.store ?? null,
-          store_id: msg.store_id ?? null,
-          started_at: '2026-08-19T10:00:00', closed_at: null,
-        };
-        return session;
-      case 'home_stock/session/add_line': {
-        const ligne = { ...LIGNE_SESSION, id: 100 + lignes.length, session_id: session.id,
-                        article_id: msg.article_id, quantity: msg.quantity,
-                        unit_price: msg.unit_price ?? null, stored_at: null, batch_id: null };
-        lignes.push(ligne);
-        return ligne;
-      }
-      case 'home_stock/session/checkout':
-        session = { ...session, state: 'to_store' };
-        return session;
-      case 'home_stock/session/store_line': {
-        const ligne = lignes.find((l) => l.id === msg.line_id);
-        ligne.stored_at = '2026-08-19T18:00:00';
-        ligne.batch_id = 7;
-        if (totaux().pending === 0) {
-          session = { ...session, state: 'done', closed_at: '2026-08-19T18:00:00' };
-        }
-        return { line_id: msg.line_id, batch_id: 7, already_stored: false };
-      }
-      case 'home_stock/session/close':
-        if (!session || session.state === 'done') {
-          return Promise.reject({ code: 'shopping_refused', message: 'Aucune session de courses en cours.' });
-        }
-        session = { ...session, state: 'done', closed_at: '2026-08-19T18:00:00' };
-        return session;
-      default:
-        return {};
-    }
-  };
-
-  return { repondre, envoyes, lignes, etat: () => session };
-}
-
-describe('panneau : le parcours complet d’une session de courses', () => {
-  beforeEach(() => {
-    window.localStorage.clear();
-  });
-
-  afterEach(() => {
-    document.body.innerHTML = '';
-  });
-
-  it('ouvrir, scanner, panier, caisse, ranger, clore — tout depuis le panneau assemblé', async () => {
-    const serveur = serveurDeCourses();
-    let pousserLeResume: () => void = () => {};
-    const hass = {
-      connection: {
-        sendMessagePromise: vi.fn().mockImplementation(serveur.repondre),
-        subscribeMessage: vi.fn().mockImplementation((rappel: () => void) => {
-          pousserLeResume = rappel;
-          return Promise.resolve(() => {});
-        }),
-      },
-      language: 'fr',
-      config: { currency: 'EUR' },
-    } as unknown as Hass;
-
-    const element = document.createElement('home-stock-panel') as HTMLElement & {
-      hass: Hass; ecran: string; updateComplete: Promise<boolean>;
-    };
-    element.hass = hass;
-    document.body.appendChild(element);
-    await laisserPasserLesMicrotaches();
-    await element.updateComplete;
-
-    const dans = (nom: string, selecteur: string) => element.shadowRoot!
-      .querySelector(nom)!.shadowRoot!.querySelector(selecteur) as HTMLElement | null;
-    const tous = (nom: string, selecteur: string) => Array.from(element.shadowRoot!
-      .querySelector(nom)!.shadowRoot!.querySelectorAll(selecteur)) as HTMLElement[];
-    const reglerTout = async () => {
-      await laisserPasserLesMicrotaches();
-      await element.updateComplete;
-      // La coquille interpose une div : les écrans ne sont plus des enfants
-      // DIRECTS du shadow root, il faut descendre.
-      for (const enfant of Array.from(element.shadowRoot!.querySelectorAll('*'))) {
-        if ((enfant as any).updateComplete) await (enfant as any).updateComplete;
-      }
-      await laisserPasserLesMicrotaches();
-      await element.updateComplete;
-    };
-
-    // --- 1. ouvrir la session, magasin choisi en pastille -------------------
-    expect(element.ecran).toBe('scanner');
-    allerA(element, '/shopping');
-    await reglerTout();
-
-    const pastilles = tous('home-stock-session', '.pastille');
-    expect(pastilles.map((p) => p.textContent!.trim())).toEqual(['Leclerc', 'Lidl']);
-    pastilles[0].click();
-    await reglerTout();
-    dans('home-stock-session', '.ouvrir-session')!.click();
-    await reglerTout();
-
-    expect(serveur.envoyes.some((m) => m.type === 'home_stock/session/start' && m.store_id === 1))
-      .toBe(true);
-    // Une session ouverte n'a qu'un but : scanner. Le panneau y renvoie.
-    expect(element.ecran).toBe('scanner');
-    expect(dans('home-stock-scanner', '.session-banniere')!.textContent).toContain('Leclerc');
-
-    // --- 2. scanner deux articles, qui rejoignent le panier ----------------
-    for (const articleId of [42, 43]) {
-      element.shadowRoot!.querySelector('home-stock-scanner')!.dispatchEvent(
-        new CustomEvent('code-lu', { detail: { code: '3229820129488' }, bubbles: true, composed: true }));
-      await reglerTout();
-      const fiche = element.shadowRoot!.querySelector('home-stock-fiche') as any;
-      expect(fiche.mode).toBe('panier');
-      fiche.dispatchEvent(new CustomEvent('article-pret', {
-        detail: { articleId, quantite: 500, prixUnitaire: 0.005, mode: 'panier', offDroppedFields: [] },
-        bubbles: true, composed: true,
-      }));
-      await reglerTout();
-    }
-    expect(serveur.lignes).toHaveLength(2);
-
-    // Le coordinateur pousse son résumé après une écriture : c'est ce signal
-    // qui fait relire `session/current` au panneau.
-    pousserLeResume();
-    await reglerTout();
-
-    // --- 3. le panier, puis la caisse --------------------------------------
-    allerA(element, '/cart');
-    await reglerTout();
-    expect(tous('home-stock-panier', '.ligne')).toHaveLength(2);
-
-    dans('home-stock-panier', '.checkout')!.click();
-    await reglerTout();
-    pousserLeResume();
-    await reglerTout();
-    expect(serveur.etat().state).toBe('to_store');
-
-    // --- 4. ranger une ligne ------------------------------------------------
-    allerA(element, '/put-away');
-    await reglerTout();
-    expect(tous('home-stock-rangement', '.ligne')).toHaveLength(2);
-
-    tous('home-stock-rangement', '.raccourci-dlc')[0].click();
-    await reglerTout();
-    pousserLeResume();
-    await reglerTout();
-    expect(serveur.lignes.filter((l) => l.stored_at !== null)).toHaveLength(1);
-
-    // --- 5. clore le reste, en deux appuis ---------------------------------
-    allerA(element, '/shopping');
-    await reglerTout();
-    expect(dans('home-stock-session', '.restantes')!.textContent).toContain('1 ligne');
-
-    dans('home-stock-session', '.clore-session')!.click();
-    await reglerTout();
-    // Un seul appui n'a rien clos : c'est un geste destructif.
-    expect(serveur.etat().state).toBe('to_store');
-
-    dans('home-stock-session', '.confirmer-cloture')!.click();
-    await reglerTout();
-
-    expect(serveur.etat().state).toBe('done');
-    expect(element.ecran).toBe('scanner');
-    expect(dans('home-stock-scanner', '.session-banniere')).toBeNull();
-
-    // Et le voyage suivant peut commencer : plus rien ne bloque.
-    allerA(element, '/shopping');
-    await reglerTout();
-    expect(dans('home-stock-session', '.ouvrir-session')).not.toBeNull();
-  });
 });
 
 /** Lot 3 — les points d'entrée FONT PARTIE du livrable.
@@ -1194,9 +639,6 @@ describe('<home-stock-panel> — navigation du lot 3', () => {
 
   function monterPanneau() {
     const hass = hassAvecReponses((msg: any) => {
-      // L'écran « rangement » charge ses emplacements dès qu'il est monté :
-      // sans cette réponse il rend `undefined.map` et pollue le run d'erreurs
-      // qui n'ont rien à voir avec la navigation testée ici.
       if (msg.type === 'home_stock/locations/list') return Promise.resolve({ locations: [] });
       if (msg.type === 'home_stock/recipes/list') return Promise.resolve({ recipes: [] });
       if (msg.type === 'home_stock/meals/list') return Promise.resolve({ meals: [] });
@@ -1215,7 +657,7 @@ describe('<home-stock-panel> — navigation du lot 3', () => {
           blocking: [],
         });
       }
-      return Promise.resolve({});
+      return Promise.resolve(answerByDefault(msg));
     });
     const element = document.createElement('home-stock-panel') as any;
     element.hass = hass;
@@ -1319,32 +761,6 @@ describe('<home-stock-panel> — navigation du lot 3', () => {
     expect(element.ecran).toBe('planning');
     expect(element.repasAValider).toBeNull();
   });
-
-  // The four tab roots: what a finger reaches from the bar. The guard is
-  // the same chokepoint for all of them.
-  it.each([['list', 'liste'], ['stock', 'stock'], ['shopping', 'courses'], ['more', 'plus']])(
-    'applique le garde-fou du rangement en attente à l’onglet %s', async (onglet, cible) => {
-      const element = monterPanneau();
-      await stabiliser(element);
-      element.ecran = 'rangement';
-      // Une ligne complète, pas un objet minimal : l'écran « rangement » la
-      // rend vraiment, et un fantôme y déclencherait des erreurs de rendu qui
-      // n'ont rien à voir avec le garde-fou qu'on teste.
-      element.enAttenteRangement = [{
-        source: 'autonome', id: 'a1', article_id: 42, quantity: 500,
-        unit_price: null, product_name: 'Muesli', base_unit: 'g',
-        default_location_id: null, default_shelf_life_days: null,
-        brand: null, image: null, net_quantity: null,
-      }];
-      await stabiliser(element);
-
-      await cliquerOnglet(element, onglet);
-      await stabiliser(element);
-
-      // Armé, pas navigué : quitter un rangement inachevé demande deux appuis.
-      expect(element.ecran).toBe('rangement');
-      expect(element.navigationArmee).toBe(cible);
-    });
 });
 
 describe('panneau : les deux écrans du lot 5', () => {
@@ -1357,7 +773,7 @@ describe('panneau : les deux écrans du lot 5', () => {
       if (msg.type === 'home_stock/batteries/list') return Promise.resolve({ batteries: [] });
       if (msg.type === 'home_stock/batteries/discover') return Promise.resolve({ sensors: [] });
       if (msg.type === 'home_stock/equipment/list') return Promise.resolve({ equipment: [] });
-      return Promise.resolve({});
+      return Promise.resolve(answerByDefault(msg));
     });
     const element = document.createElement('home-stock-panel') as HTMLElement & {
       hass: Hass; updateComplete: Promise<boolean>; ecran: string;
@@ -1384,61 +800,6 @@ describe('panneau : les deux écrans du lot 5', () => {
     expect(element.ecran).toBe('equipements');
     expect(element.shadowRoot!.querySelector('home-stock-equipements')).not.toBeNull();
   });
-
-  it('demande confirmation avant de quitter le rangement vers Plus', async () => {
-    const element = await monterSurLeRangementLot5();
-    await cliquerOnglet(element, 'more');
-    await element.updateComplete;
-    // Le garde-fou du lot 1 s'applique à ces cibles comme aux autres : c'est
-    // `demanderNavigation` qui le porte, donc c'est gratuit — mais c'est un
-    // test qui le prouve, pas un raisonnement.
-    expect(element.ecran).toBe('rangement');
-    expect(element.shadowRoot!.querySelector('.confirmation-quitter-rangement')).not.toBeNull();
-  });
-
-  it('demande confirmation avant de remonter par le retour de l’en-tête', async () => {
-    // Le retour de l'en-tête est une navigation comme une autre : il passe
-    // par `demanderNavigation`, donc par le même garde-fou. Sans ce test, le
-    // seul chemin de sortie qui ne soit pas la barre resterait non couvert.
-    const element = await monterSurLeRangementLot5();
-    const entete = element.shadowRoot!.querySelector('hs-header') as any;
-    await entete.updateComplete;
-    const retour = entete.shadowRoot!.querySelector('hs-back-button') as any;
-    await retour.updateComplete;
-    (retour.shadowRoot!.querySelector('button') as HTMLButtonElement).click();
-    await element.updateComplete;
-    expect(element.ecran).toBe('rangement');
-    expect(element.shadowRoot!.querySelector('.confirmation-quitter-rangement')).not.toBeNull();
-  });
-
-  async function monterSurLeRangementLot5() {
-    const hass = hassAvecReponses((msg: any) => {
-      if (msg.type === 'home_stock/session/current') return Promise.resolve(null);
-      if (msg.type === 'home_stock/lookup') return Promise.resolve(RESULTAT_FACTICE);
-      if (msg.type === 'home_stock/locations/list') return Promise.resolve({ locations: [] });
-      return Promise.resolve({});
-    });
-    const element = document.createElement('home-stock-panel') as HTMLElement & {
-      hass: Hass; updateComplete: Promise<boolean>; ecran: string;
-    };
-    element.hass = hass;
-    document.body.appendChild(element);
-    await laisserPasserLesMicrotaches();
-    element.shadowRoot!.querySelector('home-stock-scanner')!.dispatchEvent(
-      new CustomEvent('code-lu', { detail: { code: '3229820129488' },
-                                   bubbles: true, composed: true }));
-    await laisserPasserLesMicrotaches();
-    await element.updateComplete;
-    element.shadowRoot!.querySelector('home-stock-fiche')!.dispatchEvent(
-      new CustomEvent('article-pret', {
-        detail: { articleId: 42, quantite: 500, prixUnitaire: 0.005,
-                  mode: 'rangement', offDroppedFields: [] },
-        bubbles: true, composed: true }));
-    await laisserPasserLesMicrotaches();
-    await element.updateComplete;
-    expect(element.ecran).toBe('rangement');
-    return element;
-  }
 });
 
 describe('la navigation du lot 4', () => {
@@ -1492,7 +853,7 @@ const ECRANS_DENSES = ['catalogue', 'journal', 'liste', 'reglages', 'ticket',
  *  page à tenir. */
 // `stock` left the dense list with Task 8: the Stock tab is one column of
 // cards, like Plus, at every width.
-const ECRANS_ETROITS = ['stock', 'scanner', 'fiche', 'rangement', 'courses', 'plus',
+const ECRANS_ETROITS = ['stock', 'scanner', 'fiche', 'courses', 'plus',
                         'recettes', 'recette', 'validation', 'consommation'] as const;
 
 /** De quoi laisser CHAQUE écran se charger sans lever : ce bloc les monte
@@ -1525,7 +886,7 @@ const REPONSES_VIDES: Record<string, unknown> = {
 
 const BALISE_ECRAN: Record<string, string> = {
   scanner: 'home-stock-scanner', fiche: 'home-stock-fiche', stock: 'home-stock-stock',
-  rangement: 'home-stock-rangement', courses: 'home-stock-session', plus: 'home-stock-plus',
+  courses: 'home-stock-courses', plus: 'home-stock-plus',
   catalogue: 'home-stock-catalogue', reglages: 'home-stock-reglages',
   consommation: 'home-stock-consommation', journal: 'home-stock-journal',
   recettes: 'home-stock-recettes', recette: 'home-stock-recette',

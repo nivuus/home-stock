@@ -378,3 +378,46 @@ describe('offline queue: a transient server answer is retried, never dropped', (
     expect(surRefus).not.toHaveBeenCalled();
   });
 });
+
+describe('offline queue: the final outcome survives network failures', () => {
+  it('settles with the server answer of a replay that lands after a failure', async () => {
+    let online = false;
+    const file = new FileAttente(new StockageFactice(), async () => {
+      if (!online) throw new Error('offline');
+      return { session_id: 7 };
+    });
+    const tracked = file.ajouter('home_stock/session/finish', { session_id: 7 });
+    let settled: unknown = null;
+    void tracked.settled.then((s) => { settled = s; });
+
+    await file.rejouer();
+    expect(await tracked.sort).toBe('en-attente');
+    expect(settled).toBeNull();
+
+    online = true;
+    await file.rejouer();
+    await Promise.resolve();
+    expect(settled).toEqual({ sent: true, response: { session_id: 7 } });
+  });
+
+  it('settles with the displayable reason of a refusal on replay', async () => {
+    let online = false;
+    const file = new FileAttente(new StockageFactice(), async () => {
+      if (!online) throw new Error('offline');
+      throw { code: 'shopping_refused', message: 'Ces courses sont introuvables.' };
+    });
+    const tracked = file.ajouter('home_stock/session/finish', { session_id: 7 });
+    await file.rejouer();
+    online = true;
+    await file.rejouer();
+
+    expect(await tracked.settled).toEqual({ sent: false, reason: 'Ces courses sont introuvables.' });
+  });
+
+  it('settles at once when the first send goes through', async () => {
+    const file = new FileAttente(new StockageFactice(), async () => ({ ok: 1 }));
+    const tracked = file.ajouter('t', {});
+    await file.rejouer();
+    expect(await tracked.settled).toEqual({ sent: true, response: { ok: 1 } });
+  });
+});

@@ -45,7 +45,7 @@ describe('historyModeFor', () => {
     expect(historyModeFor('planning', 'validation')).toBe('push');
     expect(historyModeFor('stock', 'fiche')).toBe('push');
     expect(historyModeFor('stock', 'scanner')).toBe('push');
-    expect(historyModeFor('courses', 'rangement')).toBe('push');
+    expect(historyModeFor('courses', 'scanner')).toBe('push');
     expect(historyModeFor('tickets', 'ticket')).toBe('push');
     // Two levels down at once still pushes: Plus → recipe.
     expect(historyModeFor('plus', 'recette')).toBe('push');

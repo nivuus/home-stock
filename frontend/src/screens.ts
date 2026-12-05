@@ -1,24 +1,19 @@
 /** Which component renders the screen on display, and with what. The panel
  *  owns the state and the navigation; this module only maps a screen to its
- *  element, so adding a screen never touches the panel's controller code.
- *
- *  Interim render until Task 10 replaces it: the Courses tab shows the
- *  existing session screen, its cart while shopping, and a way to the
- *  put-away screen when lines wait. */
+ *  element, so adding a screen never touches the panel's controller code. */
 import { html, nothing, type TemplateResult } from 'lit';
 import type { Connexion, Hass } from './connexion';
 import type { FileAttente } from './file-attente';
 import type { Ecran } from './shell/destinations';
 import type { ResumeDerniereFiche } from './ecrans/scanner';
 import type { ReadyItem, LookupResult } from './ecrans/fiche';
-import type { SessionData } from './ecrans/panier';
+import type { FinishedTrip, SessionData } from './courses-etat';
+import type { Settlement } from './file-attente';
 import type { ReceiptData } from './ecrans/ticket';
-import type { LigneRangement } from './ecrans/rangement';
+import type { PutAwayDone } from './ecrans/fiche-rangement';
 import './ecrans/scanner';
 import './ecrans/fiche';
-import './ecrans/panier';
-import './ecrans/session';
-import './ecrans/rangement';
+import './ecrans/courses';
 import './ecrans/catalogue';
 import './ecrans/stock';
 import './ecrans/reglages';
@@ -34,7 +29,6 @@ import './ecrans/liste';
 import './ecrans/ticket';
 import './ecrans/tickets';
 import './ecrans/plus';
-import './shell/ui/hs-button';
 
 /** Everything a screen may read, and the panel handlers it may call. */
 export type ScreenContext = {
@@ -45,9 +39,12 @@ export type ScreenContext = {
   pending: number;
   large: boolean;
   session: SessionData | null;
+  /** In the shop: the item sheet adds to the cart (`ShoppingController.shopping`). */
+  shopping: boolean;
+  /** The trip finished from Courses, until « Fermer ». */
+  finishedTrip: FinishedTrip | null;
   lookup: LookupResult | null;
   lastSheet: ResumeDerniereFiche | null;
-  linesToStore: LigneRangement[];
   productToEat: number | null;
   /** The batch the batch sheet named, or `null` for FIFO's. */
   batchToEat: number | null;
@@ -56,13 +53,16 @@ export type ScreenContext = {
   mealToValidate: number | null;
   receipt: ReceiptData | null;
   receiptAgentConfigured: boolean;
+  /** The finished trip a new receipt photo is tied to; `null`: no photo. */
+  receiptSessionId: number | null;
   on: {
     queueChanged: () => void;
     codeRead: (e: CustomEvent<{ code: string }>) => void;
     itemReady: (e: CustomEvent<ReadyItem>) => void;
-    sessionChanged: () => void;
-    standaloneStored: (e: CustomEvent<{ id: string }>) => void;
-    putAwayDone: () => void;
+    sessionChanged: (e: CustomEvent<{ settled: Promise<Settlement> }>) => void;
+    putAway: (e: CustomEvent<PutAwayDone>) => void;
+    finish: (e: CustomEvent<FinishedTrip>) => void;
+    finishedClosed: () => void;
     recipeClosed: () => void;
     navigate: (screen: Ecran) => void;
     receiptChosen: (e: CustomEvent<{ receipt_id: number }>) => void;
@@ -76,18 +76,18 @@ export function renderScreen(c: ScreenContext): TemplateResult | typeof nothing 
       if (!c.lookup) break;
       return html`
         <home-stock-fiche .result=${c.lookup}
-          .mode=${c.session?.session?.state === 'shopping' ? 'panier' : 'rangement'}
-          .connexion=${c.connexion} .file=${c.file} @article-pret=${c.on.itemReady}>
+          .mode=${c.shopping ? 'panier' : 'rangement'} .money=${money}
+          .connexion=${c.connexion} .file=${c.file} @article-pret=${c.on.itemReady}
+          @article-range=${c.on.putAway} @file-changee=${c.on.queueChanged}>
         </home-stock-fiche>`;
     case 'courses':
-      return renderShopping(c);
-    case 'rangement':
       return html`
-        <home-stock-rangement .lignes=${c.linesToStore} .connexion=${c.connexion} .file=${c.file}
-          .enAttente=${c.pending}
-          @ligne-autonome-rangee=${c.on.standaloneStored} @termine=${c.on.putAwayDone}
-          @file-changee=${c.on.queueChanged}>
-        </home-stock-rangement>`;
+        <home-stock-courses .connexion=${c.connexion} .file=${c.file} .money=${money}
+          .locale=${money?.locale ?? c.hass.language}
+          .session=${c.session} .finished=${c.finishedTrip}
+          @session-changee=${c.on.sessionChanged} @terminer-courses=${c.on.finish}
+          @courses-fermees=${c.on.finishedClosed} @file-changee=${c.on.queueChanged}>
+        </home-stock-courses>`;
     case 'stock':
       // The batch sheet is the screen's own; `manger-produit` bubbles out of it.
       return html`
@@ -159,7 +159,8 @@ export function renderScreen(c: ScreenContext): TemplateResult | typeof nothing 
       return html`
         <home-stock-ticket .connexion=${c.connexion} .file=${c.file} .money=${money}
           .enAttente=${c.pending} .ticket=${c.receipt}
-          .agentConfigure=${c.receiptAgentConfigured} .large=${c.large}
+          .agentConfigure=${c.receiptAgentConfigured} .sessionId=${c.receiptSessionId}
+          .large=${c.large}
           @file-changee=${c.on.queueChanged}>
         </home-stock-ticket>`;
     case 'tickets':
@@ -176,26 +177,4 @@ export function renderScreen(c: ScreenContext): TemplateResult | typeof nothing 
       .money=${money} .derniereFiche=${c.lastSheet} .enAttente=${c.pending}
       @code-lu=${c.on.codeRead}>
     </home-stock-scanner>`;
-}
-
-/** Courses, until Task 10: the session screen (open / close / receipt), the
- *  cart under it while shopping, and the put-away entry when lines wait. */
-function renderShopping(c: ScreenContext): TemplateResult {
-  const shopping = c.session?.session?.state === 'shopping';
-  const toStore = c.linesToStore.length;
-  return html`
-    <home-stock-session .data=${c.session} .connexion=${c.connexion}
-      .money=${c.connexion?.money()} .file=${c.file} .enAttente=${c.pending}
-      @session-changee=${c.on.sessionChanged} @file-changee=${c.on.queueChanged}>
-    </home-stock-session>
-    ${toStore > 0 ? html`
-      <hs-button class="ranger" variant="primary" full
-        @click=${() => c.on.navigate('rangement')}>
-        ${`Ranger ${toStore} article${toStore > 1 ? 's' : ''}`}
-      </hs-button>` : nothing}
-    ${shopping && c.session ? html`
-      <home-stock-panier .data=${c.session} .connexion=${c.connexion}
-        .money=${c.connexion?.money()} .file=${c.file} .enAttente=${c.pending}
-        @file-changee=${c.on.queueChanged}>
-      </home-stock-panier>` : nothing}`;
 }

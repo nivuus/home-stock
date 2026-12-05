@@ -688,20 +688,20 @@ def test_learning_runs_inside_the_close_transaction(service):
     assert service.current() is None
 
 
-def test_the_put_away_screen_is_not_sorted_by_aisle():
-    """Garde-fou explicite : le rangement groupe par emplacement dans la
-    MAISON, pas par rayon de magasin. C'est le genre de cohérence qu'on
-    applique par réflexe là où elle n'a pas de sens, et le test l'épingle là
-    où la décision vit vraiment — dans l'écran, pas dans le dépôt.
+def test_the_put_away_card_is_not_sorted_by_aisle():
+    """Explicit guard: putting away happens in the HOUSE, so what is left to
+    put away is never ordered by shop aisle. The kind of consistency applied
+    by reflex where it makes no sense; pinned where the decision lives, in
+    the front end. The put-away screen became the Stock tab's « À ranger »
+    card (`stock.ts`, grouping in `stock-groupes.ts`).
     """
     from pathlib import Path
 
-    screen = (Path(__file__).resolve().parent.parent
-              / "frontend" / "src" / "ecrans" / "rangement.ts")
-    source = screen.read_text(encoding="utf-8")
-    assert "grouperParEmplacement" in source
-    for forbidden in ("aisle_position", "store_aisle", "trierParRayon"):
-        assert forbidden not in source
+    src = Path(__file__).resolve().parent.parent / "frontend" / "src"
+    for name in ("ecrans/stock.ts", "stock-groupes.ts"):
+        source = (src / name).read_text(encoding="utf-8")
+        for forbidden in ("aisle_position", "store_aisle", "trierParRayon", "groupByAisle"):
+            assert forbidden not in source, (name, forbidden)
 
 
 # --- a failed route learning leaves nothing half-written ---------------------

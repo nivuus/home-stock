@@ -20,7 +20,7 @@
  *      (`connection.sendMessagePromise`, `connection.subscribeMessage`,
  *      `callService`), piloté par des scénarios ci-dessous plutôt que par
  *      ce que la maison contient aujourd'hui — un panier de plusieurs
- *      lignes sur plusieurs rayons, une liste à ranger, un catalogue de
+ *      lignes sur plusieurs rayons, un catalogue de
  *      quelques centaines de produits, l'écran de réglages, et un refus
  *      serveur affiché en bannière.
  *   3. Aucun jeton n'est lu, aucune session n'est ouverte : le hass factice
@@ -504,18 +504,6 @@ const LIGNES_PANIER = [
                     aisle_position: 4, base_unit: 'ml', quantity: 500, unit_price: 0.006 }),
 ];
 
-// Une liste à ranger : certaines lignes ont un emplacement suggéré, d'autres
-// non (« Emplacement à choisir »), pour éprouver les deux groupes.
-const LIGNES_RANGEMENT = [
-  ligneSession(10, { product_name: 'Riz basmati', stored_at: null, default_location_id: 1,
-                     aisle_name: 'Épicerie salée', quantity: 1000, base_unit: 'g' }),
-  ligneSession(11, { product_name: 'Lait demi-écrémé', stored_at: null, default_location_id: 2,
-                     aisle_name: 'Frais', quantity: 1000, base_unit: 'ml' }),
-  ligneSession(12, { product_name: 'Article jamais rangé auparavant', stored_at: null,
-                     default_location_id: null, default_shelf_life_days: null,
-                     aisle_name: 'Épicerie sucrée', quantity: 1, base_unit: 'piece' }),
-];
-
 function sessionOuverte(etat, store, lignes) {
   const total = lignes.reduce((s, l) => s + l.quantity * (l.unit_price ?? 0), 0);
   return {
@@ -697,7 +685,7 @@ const SERIE_QUATORZE_JOURS = {
 //
 // Chacun mène `<home-stock-panel>`, via son `hass` factice et les mêmes
 // gestes qu'une personne (clic sur un bouton de navigation, scan, appui sur
-// « ranger », événement de la fiche vers l'écran « manger »), jusqu'à l'un
+// « Commencer les courses », événement de la fiche vers l'écran « manger »), jusqu'à l'un
 // des neuf écrans du spec — jamais en modifiant directement son état
 // interne, pour que le vérificateur exerce vraiment le câblage plutôt que
 // de le contourner.
@@ -984,55 +972,125 @@ const SCENARIOS = [
     elementAbsent: { enfant: null, selector: 'hs-nav-bar' },
   },
   {
-    nom: 'Panier (plusieurs lignes, plusieurs rayons)',
-    fixture: {
-      reponses: {
-        'home_stock/session/current': sessionOuverte('shopping', 'Carrefour', LIGNES_PANIER),
-      },
-    },
-    // The old URL: Courses now shows the cart while shopping.
-    actions: [{ type: 'route', path: '/cart' }],
-    ecranAttendu: 'home-stock-panier',
-  },
-  {
-    nom: 'Rangement (liste à ranger)',
-    fixture: {
-      reponses: {
-        'home_stock/session/current': sessionOuverte('to_store', 'Carrefour', LIGNES_RANGEMENT),
-        'home_stock/locations/list': { locations: EMPLACEMENTS },
-      },
-    },
-    actions: [{ type: 'route', path: '/put-away' }],
-    ecranAttendu: 'home-stock-rangement',
-  },
-  {
-    nom: 'Courses (ouverture : pastilles de magasins et saisie libre)',
+    // Out of a trip, « Ranger » on the sheet puts the item away itself. A
+    // product with no default location asks where: those pills are touch
+    // targets to measure like any other.
+    nom: 'Fiche hors courses (ranger : choix de l’emplacement)',
     fixture: {
       reponses: {
         'home_stock/session/current': null,
-        'home_stock/stores/list': { stores: MAGASINS },
+        'home_stock/lookup': { ...RESULTAT_LOOKUP_CONNU,
+                               product: { ...RESULTAT_LOOKUP_CONNU.product, default_location_id: null } },
+        'home_stock/locations/list': { locations: EMPLACEMENTS },
       },
     },
-    actions: [{ type: 'route', path: '/shopping' }],
-    ecranAttendu: 'home-stock-session',
-    elementAttendu: { enfant: 'home-stock-session', selector: '.ouvrir-session' },
+    actions: [
+      { type: 'dispatch-code-lu', code: '1234567890123' },
+      { type: 'click-in-child', enfant: 'home-stock-fiche', selector: '.action-principale' },
+    ],
+    ecranAttendu: 'home-stock-fiche',
+    elementAttendu: { enfant: 'home-stock-fiche home-stock-fiche-rangement', selector: '.location-choice button' },
   },
   {
-    nom: 'Courses (clôture armée : session à ranger, lignes abandonnées)',
+    // « en-magasin »: the cart on several aisles, what is still on the list,
+    // « Terminer les courses ». The old `/cart` URL lands here.
+    nom: 'Courses en magasin (panier sur plusieurs rayons, encore sur la liste)',
     fixture: {
       reponses: {
-        'home_stock/session/current': sessionOuverte('to_store', 'Carrefour', LIGNES_RANGEMENT),
-        'home_stock/stores/list': { stores: MAGASINS },
+        'home_stock/session/current': sessionOuverte('shopping', 'Carrefour', LIGNES_PANIER),
+        'home_stock/list/items': LISTE_CHARGEE,
+      },
+    },
+    actions: [{ type: 'route', path: '/cart' }],
+    ecranAttendu: 'home-stock-courses',
+    elementAttendu: { enfant: 'home-stock-courses', selector: '.finish' },
+  },
+  {
+    // A cart row opened: −, +, the pack price and « Retirer » are touch
+    // targets to measure like any other.
+    nom: 'Courses en magasin (ligne du panier ouverte)',
+    fixture: {
+      reponses: {
+        'home_stock/session/current': sessionOuverte('shopping', 'Carrefour', LIGNES_PANIER),
+        'home_stock/list/items': LISTE_CHARGEE,
       },
     },
     actions: [
       { type: 'route', path: '/shopping' },
-      { type: 'click-in-child', enfant: 'home-stock-session', selector: '.clore-session' },
+      { type: 'click-in-child', enfant: 'home-stock-courses home-stock-courses-panier', selector: '.row' },
     ],
-    ecranAttendu: 'home-stock-session',
-    // Le second appui doit vraiment être proposé : sans ce contrôle, un
-    // armement qui ne rendrait aucun bouton passerait pour « rien à signaler ».
-    elementAttendu: { enfant: 'home-stock-session', selector: '.confirmer-cloture' },
+    ecranAttendu: 'home-stock-courses',
+    elementAttendu: { enfant: 'home-stock-courses home-stock-courses-panier', selector: '.editor .remove' },
+  },
+  {
+    // « avant »: the last store preselected, the other ones as pills, the
+    // free text, one « Commencer les courses ».
+    nom: 'Courses avant (pastilles de magasins et saisie libre)',
+    fixture: {
+      reponses: {
+        'home_stock/session/current': null,
+        'home_stock/stores/list': { stores: MAGASINS },
+        'home_stock/list/items': LISTE_CHARGEE,
+      },
+    },
+    actions: [{ type: 'route', path: '/shopping' }],
+    ecranAttendu: 'home-stock-courses',
+    elementAttendu: { enfant: 'home-stock-courses', selector: '.start' },
+  },
+  {
+    // After a reload, the last finished trip still offers its receipt photo.
+    nom: 'Courses avant (dernières courses : photo du ticket)',
+    fixture: {
+      reponses: {
+        'home_stock/session/current': null,
+        'home_stock/stores/list': { stores: MAGASINS },
+        'home_stock/list/items': LISTE_CHARGEE,
+        'home_stock/session/last_finished': {
+          session_id: 4, store: 'Carrefour', finished_at: '2026-12-04T17:40:00', total: 18.4,
+        },
+      },
+    },
+    actions: [{ type: 'route', path: '/shopping' }],
+    ecranAttendu: 'home-stock-courses',
+    elementAttendu: { enfant: 'home-stock-courses', selector: '.card-last .last-photo' },
+  },
+  {
+    // The second tap must really be offered: an arming that rendered no
+    // button would pass for « nothing to report ».
+    nom: 'Courses en magasin (abandon armé)',
+    fixture: {
+      reponses: {
+        'home_stock/session/current': sessionOuverte('shopping', 'Carrefour', LIGNES_PANIER),
+        'home_stock/list/items': LISTE_CHARGEE,
+      },
+    },
+    actions: [
+      { type: 'route', path: '/shopping' },
+      { type: 'click-in-child', enfant: 'home-stock-courses', selector: '.abandon' },
+    ],
+    ecranAttendu: 'home-stock-courses',
+    elementAttendu: { enfant: 'home-stock-courses', selector: '.confirm-abandon' },
+  },
+  {
+    // « termine »: the recap of the server's result, and the receipt photo
+    // enabled once that result is in.
+    nom: 'Courses terminées (récapitulatif, photo du ticket)',
+    fixture: {
+      reponses: {
+        'home_stock/session/current': sessionOuverte('shopping', 'Carrefour', LIGNES_PANIER),
+        'home_stock/list/items': LISTE_CHARGEE,
+        'home_stock/session/finish': {
+          session_id: 1, stored: [{ line_id: 1, batch_id: 1 }, { line_id: 2, batch_id: 2 }],
+          to_store: [3, 4], unticked_removed: 1, total: 18.4,
+        },
+      },
+    },
+    actions: [
+      { type: 'route', path: '/shopping' },
+      { type: 'click-in-child', enfant: 'home-stock-courses', selector: '.finish' },
+    ],
+    ecranAttendu: 'home-stock-courses',
+    elementAttendu: { enfant: 'home-stock-courses', selector: '.photo:not([disabled])' },
   },
   {
     nom: 'Catalogue (quelques centaines de produits, édition ouverte)',
@@ -1150,7 +1208,7 @@ const SCENARIOS = [
         articleId: 99, quantite: 1000, prixUnitaire: 0.0018, mode: 'panier', offDroppedFields: [],
       } },
     ],
-    // Un refus renvoie au scanner (voir panneau.ts : surArticlePret bascule
+    // Un refus renvoie au scanner (voir panneau.ts : onItemReady bascule
     // l'écran avant même de connaître le sort de l'écriture) — la bannière,
     // elle, est posée par le panneau lui-même, hors de tout enfant.
     ecranAttendu: 'home-stock-scanner',
@@ -1386,64 +1444,6 @@ const SCENARIOS = [
     elementAttendu: { enfant: 'hs-header hs-back-button', selector: 'button' },
   },
   {
-    // La surcouche de confirmation n'était mesurée par RIEN : ni sa cible
-    // tactile, ni son contraste, ni son débordement. Et `ecranAttendu` vaut
-    // ici `home-stock-rangement` : c'est la preuve, dans un vrai navigateur,
-    // que la confirmation se pose PAR-DESSUS l'écran sans le démonter — donc
-    // que « Rester ici » ne jette pas les emplacements déjà saisis.
-    nom: 'Coquille : confirmation de départ, en surcouche du rangement',
-    fixture: {
-      reponses: {
-        'home_stock/session/current': null,
-        'home_stock/lookup': RESULTAT_LOOKUP_CONNU,
-        'home_stock/locations/list': { locations: EMPLACEMENTS },
-        'home_stock/list/items': LISTE_CHARGEE,
-      },
-    },
-    actions: [
-      { type: 'dispatch-code-lu', code: '1234567890123' },
-      { type: 'dispatch-article-pret', detail: {
-        articleId: 99, quantite: 1000, prixUnitaire: 0.0018,
-        mode: 'rangement', offDroppedFields: [],
-      } },
-      { type: 'click-nav', ecran: 'liste' },
-    ],
-    ecranAttendu: 'home-stock-rangement',
-    elementAttendu: { enfant: null, selector: '.confirmation-quitter-rangement' },
-  },
-  {
-    // Le chemin le plus probable, et celui qui a régressé : l'historique est
-    // /scan → /item/<code> → /put-away, donc un Retour depuis le rangement
-    // vise la fiche de l'article qu'on vient de rapporter. Confirmer doit
-    // rejouer la route ENTIÈRE, paramètre compris — sans le `lookup`, le
-    // panneau tombait sur le scanner sans barre ni en-tête, sous une URL
-    // d'article : aucun bouton pour sortir. `ecranAttendu` le prouve ici dans
-    // un vrai navigateur, puisque la fiche ne se monte qu'avec son résultat.
-    nom: 'Coquille : départ confirmé vers un écran paramétré (/item/<code>)',
-    fixture: {
-      reponses: {
-        'home_stock/session/current': null,
-        'home_stock/lookup': RESULTAT_LOOKUP_INCONNU,
-        'home_stock/locations/list': { locations: EMPLACEMENTS },
-      },
-    },
-    actions: [
-      { type: 'dispatch-code-lu', code: '3229820129488' },
-      { type: 'dispatch-article-pret', detail: {
-        articleId: 99, quantite: 1000, prixUnitaire: 0.0018,
-        mode: 'rangement', offDroppedFields: [],
-      } },
-      { type: 'route', path: '/item/3229820129488' },
-      { type: 'click-in-child', enfant: null, selector: '.confirm-leave' },
-    ],
-    ecranAttendu: 'home-stock-fiche',
-    // The case behind F6: we ARRIVE here through « Quitter quand même »,
-    // without the scanner. No tab bar — the camera keeps the screen — but
-    // the header's ← is the way out.
-    elementAbsent: { enfant: null, selector: 'hs-nav-bar' },
-    elementAttendu: { enfant: 'hs-header', selector: 'hs-back-button' },
-  },
-  {
     nom: 'Coquille : pastille de compte sur Courses',
     fixture: {
       reponses: {
@@ -1509,7 +1509,9 @@ async function monterEtMesurer({ fixture, actions, cibleMinPx, contrasteMin, sty
     if (reponse && typeof reponse === 'object' && '__erreur' in reponse) {
       return Promise.reject(reponse.__erreur);
     }
-    return Promise.resolve(reponse === undefined ? {} : reponse);
+    // Reads the real server answers with `null` when there is nothing.
+    const nulls = ['home_stock/session/last_finished'];
+    return Promise.resolve(reponse === undefined ? (nulls.includes(msg.type) ? null : {}) : reponse);
   }
 
   const hass = {
@@ -1586,8 +1588,8 @@ async function monterEtMesurer({ fixture, actions, cibleMinPx, contrasteMin, sty
     // dix-sept écrans y sont, pas douze : un écran oublié se mesurait à
     // moitié peint.
     const enfants = ['hs-nav-bar', 'hs-header',
-      'home-stock-scanner', 'home-stock-fiche', 'home-stock-panier',
-      'home-stock-rangement', 'home-stock-session', 'home-stock-catalogue',
+      'home-stock-scanner', 'home-stock-fiche', 'home-stock-courses',
+      'home-stock-catalogue',
       'home-stock-reglages', 'home-stock-consommation', 'home-stock-journal',
       'home-stock-recettes', 'home-stock-recette', 'home-stock-validation',
       'home-stock-planning', 'home-stock-piles', 'home-stock-equipements',
