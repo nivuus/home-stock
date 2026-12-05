@@ -22,9 +22,10 @@ import type { Connexion } from '../connexion';
 import type { FileAttente } from '../file-attente';
 import { tokens } from '../shell/ui/tokens';
 import '../shell/ui/hs-card';
+import '../shell/ui/hs-icon';
 import {
-  addDays, filterByName, formatQuantity, groupesStock, pastilleDate,
-  type LigneARanger, type Lot, type StockLocation,
+  filterByName, formatQuantity, groupesStock, indexByName, pastilleDate,
+  type LigneARanger, type Lot, type NameIndex, type StockGroups, type StockLocation,
 } from '../stock-groupes';
 
 type ViewSettings = { expiration_alert_days: number; today: string };
@@ -42,9 +43,9 @@ export class StockScreen extends LitElement {
    *  Unset, `Intl` falls back to the runtime's own, never to a fixed one. */
   @property({ attribute: false }) locale?: string;
 
-  @state() private batches: Lot[] = [];
+  @state() private batches: NameIndex<Lot> = indexByName([]);
   @state() private locations: StockLocation[] = [];
-  @state() private toStore: LigneARanger[] = [];
+  @state() private toStore: NameIndex<LigneARanger> = indexByName([]);
   @state() private settings: ViewSettings | null = null;
   @state() private query = '';
   @state() private error: string | null = null;
@@ -56,6 +57,15 @@ export class StockScreen extends LitElement {
 
   private unsubscribe?: () => void;
   private pushes = 0;
+  /** Bumped by each `load()`: only the latest one may write its answers, so
+   *  a slow older round never overwrites a newer one. */
+  private generation = 0;
+  /** The last grouping and what it was computed from (compared by identity:
+   *  every load replaces the arrays, every keystroke the query). */
+  private memo?: {
+    batches: NameIndex<Lot>; locations: StockLocation[]; toStore: NameIndex<LigneARanger>;
+    settings: ViewSettings; query: string; groups: StockGroups;
+  };
 
   connectedCallback(): void {
     super.connectedCallback();
@@ -89,6 +99,7 @@ export class StockScreen extends LitElement {
 
   private async load(): Promise<void> {
     if (!this.connexion) return;
+    const generation = ++this.generation;
     try {
       const [batches, locations, toStore, settings] = await Promise.all([
         this.connexion.appeler<{ batches: Lot[] } | null>('home_stock/batches/list'),
@@ -101,16 +112,35 @@ export class StockScreen extends LitElement {
       if (!settings?.today || typeof settings.expiration_alert_days !== 'number') {
         throw new Error('view_settings answered no date');
       }
-      this.batches = batches?.batches ?? [];
+      if (generation !== this.generation) return;
+      this.batches = indexByName(batches?.batches ?? []);
       this.locations = locations?.locations ?? [];
-      this.toStore = toStore?.lines ?? [];
+      this.toStore = indexByName(toStore?.lines ?? []);
       this.settings = settings;
       this.error = null;
     } catch {
+      if (generation !== this.generation) return;
       this.error = LOAD_ERROR;
-    } finally {
-      this.loaded = true;
     }
+    this.loaded = true;
+  }
+
+  private groups(settings: ViewSettings): StockGroups {
+    const m = this.memo;
+    if (m && m.batches === this.batches && m.locations === this.locations
+        && m.toStore === this.toStore && m.settings === settings && m.query === this.query) {
+      return m.groups;
+    }
+    const groups = groupesStock(
+      filterByName(this.batches, this.query), this.locations,
+      settings.today, settings.expiration_alert_days,
+      filterByName(this.toStore, this.query),
+    );
+    this.memo = {
+      batches: this.batches, locations: this.locations, toStore: this.toStore,
+      settings, query: this.query, groups,
+    };
+    return groups;
   }
 
   private notifyQueue(): void {
@@ -127,18 +157,17 @@ export class StockScreen extends LitElement {
     this.openLine = this.openLine === line.id ? null : line.id;
   }
 
-  /** The date is today + the product's usual shelf life when it has one,
-   *  none otherwise. It is not flagged estimated here: `store_line` decides
-   *  what it stores. The key is stable per line, so a replay is the same
-   *  action (the server also keys the batch `shopping_line:{id}`). */
+  /** No date from the panel: `estimate_best_before` lets the server date
+   *  the batch by the rule « Terminer » uses (today plus the product's shelf
+   *  life, marked estimated, so it shows « ~ » and teaches no shelf life;
+   *  no shelf life, no date). The key is stable per line, so a replay is the
+   *  same action (the server also keys the batch `shopping_line:{id}`). */
   private store(line: LigneARanger, location: StockLocation): void {
-    if (!this.file || !this.settings || this.sending.has(line.id)) return;
-    const payload: Record<string, unknown> = { line_id: line.id, location_id: location.id };
-    if (line.default_shelf_life_days !== null && line.default_shelf_life_days !== undefined) {
-      payload.best_before = addDays(this.settings.today, line.default_shelf_life_days);
-    }
-    payload.remember_location = true;
-    payload.idempotency_key = `stock-store-line:${line.id}`;
+    if (!this.file || this.sending.has(line.id)) return;
+    const payload: Record<string, unknown> = {
+      line_id: line.id, location_id: location.id, estimate_best_before: true,
+      remember_location: true, idempotency_key: `stock-store-line:${line.id}`,
+    };
 
     this.sending = new Set(this.sending).add(line.id);
     const tracked = this.file.ajouter('home_stock/session/store_line', payload); // policy: allow-fr
@@ -167,7 +196,8 @@ export class StockScreen extends LitElement {
           <span class="name">${lot.product_name}</span>
           <span class="detail">${withLocation ? `${lot.location_name} · ${quantity}` : quantity}</span>
         </span>
-        <span class="pill ${pill.ton}">${pill.texte}</span>
+        <span class="pill ${pill.ton}">${pill.ton === 'danger'
+          ? html`<hs-icon name="alert"></hs-icon>` : nothing}${pill.texte}</span>
       </button>`;
   }
 
@@ -205,11 +235,7 @@ export class StockScreen extends LitElement {
     const error = this.error ? html`<p class="error" role="alert">${this.error}</p>` : nothing;
     if (!this.settings) return html`${search}${error}`;
 
-    const groups = groupesStock(
-      filterByName(this.batches, this.query), this.locations,
-      this.settings.today, this.settings.expiration_alert_days,
-      filterByName(this.toStore, this.query),
-    );
+    const groups = this.groups(this.settings);
     const empty = groups.aRanger.length === 0 && groups.vite.length === 0
       && groups.parEmplacement.length === 0;
     return html`
@@ -265,12 +291,17 @@ export class StockScreen extends LitElement {
     .detail { color: var(--hs-text-2); font-size: 0.875rem; overflow-wrap: anywhere; }
     .pill {
       flex-shrink: 0; white-space: nowrap;
+      display: inline-flex; align-items: center; gap: var(--hs-space-1);
       padding: 2px var(--hs-space-2); border-radius: var(--hs-radius-s);
       font-size: 0.8125rem; border: 1px solid transparent;
     }
+    /* Drawn in the pill's text colour (currentColor): the expired cue that
+       does not rest on the danger border alone (WCAG 1.4.11). */
+    .pill hs-icon { width: 1.125em; height: 1.125em; }
     /* Each tone carries its own background and text pair. Danger is never a
        fill (--error-color sits near 4.3:1 against both text colours): a
-       border on the card surface, the text staying --hs-text. */
+       border on the card surface, the text staying --hs-text, plus the
+       alert icon and the word, since that border can fall under 3:1. */
     .pill.danger {
       background: var(--hs-surface); color: var(--hs-text);
       border: 2px solid var(--hs-danger); font-weight: 500;

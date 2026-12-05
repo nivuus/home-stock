@@ -13,10 +13,10 @@ the trip is as it was, and the finish can be sent again.
 """
 from __future__ import annotations
 
-from datetime import date, timedelta
+from datetime import date
 from typing import Any
 
-from .shopping import ShoppingError, ShoppingService
+from .shopping import ShoppingError, ShoppingService, estimated_best_before
 from .storage import repositories as repo
 
 
@@ -51,12 +51,10 @@ def finish_shopping(shopping: ShoppingService, session_id: int, *,
             location_id = line["default_location_id"]
             if location_id is None:
                 continue
-            shelf_life = line["default_shelf_life_days"]
-            best_before = (None if shelf_life is None
-                           else (today + timedelta(days=int(shelf_life))).isoformat())
+            best_before = estimated_best_before(line["default_shelf_life_days"], today)
             shopping.store_line_within(
                 conn, line, location_id=int(location_id), best_before=best_before,
-                best_before_estimated=shelf_life is not None)
+                best_before_estimated=best_before is not None)
         shopping.clear_ticked_within(conn, session_id,
                                      hand_ticked=session["state"] == "shopping")
         if repo.session_totals(conn, session_id)["pending"] == 0:

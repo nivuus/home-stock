@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
-  addDays, filterByName, groupesStock, pastilleDate, formatQuantity,
+  addDays, filterByName, groupesStock, indexByName, pastilleDate, formatQuantity,
   type StockLocation, type LigneARanger, type Lot,
 } from '../src/stock-groupes';
 
@@ -92,11 +92,14 @@ describe('pastilleDate', () => {
       .toEqual({ texte: 'date ?', ton: 'inconnu' });
   });
 
-  it('tells an expired batch, even an estimated one, as danger', () => {
+  it('says « périmé » before the relative day of an expired batch, estimated or not', () => {
     expect(pastilleDate(lot({ best_before: '2026-12-04' }), AUJOURDHUI, 'fr', SEUIL))
-      .toEqual({ texte: rtf('fr', -1, 'day'), ton: 'danger' });
+      .toEqual({ texte: `périmé ${rtf('fr', -1, 'day')}`, ton: 'danger' });
     expect(pastilleDate(lot({ best_before: '2026-12-04', best_before_estimated: 1 }),
-      AUJOURDHUI, 'fr', SEUIL)).toEqual({ texte: `~${rtf('fr', -1, 'day')}`, ton: 'danger' });
+      AUJOURDHUI, 'fr', SEUIL)).toEqual({ texte: `~périmé ${rtf('fr', -1, 'day')}`, ton: 'danger' });
+    // The day still follows the locale.
+    expect(pastilleDate(lot({ best_before: '2026-12-02' }), AUJOURDHUI, 'ja', SEUIL).texte)
+      .toBe(`périmé ${rtf('ja', -3, 'day')}`);
   });
 
   it('warns within the threshold and stays neutral beyond it', () => {
@@ -133,15 +136,21 @@ describe('filterByName', () => {
   ];
 
   it('ignores accents and case, through fold.ts', () => {
-    expect(filterByName(lots, 'CREME').map((l) => l.product_name)).toEqual(['Crème fraîche']);
+    expect(filterByName(indexByName(lots), 'CREME').map((l) => l.product_name)).toEqual(['Crème fraîche']);
   });
 
   it('finds a name in another script', () => {
-    expect(filterByName(lots, 'ヨーグ').map((l) => l.product_name)).toEqual(['ヨーグルト']);
+    expect(filterByName(indexByName(lots), 'ヨーグ').map((l) => l.product_name)).toEqual(['ヨーグルト']);
+  });
+
+  it('folds each name once, when the index is built, not on every search', () => {
+    const index = indexByName(lots);
+    expect(index.folded).toEqual(['creme fraiche', 'ヨーグルト', 'beurre']);
+    expect(filterByName(index, 'beur')).toEqual([lots[2]]);
   });
 
   it('keeps everything for an empty search', () => {
-    expect(filterByName(lots, '  ')).toHaveLength(3);
+    expect(filterByName(indexByName(lots), '  ')).toHaveLength(3);
   });
 });
 

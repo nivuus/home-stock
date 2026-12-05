@@ -1,5 +1,11 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
+// Wraps the pure grouping in a spy, to count how often the screen recomputes it.
+vi.mock('../src/stock-groupes', async (original) => {
+  const module = await original<typeof import('../src/stock-groupes')>();
+  return { ...module, groupesStock: vi.fn(module.groupesStock) };
+});
 import '../src/ecrans/stock';
+import { groupesStock } from '../src/stock-groupes';
 import type { Connexion } from '../src/connexion';
 import type { StockLocation, LigneARanger, Lot } from '../src/stock-groupes';
 import { tokens } from '../src/shell/ui/tokens';
@@ -140,13 +146,15 @@ describe('<home-stock-stock>', () => {
     const choix = Array.from(el.shadowRoot!.querySelectorAll('.location-choice button'));
     expect(choix.map((b) => b.textContent?.trim())).toEqual(['Frigo', 'Placard']);
     (choix[1] as HTMLButtonElement).click();
+    // The server dates it, marked estimated, by the rule « Terminer » uses:
+    // the panel sends no date of its own.
     expect(file.ajouter).toHaveBeenCalledWith('home_stock/session/store_line', {
-      line_id: 41, location_id: 2, best_before: '2027-12-05', remember_location: true,
+      line_id: 41, location_id: 2, estimate_best_before: true, remember_location: true,
       idempotency_key: 'stock-store-line:41',
     });
   });
 
-  it('sends no date for a product with no known shelf life', async () => {
+  it('asks the same estimate when the product has no known shelf life', async () => {
     const file = fileFactice();
     const el = await monter(connexionFactice(), file);
     (el.shadowRoot!.querySelector('[data-line="42"]') as HTMLButtonElement).click();
@@ -154,7 +162,7 @@ describe('<home-stock-stock>', () => {
     (el.shadowRoot!.querySelector('.location-choice button') as HTMLButtonElement).click();
     const charge = file.ajouter.mock.calls[0][1];
     expect(charge).not.toHaveProperty('best_before');
-    expect(charge).not.toHaveProperty('best_before_estimated');
+    expect(charge).toMatchObject({ estimate_best_before: true });
   });
 
   it('reloads once the put-away went through', async () => {
@@ -197,6 +205,63 @@ describe('<home-stock-stock>', () => {
 
     el.remove();
     expect(desabonner).toHaveBeenCalledTimes(1);
+  });
+
+  it('regroups only when the batches, locations, settings or search change', async () => {
+    const el = await monter(connexionFactice());
+    const spy = groupesStock as unknown as ReturnType<typeof vi.fn>;
+    spy.mockClear();
+    // Opening a line's location choice re-renders without touching the inputs.
+    (el.shadowRoot!.querySelector('[data-line="41"]') as HTMLButtonElement).click();
+    await el.updateComplete;
+    expect(spy).not.toHaveBeenCalled();
+
+    const champ = el.shadowRoot!.querySelector('input.search') as HTMLInputElement;
+    champ.value = 'beurre';
+    champ.dispatchEvent(new Event('input'));
+    await el.updateComplete;
+    expect(spy).toHaveBeenCalledTimes(1);
+  });
+
+  it('never lets an older answer overwrite a newer one', async () => {
+    // The mount's reads are held; a later reload answers first with a newer
+    // date; the mount's answers then arrive, stale, and must be dropped.
+    let libererAncien: () => void = () => {};
+    const ancien = new Promise<void>((resolve) => { libererAncien = resolve; });
+    let tour = 0;
+    let pousser: () => void = () => {};
+    const reponse = (type: string, today: string): unknown => ({
+      'home_stock/batches/list': { batches: LOTS },
+      'home_stock/locations/list': { locations: EMPLACEMENTS },
+      'home_stock/session/unstored': { lines: [] },
+      'home_stock/stock/view_settings': { expiration_alert_days: 3, today },
+    })[type];
+    const connexion = {
+      appeler: vi.fn((type: string) => {
+        if (tour === 0) return ancien.then(() => reponse(type, AUJOURDHUI));
+        return Promise.resolve(reponse(type, '2026-12-24'));
+      }),
+      abonner: vi.fn((rappel: () => void) => { pousser = rappel; return Promise.resolve(() => {}); }),
+    } as unknown as Connexion;
+    const el = await monter(connexion);
+    // Every read of the mount is issued (four calls) before the reload starts.
+    tour = 1;
+    pousser();
+    pousser();
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    await el.updateComplete;
+    libererAncien();
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    await el.updateComplete;
+    // The newer date (24th) puts the butter (26th) on the eat-soon card.
+    expect(el.shadowRoot!.querySelector('.card-soon')!.textContent).toContain('Beurre');
+  });
+
+  it('marks an expired batch with the word and an alert icon, not colour alone', async () => {
+    const el = await monter(connexionFactice());
+    const pill = el.shadowRoot!.querySelector('[data-batch="1"] .pill.danger')!;
+    expect(pill.textContent).toContain('périmé');
+    expect(pill.querySelector('hs-icon')?.getAttribute('name')).toBe('alert');
   });
 
   it('says so when the stock cannot be read, instead of an empty screen', async () => {
@@ -264,6 +329,20 @@ describe('pill contrast', () => {
         expect(contraste(texte!, fond!)).toBeGreaterThanOrEqual(4.5);
       });
     }
+  }
+
+  for (const [nom, theme] of Object.entries(THEMES)) {
+    // WCAG 1.4.11: the alert icon of an expired pill is drawn in the pill's
+    // text colour (currentColor), so it must reach 3:1 on the pill.
+    it(`the expired pill's icon reaches 3:1 under ${nom}`, () => {
+      const regle = regleDe(feuille, '.pill.danger');
+      const variables = variablesSous(theme);
+      const icone = regleDe(feuille, '.pill hs-icon');
+      expect(declarationValue(icone, 'color') || 'currentColor').toBe('currentColor');
+      const trait = parseRgb(resolveVar(declarationValue(regle, 'color'), variables));
+      const fond = parseRgb(resolveVar(declarationValue(regle, 'background'), variables));
+      expect(contraste(trait!, fond!)).toBeGreaterThanOrEqual(3);
+    });
   }
 
   it('never fills a pill with the danger colour', () => {

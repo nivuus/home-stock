@@ -11,7 +11,7 @@ import math
 import sqlite3
 import statistics
 from collections.abc import Callable
-from datetime import UTC, date, datetime
+from datetime import UTC, date, datetime, timedelta
 from typing import Any
 
 from .application import StockManager
@@ -29,6 +29,17 @@ class ShoppingError(Exception):
 
 def _now() -> str:
     return datetime.now(UTC).replace(microsecond=0, tzinfo=None).isoformat()
+
+
+def estimated_best_before(shelf_life_days: int | None, today: date) -> str | None:
+    """The date a put-away guesses when nobody read the package: today plus
+    the product's learned shelf life, or none when it has none. One rule for
+    a finished trip (`finish_shopping`) and the Stock tab's put-away card
+    (`store_line(estimate_best_before=True)`); the batch it dates is marked
+    estimated, so it never feeds `_learn_shelf_life`."""
+    if shelf_life_days is None:
+        return None
+    return (today + timedelta(days=int(shelf_life_days))).isoformat()
 
 
 class ShoppingService:
@@ -340,6 +351,7 @@ class ShoppingService:
     def store_line(self, line_id: int, *, location_id: int,
                    best_before: str | None,
                    best_before_estimated: bool = False,
+                   estimate_best_before: bool = False,
                    remember_location: bool = False) -> dict[str, Any]:
         """Turn a bought line into a real batch. This is where stock is created.
 
@@ -349,13 +361,23 @@ class ShoppingService:
         product's default location, in the same transaction: the next trip
         stocks it there on its own.
 
+        `estimate_best_before` dates the batch by `estimated_best_before`
+        (today plus the product's shelf life, marked estimated; no shelf
+        life, no date). It excludes an explicit `best_before`.
+
         One transaction: the line is read, stocked and marked under the
         write lock, so two concurrent calls cannot both stock it. The
         batch is keyed `shopping_line:{line_id}`, the key the offline
         queue's replays and `finish_shopping` rely on.
         """
+        if estimate_best_before and best_before is not None:
+            raise ValueError("a best-before date and an estimate are exclusive")
         with self.manager.db.write() as conn:
             line = self._line(conn, line_id)
+            if estimate_best_before:
+                shelf_life = repo.get_product(conn, line["product_id"])["default_shelf_life_days"]
+                best_before = estimated_best_before(shelf_life, self._civil_today())
+                best_before_estimated = best_before is not None
             result = self.store_line_within(
                 conn, line, location_id=location_id, best_before=best_before,
                 best_before_estimated=best_before_estimated)

@@ -254,6 +254,10 @@
           "name": "Retenir l'emplacement",
           "description": "Fait de cet emplacement l'emplacement par défaut du produit : les prochaines courses le rangeront là d'elles-mêmes."
         },
+        "estimate_best_before": {
+          "name": "Estimer la date",
+          "description": "Date le lot comme « Terminer les courses » : aujourd'hui plus la durée de conservation habituelle du produit, marquée estimée. Sans durée connue, pas de date. Exclut une date limite donnée."
+        },
         "idempotency_key": {
           "name": "Clé d'idempotence",
           "description": "Facultative, acceptée et ignorée."

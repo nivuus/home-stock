@@ -9,7 +9,7 @@
  *
  *  Dates are civil days (`YYYY-MM-DD`). Every computation on them goes
  *  through UTC midnights, where no day is 23 or 25 hours long. */
-import { matchesSearch } from './fold';
+import { foldText } from './fold';
 
 export type BaseUnit = 'g' | 'ml' | 'piece';
 
@@ -51,6 +51,10 @@ export type StockGroups = {
 export type PillTone = 'danger' | 'warning' | 'neutre' | 'estime' | 'inconnu';
 
 const DAY_MS = 86_400_000;
+
+/** Shown before the relative day of an expired batch, as in the approved
+ *  mockup; a UI label, French like every other one. */
+const EXPIRED_LABEL = 'périmé';
 
 function toDayNumber(iso: string): number {
   const [year, month, day] = iso.split('-').map(Number);
@@ -113,10 +117,22 @@ export function groupesStock(
   return { aRanger: toStore, vite: soon, parEmplacement: byLocation };
 }
 
-/** What the search keeps: the shared folding of `fold.ts`, so accents, case
- *  and every script behave as in the rest of the panel and on the server. */
-export function filterByName<T extends { product_name: string }>(items: T[], query: string): T[] {
-  return items.filter((item) => matchesSearch(item.product_name, query));
+/** Items with their names folded once, by the shared folding of `fold.ts`
+ *  (accents, case and every script behave as in the rest of the panel and on
+ *  the server). Built when a list is loaded, so a keystroke folds only the
+ *  query, never the whole stock again. */
+export type NameIndex<T> = { items: T[]; folded: string[] };
+
+export function indexByName<T extends { product_name: string }>(items: T[]): NameIndex<T> {
+  return { items, folded: items.map((item) => foldText(item.product_name)) };
+}
+
+/** What the search keeps: `matchesSearch`'s rule, on pre-folded names. The
+ *  same array comes back for an empty query, so a memo keyed on it holds. */
+export function filterByName<T>(index: NameIndex<T>, query: string): T[] {
+  const needle = foldText(query.trim());
+  if (needle === '') return index.items;
+  return index.items.filter((_, i) => index.folded[i].includes(needle));
 }
 
 const relativeFormats = new Map<string | undefined, Intl.RelativeTimeFormat>();
@@ -138,7 +154,8 @@ function relativeText(days: number, locale: string | undefined): string {
 }
 
 /** The date pill of a batch. "~" before the text marks a date estimated at
- *  the end of a trip and not checked yet; "date ?" a batch with none.
+ *  the end of a trip and not checked yet; "date ?" a batch with none; an
+ *  expired batch reads `EXPIRED_LABEL` then the relative day.
  *  Tone, first match wins: expired → `danger` (even when estimated: that it
  *  is past matters more than that it was guessed, and the "~" still says
  *  so); estimated → `estime`; within the threshold → `warning`; else `neutre`. */
@@ -149,7 +166,9 @@ export function pastilleDate(
   const days = daysBetween(today, lot.best_before);
   const estimated = Boolean(lot.best_before_estimated);
   const text = `${estimated ? '~' : ''}${relativeText(days, locale)}`;
-  if (days < 0) return { texte: text, ton: 'danger' };
+  if (days < 0) {
+    return { texte: `${estimated ? '~' : ''}${EXPIRED_LABEL} ${relativeText(days, locale)}`, ton: 'danger' };
+  }
   if (estimated) return { texte: text, ton: 'estime' };
   if (days <= alertDays) return { texte: text, ton: 'warning' };
   return { texte: text, ton: 'neutre' };
