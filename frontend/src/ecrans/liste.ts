@@ -18,6 +18,7 @@ import type { Connexion } from '../connexion';
 import type { FileAttente } from '../file-attente';
 import { tokens } from '../shell/ui/tokens';
 import { formatMoney, type MoneyFormat } from '../money';
+import { formaterNombreLocal } from '../nombres';
 
 /** Une revendication : pourquoi cette ligne est là. */
 export type Revendication = {
@@ -32,6 +33,8 @@ export type LigneListe = {
   product_id: number | null;
   free_text: string | null;
   quantity: number | null;
+  /** What the open trip holds of this item, in the same unit as `quantity`. */
+  scanned_quantity: number | null;
   note: string | null;
   added_at: string;
   checked_at: string | null;
@@ -76,12 +79,37 @@ export function grouperListeParRayon(
   return groupes;
 }
 
+const LANGUE_PAR_DEFAUT = 'fr';
+
+function uniteAffichee(ligne: LigneListe): string {
+  return ligne.base_unit && ligne.base_unit !== 'piece' ? ` ${ligne.base_unit}` : '';
+}
+
 /** Ce qu'on affiche à droite du nom. Sans quantité, « ce qu'il faut » : la
  *  liste dit qu'elle ne sait pas, plutôt que d'écrire « 0 ». */
-export function quantiteAffichee(ligne: LigneListe): string {
+export function quantiteAffichee(ligne: LigneListe, langue = LANGUE_PAR_DEFAUT): string {
   if (ligne.quantity === null) return 'ce qu’il faut';
-  const unite = ligne.base_unit && ligne.base_unit !== 'piece' ? ` ${ligne.base_unit}` : '';
-  return `${ligne.quantity}${unite}`;
+  return `${formaterNombreLocal(ligne.quantity, langue)}${uniteAffichee(ligne)}`;
+}
+
+/** The scanned-over-needed reading of a row, once something is scanned.
+ *  `null` when there is nothing to compare (no needed quantity, or nothing
+ *  scanned yet): the row then shows the plain quantity. `text` is what is
+ *  seen, `spoken` what a screen reader says (« 2 sur 8 »). */
+export function fractionScannee(
+  ligne: LigneListe, langue = LANGUE_PAR_DEFAUT,
+): { text: string; spoken: string; complete: boolean } | null {
+  const needed = ligne.quantity;
+  const scanned = ligne.scanned_quantity;
+  if (needed === null || scanned == null || !(scanned > 0)) return null;
+  const a = formaterNombreLocal(scanned, langue);
+  const b = formaterNombreLocal(needed, langue);
+  const unite = uniteAffichee(ligne);
+  return {
+    text: `${a}/${b}${unite}`,
+    spoken: `${a} sur ${b}${unite}`,
+    complete: scanned >= needed,
+  };
 }
 
 @customElement('home-stock-list')
@@ -178,6 +206,16 @@ export class EcranListe extends LitElement {
     return ligne.claims.map((c) => c.detail).filter(Boolean).join(' · ');
   }
 
+  private rendreQuantite(ligne: LigneListe) {
+    const langue = this.money?.locale;
+    const fraction = fractionScannee(ligne, langue);
+    if (!fraction) return html`<p class="quantite">${quantiteAffichee(ligne, langue)}</p>`;
+    return html`
+      <p class="quantite fraction ${fraction.complete ? 'fraction-complete' : ''}">
+        <span role="img" aria-label=${fraction.spoken}>${fraction.text}</span>
+      </p>`;
+  }
+
   private rendreLigne(ligne: LigneListe, cochee: boolean) {
     const nom = ligne.product_name ?? ligne.free_text ?? '';
     const origines = this.origines(ligne);
@@ -190,7 +228,7 @@ export class EcranListe extends LitElement {
         </button>
         <div class="infos">
           <p class="nom">${nom}</p>
-          <p class="quantite">${quantiteAffichee(ligne)}</p>
+          ${this.rendreQuantite(ligne)}
           ${origines ? html`<p class="origines">${origines}</p>` : nothing}
         </div>
         <button class="retirer" aria-label=${`Retirer ${nom} de la liste`}
@@ -302,6 +340,7 @@ export class EcranListe extends LitElement {
     .infos { flex: 1; min-width: 0; }
     .nom { margin: 0; }
     .quantite { margin: 2px 0 0; font-size: 0.9rem; color: var(--hs-text-2); }
+    .fraction-complete { color: var(--success-color, #43a047); font-weight: 600; }
     .origines { margin: 2px 0 0; font-size: 0.8rem; color: var(--hs-text-2); }
     .retirer {
       min-width: var(--hs-touch); min-height: var(--hs-touch); border-radius: 8px; border: none; font-size: 1.2rem;

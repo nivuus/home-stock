@@ -8,7 +8,7 @@ function ligne(partiel: Partial<LigneListe> & { id: number }): LigneListe {
     added_at: '2026-08-21T09:00:00', checked_at: null, removed_at: null,
     session_id: null, line_id: null, product_name: `Produit ${partiel.id}`,
     base_unit: 'g', aisle_id: 1, aisle_name: 'Épicerie', aisle_position: 1,
-    claims: [],
+    claims: [], scanned_quantity: 0,
     ...partiel,
   };
 }
@@ -277,5 +277,76 @@ describe('<home-stock-list> : la vue dense (lot 6)', () => {
     (element.shadowRoot!.querySelector('.cocher') as HTMLButtonElement).click();
     expect(file.ajouter).toHaveBeenCalledWith('home_stock/list/check',
       expect.objectContaining({ item_id: 7 }));
+  });
+});
+
+describe('<home-stock-liste> scanned over needed', () => {
+  afterEach(() => { document.body.innerHTML = ''; });
+
+  async function rendu(partiel: Partial<LigneListe>, locale = 'fr') {
+    const element = monter({ donnees: donnees([ligne({ id: 1, ...partiel })]) });
+    (element as unknown as { money: unknown }).money = { locale, currency: 'EUR' };
+    await element.updateComplete;
+    return element.shadowRoot!;
+  }
+
+  it('shows « scanned/needed » once something is scanned', async () => {
+    const racine = await rendu({ quantity: 8, scanned_quantity: 2, base_unit: 'piece' });
+    const fraction = racine.querySelector('.fraction')!;
+    expect(fraction.textContent).toContain('2/8');
+    expect(fraction.querySelector('[role="img"]')!.getAttribute('aria-label')).toBe('2 sur 8');
+    expect(fraction.classList.contains('fraction-complete')).toBe(false);
+  });
+
+  it('shows no fraction without a needed quantity', async () => {
+    const racine = await rendu({ quantity: null, scanned_quantity: 2 });
+    expect(racine.querySelector('.fraction')).toBeNull();
+    expect(racine.querySelector('.quantite')!.textContent).toContain('ce qu’il faut');
+  });
+
+  it('shows the plain quantity while nothing is scanned', async () => {
+    for (const scanned of [0, null]) {
+      const racine = await rendu({ quantity: 8, scanned_quantity: scanned as number,
+                                   base_unit: 'piece' });
+      expect(racine.querySelector('.fraction')).toBeNull();
+      expect(racine.querySelector('.quantite')!.textContent!.trim()).toBe('8');
+    }
+  });
+
+  it('marks a complete fraction without ticking the row', async () => {
+    const file = fausseFile();
+    const element = monter({ donnees: donnees([
+      ligne({ id: 1, quantity: 8, scanned_quantity: 8, base_unit: 'piece' })]), file });
+    await element.updateComplete;
+    const racine = element.shadowRoot!;
+    expect(racine.querySelector('.fraction')!.classList.contains('fraction-complete')).toBe(true);
+    expect(racine.querySelector('.cochees')).toBeNull();
+    expect(file.ajouter).not.toHaveBeenCalled();
+  });
+
+  it('writes both numbers in the locale, each with its unit', async () => {
+    const fr = await rendu({ quantity: 1.5, scanned_quantity: 0.5, base_unit: 'kg' }, 'fr');
+    expect(fr.querySelector('.fraction')!.textContent).toContain('0,5/1,5 kg');
+    expect(fr.querySelector('.fraction [role="img"]')!.getAttribute('aria-label'))
+      .toBe('0,5 sur 1,5 kg');
+    const en = await rendu({ quantity: 1.5, scanned_quantity: 0.5, base_unit: 'kg' }, 'en');
+    expect(en.querySelector('.fraction')!.textContent).toContain('0.5/1.5 kg');
+  });
+
+  it('shows the plain quantity when the server sends no scanned field', async () => {
+    const racine = await rendu({ quantity: 8, scanned_quantity: undefined as unknown as null,
+                                 base_unit: 'piece' });
+    expect(racine.querySelector('.fraction')).toBeNull();
+    expect(racine.querySelector('.quantite')!.textContent!.trim()).toBe('8');
+  });
+
+  it('ticking by hand sends only list/check', async () => {
+    const file = fausseFile();
+    const element = monter({ donnees: donnees([
+      ligne({ id: 7, quantity: 8, scanned_quantity: 2 })]), file });
+    await element.updateComplete;
+    (element.shadowRoot!.querySelector('.cocher') as HTMLButtonElement).click();
+    expect(file.ajouter).toHaveBeenCalledTimes(1);
+    expect(file.ajouter).toHaveBeenCalledWith('home_stock/list/check', { item_id: 7 });
   });
 });

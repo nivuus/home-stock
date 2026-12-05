@@ -33,7 +33,7 @@ export function listItem(part: Partial<LigneListe> & { id: number }): LigneListe
     product_id: part.id, free_text: null, quantity: null, note: null, added_at: '2026-12-01T10:00:00',
     checked_at: null, removed_at: null, session_id: null, line_id: null,
     product_name: `Item ${part.id}`, base_unit: 'piece', aisle_id: null, aisle_name: 'Fruits',
-    aisle_position: 0, claims: [],
+    aisle_position: 0, claims: [], scanned_quantity: 0,
     ...part,
   };
 }
