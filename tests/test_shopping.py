@@ -179,11 +179,11 @@ def test_a_shelf_life_is_learned_from_what_was_actually_posed(service, monkeypat
     """The median of the last three, not the last one — pinned independently
     of the day this test happens to run.
 
-    entered_at (read back by recent_shelf_lives) comes from
-    application._now(), used inside StockManager.add_stock; scanned_at and
-    stored_at come from shopping._now(). Both module-level clocks are frozen
-    here — patching only one would leave the batch's entered_at floating on
-    the real date, and the fix round exists precisely because that happened.
+    entered_at (read back by recent_shelf_lives) comes from shopping._now()
+    since store_line writes the batch in its own transaction; it came from
+    application._now() before. Both module-level clocks are frozen here —
+    patching only one left the batch's entered_at floating on the real date
+    once, and the fix round exists precisely because that happened.
     """
     frozen_now = "2026-01-01T10:00:00"
     monkeypatch.setattr(shopping_module, "_now", lambda: frozen_now)

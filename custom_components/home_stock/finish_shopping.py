@@ -25,15 +25,20 @@ from .storage import repositories as repo
 
 def finish_shopping(shopping: ShoppingService, *, today: date,
                     idempotency_key: str | None = None) -> dict[str, Any]:
-    """Finish the open trip (or one left checked out) and say what was done.
+    """Finish the open trip and say what was done.
 
     `today` is the household's civil date. Replayed with an
-    `idempotency_key` once no trip is left to finish, it answers for the
-    trip closed last, recomputed from that trip's lines, and writes nothing.
-    Without a key, finishing with no trip to finish is refused.
+    `idempotency_key` once no trip is open, it answers for the trip closed
+    last, recomputed from that trip's lines, and writes nothing. Without a
+    key, finishing with no open trip is refused.
+
+    Only the OPEN trip, never one `session/checkout` left `to_store`: a
+    replay arriving after its trip was finished would otherwise pick such a
+    trip up and stock it. That one closes through `session/close` or its
+    last `store_line`, and its lines are in `unstored_lines` meanwhile.
     """
     with shopping.manager.db.write() as conn:
-        session = repo.unclosed_session(conn)
+        session = repo.current_session(conn)
         if session is None:
             closed = repo.last_closed_session(conn) if idempotency_key else None
             if closed is None:

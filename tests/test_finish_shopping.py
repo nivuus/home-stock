@@ -221,16 +221,37 @@ def test_the_open_trip_lines_are_not_waiting_to_be_put_away(service):
     assert repo.unstored_lines(service.manager.db.read()) == []
 
 
-def test_a_trip_checked_out_the_old_way_is_finished_too(service):
-    session = service.start(store="Leclerc")
-    _scan(service, PASTA)
+def test_a_trip_checked_out_the_old_way_is_not_finished(service):
+    """Finish acts on the open trip only. A trip `session/checkout` left
+    behind closes through `session/close` or its last `store_line`; its
+    lines are listed by `unstored_lines` meanwhile."""
+    service.start(store="Leclerc")
+    (line,) = _scan(service, PASTA)
     service.checkout()
 
-    result = finish_shopping(service, today=TODAY)
+    with pytest.raises(ShoppingError):
+        finish_shopping(service, today=TODAY)
+    assert [row["id"] for row in repo.unstored_lines(service.manager.db.read())] == [line]
 
-    assert result["session_id"] == session["id"]
-    assert len(result["stored"]) == 1
-    assert _session(service, session["id"])["state"] == "done"
+
+def test_a_replay_never_finishes_a_trip_left_checked_out(service):
+    """Trip A left `to_store`, trip B finished with key k: replaying k must
+    answer for B and leave A alone."""
+    left = service.start(store="Leclerc")
+    (left_line,) = _scan(service, PASTA)
+    service.checkout()
+    finished = service.start(store="Lidl")
+    _scan(service, YOGHURT)
+
+    first = finish_shopping(service, today=TODAY, idempotency_key="k")
+    again = finish_shopping(service, today=TODAY, idempotency_key="k")
+
+    assert first["session_id"] == finished["id"]
+    assert again == first
+    assert _session(service, left["id"])["state"] == "to_store"
+    assert len(_batches(service)) == 1
+    assert [row["id"] for row in repo.unstored_lines(service.manager.db.read())] == [
+        left_line]
 
 
 # --- the list ------------------------------------------------------------------
