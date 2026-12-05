@@ -246,7 +246,8 @@ describe('shopping tab: en-magasin', () => {
     ($(el, '.abandon') as HTMLButtonElement).click();
     await el.updateComplete;
     ($(el, '.confirm-abandon') as HTMLButtonElement).click();
-    expect(file.add).toHaveBeenCalledWith('home_stock/session/close', {});
+    // The trip is named, like a finish: a late replay never closes another.
+    expect(file.add).toHaveBeenCalledWith('home_stock/session/close', { session_id: 7 });
   });
 
   it('an armed abandon does not survive a refresh of the trip', async () => {

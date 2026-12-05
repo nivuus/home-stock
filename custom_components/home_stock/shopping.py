@@ -142,12 +142,16 @@ class ShoppingService:
             repo.set_session_state(conn, session["id"], "to_store")
             return repo.get_session(conn, session["id"])
 
-    def close(self) -> dict[str, Any]:
-        """Close the open trip, or else the one `checkout` left behind."""
+    def close(self, session_id: int) -> dict[str, Any]:
+        """Close (abandon) trip `session_id`. Named, never guessed, like a
+        finish: a replay after it closed answers for it, unchanged, and
+        never closes the trip opened since."""
         with self.manager.db.write() as conn:
-            session = repo.unclosed_session(conn)
+            session = repo.get_session(conn, session_id)
             if session is None:
-                raise ShoppingError("Aucune session de courses en cours.")
+                raise ShoppingError("Cette session de courses n'existe pas.")
+            if session["state"] == "done":
+                return session
             return self.close_within(conn, session)
 
     def close_within(self, conn, session: dict[str, Any]) -> dict[str, Any]:
@@ -347,6 +351,12 @@ class ShoppingService:
                                  session_id=line["session_id"],
                                  removing_line_id=line_id)
             repo.remove_line(conn, line_id)
+            # A line dismissed from the put-away card never became stock: no
+            # movement. Its trip ends as a put-away of its last line ends it.
+            session = repo.get_session(conn, line["session_id"])
+            if (session["state"] == "to_store"
+                    and repo.session_totals(conn, session["id"])["pending"] == 0):
+                self.close_within(conn, session)
 
     def store_line(self, line_id: int, *, location_id: int,
                    best_before: str | None,

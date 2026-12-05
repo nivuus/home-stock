@@ -290,9 +290,9 @@ def test_the_open_trip_lines_are_not_waiting_to_be_put_away(service):
 
 
 def test_lines_of_an_abandoned_trip_never_come_back(service):
-    service.start(store="Leclerc")
+    session = service.start(store="Leclerc")
     _scan(service, MYSTERY)
-    service.close()
+    service.close(session["id"])
 
     assert repo.unstored_lines(service.manager.db.read()) == []
 

@@ -187,10 +187,13 @@ export class ShoppingScreen extends LitElement {
   }
 
   private async abandon(): Promise<void> {
-    if (!this.abandonArmed || this.busy) return;
+    const sessionId = this.session?.session.id;
+    if (!this.abandonArmed || this.busy || sessionId === undefined) return;
     this.busy = true;
     this.message = null;
-    const outcome = await this.write('home_stock/session/close', {});
+    // Named, like a finish: a replay late on the network never closes the
+    // trip opened since.
+    const outcome = await this.write('home_stock/session/close', { session_id: sessionId });
     this.busy = false;
     this.abandonArmed = false;
     if (outcome === 'queued') this.message = LABELS.abandonQueued;

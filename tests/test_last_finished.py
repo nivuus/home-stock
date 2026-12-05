@@ -92,8 +92,7 @@ def test_a_receipt_attached_ends_the_offer_unless_it_was_discarded(service):
 
 
 def test_an_abandoned_trip_has_no_receipt_to_photograph(service):
-    _trip(service, STOCKED)
-    service.close()
+    service.close(_trip(service, STOCKED))
     assert _last(service) is None
 
 

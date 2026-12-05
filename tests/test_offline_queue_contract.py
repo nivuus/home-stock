@@ -376,6 +376,7 @@ async def test_every_queued_command_accepts_the_offline_queue_s_idempotency_key(
     assert reopened["success"] is True, reopened.get("error")
 
     closed = await _send(client, _id(), "home_stock/session/close",
+                         session_id=reopened["result"]["id"],
                          idempotency_key="contract-session-close")
     assert closed["success"] is True, closed.get("error")
     tested.add("home_stock/session/close")

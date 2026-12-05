@@ -44,9 +44,10 @@ résumé, la largeur mesurée et les couleurs de texte du thème. Le reste est e
 Les gros écrans sont découpés de la même façon (contrôleurs rendus dans le shadow root de
 l'hôte) : `fiche` (+ `fiche-model`, `fiche-conversion`), `journal` (+ `journal-model`,
 `journal-corrections`), `catalogue` (+ `catalogue-model`, `catalogue-edition`), `reglages`
-(+ `reglages-model`, `reglages-magasins`, `reglages-maintenance`). **Les littéraux de
-commande mis en file** (`this.ecrire('home_stock/…'`) restent au point d'appel :
-`tests/test_offline_queue_contract.py` les cherche par regex dans tous les `.ts`.
+(+ `reglages-model`, `reglages-magasins`, `reglages-maintenance`), `stock` (+ `stock-a-ranger`). **Les littéraux de
+commande mis en file** (`file.add('home_stock/…'`, ou les enveloppes `ecrire`, `write`, `send`)
+restent au point d'appel, en premier argument : `tests/test_offline_queue_contract.py` les
+cherche par regex dans tous les `.ts`.
 
 ## Composants HA : le repli EST le rendu de la tablette
 
@@ -80,6 +81,10 @@ existent `ha-button` (sync), `ha-svg-icon`, `ha-icon`, `ha-icon-button`, `ha-spi
   ligne en stock depuis la carte « À ranger »), `session/unstored` (lecture de cette carte),
   `session/last_finished` (photo du ticket après rechargement) :
   `finish_shopping_surfaces.py`, `last_trip.py`.
+- `home_stock/session/close` nomme aussi sa course (`session_id` obligatoire, jamais deviné) :
+  un rejeu tardif répond pour elle sans clore celle ouverte depuis. `session/remove_line` sert
+  aussi au « Retirer » de la carte « À ranger » (`ecrans/stock-a-ranger.ts`) : aucun mouvement,
+  et la course passe à `done` quand plus rien n'est à ranger.
 - `home_stock/batch/transfer` (« Déplacer », idempotent) : `transfer_surfaces.py`.
 - `home_stock/stock/view_settings` (date civile HA + `expiration_alert_days`, pour que
   l'onglet Stock dise ce que disent les capteurs) : `stock_view_surfaces.py`.

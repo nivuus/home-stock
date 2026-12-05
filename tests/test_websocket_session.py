@@ -303,7 +303,7 @@ async def test_closing_a_session_stops_its_leftovers_blocking_a_conversion(
     await setup_entry(with_piece_product=True)
     client = await hass_ws_client(hass)
 
-    await _send(client, 1, "home_stock/session/start", store="Leclerc")
+    started = await _send(client, 1, "home_stock/session/start", store="Leclerc")
     await _send(client, 2, "home_stock/session/add_line", article_id=1,
                 quantity=6, unit_price=None, idempotency_key="scan-1")
 
@@ -312,7 +312,8 @@ async def test_closing_a_session_stops_its_leftovers_blocking_a_conversion(
     assert blocked["success"] is False
     assert "ligne(s) de courses" in blocked["error"]["message"]
 
-    closed = await _send(client, 4, "home_stock/session/close")
+    closed = await _send(client, 4, "home_stock/session/close",
+                         session_id=started["result"]["id"])
     assert closed["success"] is True
     assert closed["result"]["state"] == "done"
 

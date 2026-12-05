@@ -74,8 +74,8 @@ async def test_list_items_falls_back_to_the_open_session_store(
     assert default["result"]["store_id"] is None
 
     # 2. Un magasin déjà visité, aucune session ouverte.
-    await _send(client, 3, "home_stock/session/start", store="Leclerc")
-    await _send(client, 4, "home_stock/session/close")
+    started = await _send(client, 3, "home_stock/session/start", store="Leclerc")
+    await _send(client, 4, "home_stock/session/close", session_id=started["result"]["id"])
     last = await _send(client, 5, "home_stock/list/items")
     assert last["result"]["store_id"] is not None
 
@@ -188,8 +188,8 @@ async def test_stores_list_carries_id_and_observed_sessions(
         hass: HomeAssistant, setup_entry, hass_ws_client):
     await setup_entry(with_article=True)
     client = await hass_ws_client(hass)
-    await _send(client, 1, "home_stock/session/start", store="Leclerc")
-    await _send(client, 2, "home_stock/session/close")
+    started = await _send(client, 1, "home_stock/session/start", store="Leclerc")
+    await _send(client, 2, "home_stock/session/close", session_id=started["result"]["id"])
 
     answer = await _send(client, 3, "home_stock/stores/list")
 
@@ -270,8 +270,9 @@ async def test_store_aisles_reports_how_far_the_learning_got(
     await setup_entry(with_article=True)
     client = await hass_ws_client(hass)
     for turn in (1, 2):
-        await _send(client, turn * 10, "home_stock/session/start", store="Leclerc")
-        await _send(client, turn * 10 + 1, "home_stock/session/close")
+        started = await _send(client, turn * 10, "home_stock/session/start", store="Leclerc")
+        await _send(client, turn * 10 + 1, "home_stock/session/close",
+                    session_id=started["result"]["id"])
     stores = await _send(client, 30, "home_stock/stores/list")
     store_id = stores["result"]["stores"][0]["id"]
 
