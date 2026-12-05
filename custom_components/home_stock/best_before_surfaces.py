@@ -8,6 +8,9 @@ from `validators.py`, so they refuse and accept exactly the same inputs.
 key is refused rather than read as "clear" — a script that forgot the field
 must not silently wipe a date.
 
+`idempotency_key` is accepted and ignored: setting a date is idempotent by
+value, and the panel's offline queue stamps a key on every action.
+
 Not admin-only, like `open_batch` and `transfer_batch`, the other gestures on
 one batch: the wall tablet corrects a date as it opens a jar.
 
@@ -36,7 +39,7 @@ from .const import CONF_EXPIRATION_ALERT_DAYS, DEFAULT_EXPIRATION_ALERT_DAYS, DO
 from .coordinator import async_resolve_time_zone
 from .domain.errors import TranslatedError
 from .error_surface import send_domain_error, service_error
-from .validators import bounded_int, iso_date
+from .validators import bounded_int, bounded_text, iso_date
 
 COMMAND: Final = "home_stock/batch/set_best_before"
 SERVICE: Final = "set_best_before"
@@ -46,6 +49,7 @@ FIELDS: Final = {
     vol.Required("batch_id"): _ID,
     # iso_date lets None through: that is the "no date" this field allows.
     vol.Required("best_before"): iso_date,
+    vol.Optional("idempotency_key"): bounded_text,
 }
 
 _NOT_LOADED: Final = "Le garde-manger n'est pas configuré."

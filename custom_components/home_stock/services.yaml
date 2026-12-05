@@ -171,6 +171,11 @@ set_best_before:
         « best_before: null » en mode YAML.
       required: true
       selector: { date: }
+    idempotency_key:
+      name: Clé d'idempotence
+      description: Facultative, acceptée et ignorée.
+      required: false
+      selector: { text: }
 
 finish_shopping:
   name: Terminer les courses

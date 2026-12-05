@@ -217,6 +217,10 @@
         "best_before": {
           "name": "Date limite",
           "description": "La nouvelle date limite. Obligatoire : pour retirer la date, passer « best_before: null » en mode YAML."
+        },
+        "idempotency_key": {
+          "name": "Clé d'idempotence",
+          "description": "Facultative, acceptée et ignorée."
         }
       }
     },

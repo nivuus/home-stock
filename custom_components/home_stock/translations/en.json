@@ -217,6 +217,10 @@
         "best_before": {
           "name": "Best-before date",
           "description": "The new best-before date. Required: to remove the date, pass \"best_before: null\" in YAML mode."
+        },
+        "idempotency_key": {
+          "name": "Idempotency key",
+          "description": "Optional, accepted and ignored."
         }
       }
     },

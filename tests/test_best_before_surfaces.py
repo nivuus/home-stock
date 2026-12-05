@@ -167,3 +167,21 @@ async def test_a_correction_inside_the_window_does_not_announce_again(
 
     assert answer["success"], answer
     assert hass.states.get("event.home_stock_expiration").state == fired
+
+
+async def test_the_offline_queue_key_is_accepted_on_both_surfaces(
+        hass: HomeAssistant, seeded, hass_ws_client):
+    """The panel's offline queue stamps an idempotency_key on every write: a
+    schema without it would refuse every date the batch sheet sends. Setting
+    a date is idempotent by value, so the key is accepted and ignored."""
+    entry, ids = seeded
+    client = await hass_ws_client(hass)
+
+    answer = await _ws(client, batch_id=ids["subject"], best_before=_in(30),
+                       idempotency_key="sheet-date-1")
+    assert answer["success"], answer
+    assert _best_before(entry, ids["subject"]) == _in(30)
+
+    await _call(hass, {"batch_id": ids["bystander"], "best_before": _in(40),
+                       "idempotency_key": "sheet-date-2"})
+    assert _best_before(entry, ids["bystander"]) == _in(40)
