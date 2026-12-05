@@ -27,8 +27,8 @@ export function formaterNombre(valeur: number): string {
 /** A number written the way the person's locale writes it (« 0,5 » in French,
  *  « 0.5 » in English), at most two decimals. `formaterNombre` above is
  *  French only; screens that know the Home Assistant locale use this one. */
-export function formaterNombreLocal(valeur: number, locale: string): string {
-  return new Intl.NumberFormat(locale, { maximumFractionDigits: 2 }).format(valeur);
+export function formatLocalNumber(value: number, locale: string): string {
+  return new Intl.NumberFormat(locale, { maximumFractionDigits: 2 }).format(value);
 }
 
 /** Les fractions qu'on écrit vraiment en cuisine, et rien d'autre.

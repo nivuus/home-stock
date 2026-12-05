@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import '../src/ecrans/fiche-rangement';
 import { FileAttente } from '../src/file-attente';
-import type { ArticlePret } from '../src/ecrans/fiche';
+import type { ReadyItem } from '../src/ecrans/fiche';
 
 class MemoryStorage {
   private data = new Map<string, string>();
@@ -10,7 +10,7 @@ class MemoryStorage {
   removeItem(key: string) { this.data.delete(key); }
 }
 
-const ITEM: ArticlePret = {
+const ITEM: ReadyItem = {
   articleId: 42, quantite: 500, prixUnitaire: 0.004, mode: 'rangement', offDroppedFields: ['image'],
 };
 

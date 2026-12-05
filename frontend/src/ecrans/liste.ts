@@ -18,7 +18,7 @@ import type { Connexion } from '../connexion';
 import type { FileAttente } from '../file-attente';
 import { tokens } from '../shell/ui/tokens';
 import { formatMoney, type MoneyFormat } from '../money';
-import { formaterNombreLocal } from '../nombres';
+import { formatLocalNumber } from '../nombres';
 
 /** Une revendication : pourquoi cette ligne est là. */
 export type Revendication = {
@@ -28,7 +28,7 @@ export type Revendication = {
 };
 
 /** Une ligne de liste, exactement comme `home_stock/list/items` la rend. */
-export type LigneListe = {
+export type ListLine = {
   id: number;
   product_id: number | null;
   free_text: string | null;
@@ -56,8 +56,8 @@ export type Estimation = {
   total: number;
 };
 
-export type DonneesListe = {
-  items: LigneListe[];
+export type ListData = {
+  items: ListLine[];
   store_id: number | null;
   store_name: string | null;
   estimate: Estimation;
@@ -67,9 +67,9 @@ export type DonneesListe = {
 /** Groupe des lignes DÉJÀ triées, par un simple passage linéaire — ne jamais
  *  trier ici, seulement grouper ce qui est déjà contigu. */
 export function grouperListeParRayon(
-  lignes: LigneListe[],
-): { rayon: string; lignes: LigneListe[] }[] {
-  const groupes: { rayon: string; lignes: LigneListe[] }[] = [];
+  lignes: ListLine[],
+): { rayon: string; lignes: ListLine[] }[] {
+  const groupes: { rayon: string; lignes: ListLine[] }[] = [];
   for (const ligne of lignes) {
     const rayon = ligne.aisle_name ?? 'Sans rayon';
     const dernier = groupes[groupes.length - 1];
@@ -79,17 +79,17 @@ export function grouperListeParRayon(
   return groupes;
 }
 
-const LANGUE_PAR_DEFAUT = 'fr';
+const DEFAULT_LANGUAGE = 'fr';
 
-function uniteAffichee(ligne: LigneListe): string {
+function displayedUnit(ligne: ListLine): string {
   return ligne.base_unit && ligne.base_unit !== 'piece' ? ` ${ligne.base_unit}` : '';
 }
 
 /** Ce qu'on affiche à droite du nom. Sans quantité, « ce qu'il faut » : la
  *  liste dit qu'elle ne sait pas, plutôt que d'écrire « 0 ». */
-export function quantiteAffichee(ligne: LigneListe, langue = LANGUE_PAR_DEFAUT): string {
+export function displayedQuantity(ligne: ListLine, language = DEFAULT_LANGUAGE): string {
   if (ligne.quantity === null) return 'ce qu’il faut';
-  return `${formaterNombreLocal(ligne.quantity, langue)}${uniteAffichee(ligne)}`;
+  return `${formatLocalNumber(ligne.quantity, language)}${displayedUnit(ligne)}`;
 }
 
 /** The scanned-over-needed reading of a row, once something is scanned.
@@ -97,14 +97,14 @@ export function quantiteAffichee(ligne: LigneListe, langue = LANGUE_PAR_DEFAUT):
  *  scanned yet): the row then shows the plain quantity. `text` is what is
  *  seen, `spoken` what a screen reader says (« 2 sur 8 »). */
 export function fractionScannee(
-  ligne: LigneListe, langue = LANGUE_PAR_DEFAUT,
+  ligne: ListLine, language = DEFAULT_LANGUAGE,
 ): { text: string; spoken: string; complete: boolean } | null {
   const needed = ligne.quantity;
   const scanned = ligne.scanned_quantity;
   if (needed === null || scanned == null || !(scanned > 0)) return null;
-  const a = formaterNombreLocal(scanned, langue);
-  const b = formaterNombreLocal(needed, langue);
-  const unite = uniteAffichee(ligne);
+  const a = formatLocalNumber(scanned, language);
+  const b = formatLocalNumber(needed, language);
+  const unite = displayedUnit(ligne);
   return {
     text: `${a}/${b}${unite}`,
     spoken: `${a} sur ${b}${unite}`,
@@ -114,7 +114,7 @@ export function fractionScannee(
 
 @customElement('home-stock-list')
 export class EcranListe extends LitElement {
-  @property({ attribute: false }) donnees: DonneesListe | null = null;
+  @property({ attribute: false }) data: ListData | null = null;
   @property({ attribute: false }) connexion?: Connexion;
   /** How amounts are written (locale and currency, from Home Assistant). Set
    *  by the panel from `Connexion.money()`. */
@@ -146,10 +146,10 @@ export class EcranListe extends LitElement {
   /** Se charge elle-même quand une connexion est là, comme `piles` et
    *  `journal` : le panneau n'a pas à connaître la forme de la liste pour la
    *  lui passer. Les tests montent l'écran sans connexion et lui donnent
-   *  `donnees` directement. */
+   *  `data` directement. */
   private async charger(): Promise<void> {
     if (!this.connexion) return;
-    this.donnees = await this.connexion.appeler<DonneesListe>('home_stock/list/items');
+    this.data = await this.connexion.appeler<ListData>('home_stock/list/items');
     this.cocheesLocalement = new Set();
     this.decocheesLocalement = new Set();
     this.retireesLocalement = new Set();
@@ -169,12 +169,12 @@ export class EcranListe extends LitElement {
     this.dispatchEvent(new CustomEvent('file-changee', { bubbles: true, composed: true }));
   }
 
-  private estCochee(ligne: LigneListe): boolean {
+  private estCochee(ligne: ListLine): boolean {
     if (this.decocheesLocalement.has(ligne.id)) return false;
     return this.cocheesLocalement.has(ligne.id) || ligne.checked_at !== null;
   }
 
-  private cocher(ligne: LigneListe): void {
+  private cocher(ligne: ListLine): void {
     this.cocheesLocalement = new Set(this.cocheesLocalement).add(ligne.id);
     const restantes = new Set(this.decocheesLocalement);
     restantes.delete(ligne.id);
@@ -182,7 +182,7 @@ export class EcranListe extends LitElement {
     this.ecrire('home_stock/list/check', { item_id: ligne.id });
   }
 
-  private decocher(ligne: LigneListe): void {
+  private decocher(ligne: ListLine): void {
     this.decocheesLocalement = new Set(this.decocheesLocalement).add(ligne.id);
     const restantes = new Set(this.cocheesLocalement);
     restantes.delete(ligne.id);
@@ -190,7 +190,7 @@ export class EcranListe extends LitElement {
     this.ecrire('home_stock/list/uncheck', { item_id: ligne.id });
   }
 
-  private retirer(ligne: LigneListe): void {
+  private retirer(ligne: ListLine): void {
     this.retireesLocalement = new Set(this.retireesLocalement).add(ligne.id);
     this.ecrire('home_stock/list/remove', { item_id: ligne.id });
   }
@@ -202,21 +202,21 @@ export class EcranListe extends LitElement {
     this.saisie = '';
   }
 
-  private origines(ligne: LigneListe): string {
+  private origines(ligne: ListLine): string {
     return ligne.claims.map((c) => c.detail).filter(Boolean).join(' · ');
   }
 
-  private rendreQuantite(ligne: LigneListe) {
-    const langue = this.money?.locale;
-    const fraction = fractionScannee(ligne, langue);
-    if (!fraction) return html`<p class="quantite">${quantiteAffichee(ligne, langue)}</p>`;
+  private renderQuantity(ligne: ListLine) {
+    const language = this.money?.locale;
+    const fraction = fractionScannee(ligne, language);
+    if (!fraction) return html`<p class="quantite">${displayedQuantity(ligne, language)}</p>`;
     return html`
       <p class="quantite fraction ${fraction.complete ? 'fraction-complete' : ''}">
         <span role="img" aria-label=${fraction.spoken}>${fraction.text}</span>
       </p>`;
   }
 
-  private rendreLigne(ligne: LigneListe, cochee: boolean) {
+  private rendreLigne(ligne: ListLine, cochee: boolean) {
     const nom = ligne.product_name ?? ligne.free_text ?? '';
     const origines = this.origines(ligne);
     return html`
@@ -228,7 +228,7 @@ export class EcranListe extends LitElement {
         </button>
         <div class="infos">
           <p class="nom">${nom}</p>
-          ${this.rendreQuantite(ligne)}
+          ${this.renderQuantity(ligne)}
           ${origines ? html`<p class="origines">${origines}</p>` : nothing}
         </div>
         <button class="retirer" aria-label=${`Retirer ${nom} de la liste`}
@@ -238,15 +238,15 @@ export class EcranListe extends LitElement {
   }
 
   render() {
-    const donnees = this.donnees;
-    if (!donnees) return html`<p class="vide">Liste indisponible.</p>`;
-    const visibles = donnees.items.filter((l) => !this.retireesLocalement.has(l.id));
+    const data = this.data;
+    if (!data) return html`<p class="vide">Liste indisponible.</p>`;
+    const visibles = data.items.filter((l) => !this.retireesLocalement.has(l.id));
     const ouvertes = visibles.filter((l) => !this.estCochee(l));
     const cochees = visibles.filter((l) => this.estCochee(l));
-    const estimation = donnees.estimate;
+    const estimation = data.estimate;
     return html`
       <section class="bandeau">
-        <p class="magasin">${donnees.store_name ?? 'Ordre par défaut'}</p>
+        <p class="magasin">${data.store_name ?? 'Ordre par défaut'}</p>
         <p class="compte">${
           `${ouvertes.length} ligne${ouvertes.length > 1 ? 's' : ''} — ≈ ${formatMoney(estimation.amount, this.money!)}`
         }</p>

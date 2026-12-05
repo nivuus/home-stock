@@ -23,7 +23,7 @@ export class QueueController implements ReactiveController {
     // Once: a reconnect (HA re-parents its panels) must keep the queue whose
     // writes screens and controllers still await.
     this.file ??= new FileAttente(window.localStorage, this.send, (_action, message) => this.report(message));
-    this.pending = this.file.taille(); // policy: allow-fr (existing queue API)
+    this.pending = this.file.size(); // policy: allow-fr (existing queue API)
     this.replay();
     window.addEventListener('online', this.replay);
   }
@@ -40,7 +40,7 @@ export class QueueController implements ReactiveController {
   /** A screen wrote to the queue (`file-changee`): recount. */
   changed = (): void => {
     if (!this.file) return;
-    this.pending = this.file.taille(); // policy: allow-fr
+    this.pending = this.file.size(); // policy: allow-fr
     this.host.requestUpdate();
   };
 

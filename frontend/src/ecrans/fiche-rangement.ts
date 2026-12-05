@@ -19,7 +19,7 @@ import { LitElement, html, css, nothing, type TemplateResult } from 'lit';
 import { customElement, property, state } from 'lit/decorators.js';
 import type { Connexion } from '../connexion';
 import type { FileAttente } from '../file-attente';
-import type { ArticlePret } from './fiche';
+import type { ReadyItem } from './fiche';
 import type { StockLocation } from '../stock-groupes';
 import { tokens } from '../shell/ui/tokens';
 
@@ -35,7 +35,7 @@ const LABELS = {
 
 @customElement('home-stock-fiche-rangement')
 export class PutAwayStep extends LitElement {
-  @property({ attribute: false }) item!: ArticlePret;
+  @property({ attribute: false }) item!: ReadyItem;
   /** The product's default location, or `null` to ask. */
   @property({ attribute: false }) defaultLocationId: number | null = null;
   @property({ attribute: false }) connexion?: Connexion;

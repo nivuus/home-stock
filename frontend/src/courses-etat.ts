@@ -9,7 +9,7 @@
  *  store: everything here groups contiguous runs, and never sorts again.
  *  Totals are the server's, never recomputed from the lines shown. */
 import type { BaseUnit } from './stock-groupes';
-import type { LigneListe as ListItem } from './ecrans/liste'; // policy: allow-fr (existing name)
+import type { ListLine as ListItem } from './ecrans/liste';
 
 /** A cart line, exactly as `home_stock/session/current` returns it. */
 export type CartLine = {

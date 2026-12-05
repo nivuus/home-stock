@@ -116,7 +116,7 @@ describe('panel: one trip, from the Courses tab to its receipt', () => {
     expect((await child(el, 'home-stock-scanner')).derniereFiche).toMatchObject({ statut: 'Ajouté au panier.' });
 
     // The scanner's ← returns to Courses, the cart refreshed.
-    (await child(el, 'hs-header')).dispatchEvent(new CustomEvent('retour-demande', { bubbles: true, composed: true }));
+    (await child(el, 'hs-header')).dispatchEvent(new CustomEvent('back-requested', { bubbles: true, composed: true }));
     await settle(el, () => el.ecran === 'courses');
     expect(el.ecran).toBe('courses');
     courses = await child(el, 'home-stock-courses');

@@ -21,7 +21,7 @@ import { LitElement, html, css, nothing, type PropertyValues, type TemplateResul
 import { customElement, property, state } from 'lit/decorators.js';
 import type { Connexion } from '../connexion';
 import type { FileAttente } from '../file-attente';
-import type { DonneesListe, LigneListe } from './liste'; // policy: allow-fr (existing names)
+import type { ListData, ListLine } from './liste';
 import { tokens } from '../shell/ui/tokens';
 import '../shell/ui/hs-card';
 import './courses-panier';
@@ -77,7 +77,7 @@ export class ShoppingScreen extends LitElement {
   /** The last finished trip with no receipt yet: its photo, after a reload
    *  or from another device. */
   @state() private lastFinished: LastFinished | null = null;
-  @state() private listItems: LigneListe[] = []; // policy: allow-fr (existing type)
+  @state() private listItems: ListLine[] = [];
   @state() private busy = false;
   @state() private message: string | null = null;
   @state() private abandonArmed = false;
@@ -109,7 +109,7 @@ export class ShoppingScreen extends LitElement {
     try {
       const [stores, list] = await Promise.all([
         this.connexion.appeler<{ stores: Store[] }>('home_stock/stores/list'), // policy: allow-fr
-        this.connexion.appeler<DonneesListe>('home_stock/list/items'), // policy: allow-fr
+        this.connexion.appeler<ListData>('home_stock/list/items'),
       ]);
       this.stores = stores.stores;
       if (!this.chosen) this.chosen = preselectedStore(this.stores, list.store_id);
@@ -148,7 +148,7 @@ export class ShoppingScreen extends LitElement {
     if (!this.connexion) return;
     try {
       // No store_id: the server sorts by the open trip's store.
-      const list = await this.connexion.appeler<DonneesListe>('home_stock/list/items'); // policy: allow-fr
+      const list = await this.connexion.appeler<ListData>('home_stock/list/items');
       this.listItems = stillOnList(list.items);
     } catch {
       // Offline in the shop: keep the last list shown rather than none.

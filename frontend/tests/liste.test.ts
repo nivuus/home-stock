@@ -1,8 +1,8 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import '../src/ecrans/liste';
-import { grouperListeParRayon, type DonneesListe, type LigneListe } from '../src/ecrans/liste';
+import { grouperListeParRayon, type ListData, type ListLine } from '../src/ecrans/liste';
 
-function ligne(partiel: Partial<LigneListe> & { id: number }): LigneListe {
+function ligne(partiel: Partial<ListLine> & { id: number }): ListLine {
   return {
     product_id: partiel.id, free_text: null, quantity: 500, note: null,
     added_at: '2026-08-21T09:00:00', checked_at: null, removed_at: null,
@@ -13,7 +13,7 @@ function ligne(partiel: Partial<LigneListe> & { id: number }): LigneListe {
   };
 }
 
-function donnees(lignes: LigneListe[], extra: Partial<DonneesListe> = {}): DonneesListe {
+function data(lignes: ListLine[], extra: Partial<ListData> = {}): ListData {
   return {
     items: lignes,
     store_id: 1,
@@ -23,16 +23,16 @@ function donnees(lignes: LigneListe[], extra: Partial<DonneesListe> = {}): Donne
   };
 }
 
-function monter(props: { donnees?: DonneesListe | null;
+function monter(props: { data?: ListData | null;
                          file?: { ajouter: ReturnType<typeof vi.fn>;
                                   rejouer?: ReturnType<typeof vi.fn> };
                          enAttente?: number } = {}) {
   const element = document.createElement('home-stock-list') as HTMLElement & {
-    donnees: DonneesListe | null; file?: unknown; enAttente: number; large: boolean;
+    data: ListData | null; file?: unknown; enAttente: number; large: boolean;
     updateComplete: Promise<boolean>;
   };
   (element as unknown as { money: unknown }).money = { locale: 'fr', currency: 'EUR' };
-  element.donnees = props.donnees ?? null;
+  element.data = props.data ?? null;
   if (props.file) element.file = props.file;
   element.enAttente = props.enAttente ?? 0;
   document.body.appendChild(element);
@@ -66,7 +66,7 @@ describe('<home-stock-list>', () => {
   afterEach(() => { document.body.innerHTML = ''; });
 
   it('groupe les lignes par rayon, dans l’ordre du magasin', async () => {
-    const element = monter({ donnees: donnees([
+    const element = monter({ data: data([
       ligne({ id: 1, aisle_name: 'Surgelés', product_name: 'Glace' }),
       ligne({ id: 2, aisle_name: 'Boissons', product_name: 'Eau' }),
     ]) });
@@ -78,7 +78,7 @@ describe('<home-stock-list>', () => {
   });
 
   it('affiche l’origine de chaque ligne en clair', async () => {
-    const element = monter({ donnees: donnees([ligne({ id: 1, claims: [
+    const element = monter({ data: data([ligne({ id: 1, claims: [
       { origin: 'shortage', quantity: 500, detail: 'sous le seuil' },
       { origin: 'meal_plan', quantity: 300, detail: 'dîner de jeudi' },
     ] })]) });
@@ -89,7 +89,7 @@ describe('<home-stock-list>', () => {
   });
 
   it('affiche « ce qu’il faut » quand aucune quantité n’est connue', async () => {
-    const element = monter({ donnees: donnees([ligne({ id: 1, quantity: null })]) });
+    const element = monter({ data: data([ligne({ id: 1, quantity: null })]) });
     await element.updateComplete;
     expect(element.shadowRoot!.querySelector('.quantite')!.textContent)
       .toContain('ce qu’il faut');
@@ -97,7 +97,7 @@ describe('<home-stock-list>', () => {
 
   it('coche une ligne en un seul appui', async () => {
     const file = fausseFile();
-    const element = monter({ donnees: donnees([ligne({ id: 7 })]), file });
+    const element = monter({ data: data([ligne({ id: 7 })]), file });
     await element.updateComplete;
 
     (element.shadowRoot!.querySelector('.cocher') as HTMLButtonElement).click();
@@ -107,7 +107,7 @@ describe('<home-stock-list>', () => {
 
   it('replie les lignes cochées en bas et les garde décochables', async () => {
     const file = fausseFile();
-    const element = monter({ donnees: donnees([
+    const element = monter({ data: data([
       ligne({ id: 1, product_name: 'Lait' }),
       ligne({ id: 2, product_name: 'Pain', checked_at: '2026-08-21T10:00:00' }),
     ]), file });
@@ -123,7 +123,7 @@ describe('<home-stock-list>', () => {
 
   it('ajoute un texte libre', async () => {
     const file = fausseFile();
-    const element = monter({ donnees: donnees([]), file });
+    const element = monter({ data: data([]), file });
     await element.updateComplete;
 
     const champ = element.shadowRoot!.querySelector('.champ-ajout') as HTMLInputElement;
@@ -138,7 +138,7 @@ describe('<home-stock-list>', () => {
 
   it('n’ajoute rien sur un champ vide', async () => {
     const file = fausseFile();
-    const element = monter({ donnees: donnees([]), file });
+    const element = monter({ data: data([]), file });
     await element.updateComplete;
     (element.shadowRoot!.querySelector('.ajouter') as HTMLButtonElement).click();
     expect(file.ajouter).not.toHaveBeenCalled();
@@ -146,7 +146,7 @@ describe('<home-stock-list>', () => {
 
   it('retire une ligne sans la supprimer', async () => {
     const file = fausseFile();
-    const element = monter({ donnees: donnees([ligne({ id: 3 })]), file });
+    const element = monter({ data: data([ligne({ id: 3 })]), file });
     await element.updateComplete;
 
     (element.shadowRoot!.querySelector('.retirer') as HTMLButtonElement).click();
@@ -155,7 +155,7 @@ describe('<home-stock-list>', () => {
   });
 
   it('affiche le bandeau « n lignes, ≈ 62 € » et dit que c’est une estimation', async () => {
-    const element = monter({ donnees: donnees([ligne({ id: 1 }), ligne({ id: 2 })]) });
+    const element = monter({ data: data([ligne({ id: 1 }), ligne({ id: 2 })]) });
     await element.updateComplete;
 
     const bandeau = element.shadowRoot!.querySelector('.bandeau')!.textContent!;
@@ -166,7 +166,7 @@ describe('<home-stock-list>', () => {
   });
 
   it('n’affiche jamais deux fois la même donnée sur le même écran', async () => {
-    const element = monter({ donnees: donnees([ligne({ id: 1, product_name: 'Lait' })]) });
+    const element = monter({ data: data([ligne({ id: 1, product_name: 'Lait' })]) });
     await element.updateComplete;
     const texte = element.shadowRoot!.textContent!;
     expect(texte.split('Lait').length - 1).toBe(1);
@@ -174,7 +174,7 @@ describe('<home-stock-list>', () => {
 
   it('passe toutes ses écritures par la file hors ligne, avec une clé', async () => {
     const file = fausseFile();
-    const element = monter({ donnees: donnees([ligne({ id: 1 })]), file });
+    const element = monter({ data: data([ligne({ id: 1 })]), file });
     await element.updateComplete;
 
     (element.shadowRoot!.querySelector('.cocher') as HTMLButtonElement).click();
@@ -186,7 +186,7 @@ describe('<home-stock-list>', () => {
 
   it('reste utilisable hors ligne : une ligne cochée le reste à l’écran', async () => {
     const file = fausseFile();
-    const element = monter({ donnees: donnees([ligne({ id: 1, product_name: 'Lait' })]),
+    const element = monter({ data: data([ligne({ id: 1, product_name: 'Lait' })]),
                              file, enAttente: 1 });
     await element.updateComplete;
 
@@ -199,20 +199,20 @@ describe('<home-stock-list>', () => {
   });
 
   it('affiche une liste vide sans erreur et dit quoi faire', async () => {
-    const element = monter({ donnees: donnees([]) });
+    const element = monter({ data: data([]) });
     await element.updateComplete;
     const vide = element.shadowRoot!.querySelector('.vide')!.textContent!;
     expect(vide).toContain('Rien à acheter');
   });
 
   it('affiche le magasin dont l’ordre est utilisé', async () => {
-    const element = monter({ donnees: donnees([ligne({ id: 1 })]) });
+    const element = monter({ data: data([ligne({ id: 1 })]) });
     await element.updateComplete;
     expect(element.shadowRoot!.querySelector('.magasin')!.textContent).toContain('Leclerc');
   });
 
   it('n’affiche rien de cassé sans données', async () => {
-    const element = monter({ donnees: null });
+    const element = monter({ data: null });
     await element.updateComplete;
     expect(element.shadowRoot!.textContent).toContain('Liste indisponible');
   });
@@ -229,7 +229,7 @@ const QUATRE_RAYONS = [
 ];
 
 function monterListe(large: boolean, lignes = QUATRE_RAYONS) {
-  const element = monter({ donnees: donnees(lignes) }) as HTMLElement & {
+  const element = monter({ data: data(lignes) }) as HTMLElement & {
     large: boolean; updateComplete: Promise<boolean>;
   };
   element.large = large;
@@ -270,7 +270,7 @@ describe('<home-stock-list> : la vue dense (lot 6)', () => {
 
   it('coche une ligne par la file dans les deux mises en page', async () => {
     const file = fausseFile();
-    const element = monter({ donnees: donnees([ligne({ id: 7 })]), file }) as any;
+    const element = monter({ data: data([ligne({ id: 7 })]), file }) as any;
     element.large = true;
     await element.updateComplete;
 
@@ -280,11 +280,11 @@ describe('<home-stock-list> : la vue dense (lot 6)', () => {
   });
 });
 
-describe('<home-stock-liste> scanned over needed', () => {
+describe('<home-stock-list> scanned over needed', () => {
   afterEach(() => { document.body.innerHTML = ''; });
 
-  async function rendu(partiel: Partial<LigneListe>, locale = 'fr') {
-    const element = monter({ donnees: donnees([ligne({ id: 1, ...partiel })]) });
+  async function rendu(partiel: Partial<ListLine>, locale = 'fr') {
+    const element = monter({ data: data([ligne({ id: 1, ...partiel })]) });
     (element as unknown as { money: unknown }).money = { locale, currency: 'EUR' };
     await element.updateComplete;
     return element.shadowRoot!;
@@ -315,7 +315,7 @@ describe('<home-stock-liste> scanned over needed', () => {
 
   it('marks a complete fraction without ticking the row', async () => {
     const file = fausseFile();
-    const element = monter({ donnees: donnees([
+    const element = monter({ data: data([
       ligne({ id: 1, quantity: 8, scanned_quantity: 8, base_unit: 'piece' })]), file });
     await element.updateComplete;
     const racine = element.shadowRoot!;
@@ -342,7 +342,7 @@ describe('<home-stock-liste> scanned over needed', () => {
 
   it('ticking by hand sends only list/check', async () => {
     const file = fausseFile();
-    const element = monter({ donnees: donnees([
+    const element = monter({ data: data([
       ligne({ id: 7, quantity: 8, scanned_quantity: 2 })]), file });
     await element.updateComplete;
     (element.shadowRoot!.querySelector('.cocher') as HTMLButtonElement).click();

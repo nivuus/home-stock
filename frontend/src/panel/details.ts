@@ -11,8 +11,8 @@ import type { ReactiveController, ReactiveControllerHost } from 'lit';
 import type { Ecran } from '../shell/destinations';
 import type { Navigator } from '../shell/navigation';
 import type { ResumeDerniereFiche } from '../ecrans/scanner';
-import type { ResultatLookup as LookupResult } from '../ecrans/fiche'; // policy: allow-fr
-import type { DonneesTicket as Receipt } from '../ecrans/ticket'; // policy: allow-fr
+import type { LookupResult as LookupResult } from '../ecrans/fiche'; // policy: allow-fr
+import type { ReceiptData as Receipt } from '../ecrans/ticket'; // policy: allow-fr
 import type { PutAwayDone } from '../ecrans/fiche-rangement';
 
 type Call = <T>(type: string, payload?: object) => Promise<T>;

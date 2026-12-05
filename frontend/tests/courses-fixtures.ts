@@ -1,7 +1,7 @@
 /** Shared fixtures of the shopping tab's tests. */
 import { vi } from 'vitest';
 import type { CartLine, SessionData, Store } from '../src/courses-etat';
-import type { LigneListe } from '../src/ecrans/liste'; // policy: allow-fr (existing type)
+import type { ListLine } from '../src/ecrans/liste';
 
 export function line(part: Partial<CartLine> & { id: number }): CartLine {
   return {
@@ -28,7 +28,7 @@ export function store(id: number, name: string): Store {
   return { id, name, position: id, active: 1, observed_sessions: 1, last_seen: null };
 }
 
-export function listItem(part: Partial<LigneListe> & { id: number }): LigneListe { // policy: allow-fr
+export function listItem(part: Partial<ListLine> & { id: number }): ListLine {
   return {
     product_id: part.id, free_text: null, quantity: null, note: null, added_at: '2026-12-01T10:00:00',
     checked_at: null, removed_at: null, session_id: null, line_id: null,
@@ -46,7 +46,7 @@ export function fakeQueue(outcome: 'envoyee' | 'refusee' | 'en-attente' = 'envoy
       reponse: new Promise(() => {}), settled: new Promise(() => {}),
     }),
     rejouer: vi.fn().mockResolvedValue(undefined),
-    taille: vi.fn().mockReturnValue(0),
+    size: vi.fn().mockReturnValue(0),
   };
 }
 
