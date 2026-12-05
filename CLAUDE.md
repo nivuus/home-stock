@@ -58,7 +58,11 @@ cd frontend && npx vitest run --maxWorkers=4   # never watch mode; bound the wor
   (TheMealDB), `migration_check.py` (contrôles de la bascule Grocy).
 - `panel.py` sert `panel/home-stock-panel.js` (bundle **suivi par git**) ; sources dans
   `frontend/src/` (points d'entrée `panneau.ts`, ses contrôleurs dans `panel/`, écrans dans `ecrans/`,
-  `shell/`, `scan/`).
+  `shell/`, `scan/`). Quatre onglets (Liste, Stock, Courses, Plus), `Navigator` et `NavState`,
+  détails contextuels, enveloppes `hs-*` (**le repli est le rendu de la tablette**),
+  `controlStyles`, commandes `session/finish|unstored|store_line|last_finished`,
+  `batch/transfer`, `stock/view_settings`, champs `estimate_best_before` /
+  `remember_location` : voir `docs/claude/panneau.md`.
 - Hors intégration : `custom_sentences/fr/home_stock.yaml` (7 phrases),
   `packages/home_stock_intents.yaml` (leurs `intent_script`), `blueprints/automation/home_stock/`,
   `docs/exploitation.md` (montage, import Grocy), `docs/extinction/` (18 gestes, à la main),
@@ -125,3 +129,4 @@ cd frontend && npx vitest run --maxWorkers=4   # never watch mode; bound the wor
 ## Docs
 
 - [`docs/claude/ha-components.md`](docs/claude/ha-components.md) — éléments `ha-*` que le panneau peut utiliser à l’ouverture directe ou seulement après Lovelace, avec leurs replis en HTML simple (HA 2026.11.3).
+- [`docs/claude/panneau.md`](docs/claude/panneau.md) — structure du panneau : onglets et Plus, navigation et `NavState`, contrôleurs de `panneau.ts`, découpage des écrans, enveloppes `hs-*` et `controlStyles`, commandes et champs de la refonte.
