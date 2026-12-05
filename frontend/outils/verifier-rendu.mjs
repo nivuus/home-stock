@@ -1077,6 +1077,27 @@ const SCENARIOS = [
     elementAttendu: { enfant: 'home-stock-stock', selector: '.location-choice' },
   },
   {
+    // The batch sheet open on an estimated date, its move targets shown:
+    // every chip is a touch target to measure, in every theme.
+    nom: 'Stock (feuille de lot ouverte, date estimée, déplacement)',
+    fixture: {
+      reponses: {
+        'home_stock/session/current': null,
+        'home_stock/batches/list': { batches: LOTS_STOCK },
+        'home_stock/locations/list': { locations: EMPLACEMENTS },
+        'home_stock/session/unstored': { lines: [] },
+        'home_stock/stock/view_settings': { expiration_alert_days: 3, today: AUJOURDHUI_STOCK },
+      },
+    },
+    actions: [
+      { type: 'click-nav', ecran: 'stock' },
+      { type: 'click-in-child', enfant: 'home-stock-stock', selector: '[data-batch="3"]' },
+      { type: 'click-in-child', enfant: 'home-stock-stock home-stock-feuille-lot', selector: '.move' },
+    ],
+    ecranAttendu: 'home-stock-stock',
+    elementAttendu: { enfant: 'home-stock-stock home-stock-feuille-lot', selector: '.move-choice' },
+  },
+  {
     nom: 'Réglages (rayons, emplacements, resynchronisation lancée)',
     fixture: {
       reponses: {
@@ -2060,11 +2081,13 @@ async function executerScenariosLarges(navigateur, urlHarnais, cheminParEcran) {
 // palette à primaire foncée ne prouverait rien.
 // Stock joins them (Task 8): its pills put text on --hs-accent (estimated
 // date) and on --hs-warning (near date), the two pairs Graphite tests.
+// The batch sheet too (Task 9): its own surface, scrim and chips, dark included.
 const NOMS_BALAYAGE = [
   'Scanner (écran par défaut)',
   'Liste (quatre rayons, deux origines, trois cochées repliées)',
   'Bannière de refus (écriture rejetée par le serveur)',
   'Stock (à ranger, à consommer vite, par emplacement, tous les tons)',
+  'Stock (feuille de lot ouverte, date estimée, déplacement)',
 ];
 
 async function executerBalayagePalettes(navigateur, urlsParPalette, cheminParEcran) {

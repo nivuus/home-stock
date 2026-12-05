@@ -87,7 +87,7 @@ export function renderScreen(c: ScreenContext): TemplateResult | typeof nothing 
           @file-changee=${c.on.queueChanged}>
         </home-stock-rangement>`;
     case 'stock':
-      // `lot-choisi` bubbles out of the screen; the batch sheet listens for it.
+      // The batch sheet is the screen's own; `manger-produit` bubbles out of it.
       return html`
         <home-stock-stock .connexion=${c.connexion} .file=${c.file}
           .locale=${money?.locale ?? c.hass.language} @file-changee=${c.on.queueChanged}>

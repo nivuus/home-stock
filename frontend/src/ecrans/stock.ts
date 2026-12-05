@@ -12,8 +12,11 @@
  *  and on the coordinator's 15-minute tick), so a kitchen tablet left on this
  *  tab overnight moves to the new day and sees what the phone changed.
  *
- *  Tapping a batch emits `lot-choisi` with `{ lot }` (bubbles, composed); the
- *  sheet that acts on it is someone else's. Tapping a line to put away opens
+ *  Tapping a batch opens the batch sheet (`feuille-lot.ts`) over the tab. The
+ *  open batch is held by id and read from the current list, so a reload
+ *  refreshes what the sheet shows, and closes it when the batch is gone.
+ *  On close the focus goes back to the row, or to the search field when the
+ *  row left (thrown away, eaten). Tapping a line to put away opens
  *  the list of locations inline; choosing one sends `session/store_line`
  *  with `remember_location`, so the next trip stocks that product there. */
 import { LitElement, html, css, nothing, type TemplateResult } from 'lit';
@@ -23,6 +26,7 @@ import type { FileAttente } from '../file-attente';
 import { tokens } from '../shell/ui/tokens';
 import '../shell/ui/hs-card';
 import '../shell/ui/hs-icon';
+import './feuille-lot';
 import {
   filterByName, formatQuantity, groupesStock, indexByName, pastilleDate,
   type LigneARanger, type Lot, type NameIndex, type StockGroups, type StockLocation,
@@ -54,6 +58,8 @@ export class StockScreen extends LitElement {
   @state() private openLine: number | null = null;
   /** Lines being sent: a second tap is ignored until the outcome is known. */
   @state() private sending: ReadonlySet<number> = new Set();
+  /** The batch whose sheet is open, by id. */
+  @state() private openBatch: number | null = null;
 
   private unsubscribe?: () => void;
   private pushes = 0;
@@ -118,6 +124,7 @@ export class StockScreen extends LitElement {
       this.toStore = indexByName(toStore?.lines ?? []);
       this.settings = settings;
       this.error = null;
+      if (this.openBatch !== null && !this.findBatch(this.openBatch)) void this.closeSheet(false);
     } catch {
       if (generation !== this.generation) return;
       this.error = LOAD_ERROR;
@@ -147,10 +154,29 @@ export class StockScreen extends LitElement {
     this.dispatchEvent(new CustomEvent('file-changee', { bubbles: true, composed: true }));
   }
 
-  private chooseBatch(lot: Lot): void {
-    this.dispatchEvent(new CustomEvent('lot-choisi', {
-      detail: { lot }, bubbles: true, composed: true,
-    }));
+  private findBatch(id: number): Lot | undefined {
+    return this.batches.items.find((lot) => lot.id === id);
+  }
+
+  /** Unmounts the sheet and gives the focus back: to the row, again after
+   *  the reload a write calls for (the row may have moved card, or left). */
+  private async closeSheet(changed: boolean): Promise<void> {
+    const id = this.openBatch;
+    this.openBatch = null;
+    if (id === null) return;
+    await this.updateComplete;
+    this.focusRow(id);
+    if (!changed) return;
+    await this.load();
+    await this.updateComplete;
+    // Another sheet opened meanwhile owns the focus now.
+    if (this.openBatch === null) this.focusRow(id);
+  }
+
+  private focusRow(id: number): void {
+    const target = this.renderRoot.querySelector<HTMLElement>(`[data-batch="${id}"]`)
+      ?? this.renderRoot.querySelector<HTMLElement>('input.search');
+    target?.focus();
   }
 
   private toggle(line: LigneARanger): void {
@@ -191,7 +217,7 @@ export class StockScreen extends LitElement {
     const pill = pastilleDate(lot, settings.today, this.locale, settings.expiration_alert_days);
     const quantity = formatQuantity(lot.remaining, lot.base_unit, this.locale);
     return html`
-      <button class="row" data-batch=${lot.id} @click=${() => this.chooseBatch(lot)}>
+      <button class="row" data-batch=${lot.id} @click=${() => { this.openBatch = lot.id; }}>
         <span class="text">
           <span class="name">${lot.product_name}</span>
           <span class="detail">${withLocation ? `${lot.location_name} · ${quantity}` : quantity}</span>
@@ -252,7 +278,18 @@ export class StockScreen extends LitElement {
           ${g.lots.map((lot) => this.renderBatch(lot, false))}
         </hs-card>`)}
       ${empty && this.loaded ? html`
-        <p class="empty">${this.query.trim() ? 'Rien ne correspond.' : 'Le stock est vide.'}</p>` : nothing}`;
+        <p class="empty">${this.query.trim() ? 'Rien ne correspond.' : 'Le stock est vide.'}</p>` : nothing}
+      ${this.renderSheet(this.settings)}`;
+  }
+
+  private renderSheet(settings: ViewSettings): TemplateResult | typeof nothing {
+    const lot = this.openBatch === null ? undefined : this.findBatch(this.openBatch);
+    if (!lot) return nothing;
+    return html`
+      <home-stock-feuille-lot .lot=${lot} .emplacements=${this.locations} .file=${this.file}
+        .today=${settings.today} .locale=${this.locale}
+        @fermee=${(e: CustomEvent<{ changed: boolean }>) => { void this.closeSheet(e.detail.changed); }}>
+      </home-stock-feuille-lot>`;
   }
 
   static styles = [tokens, css`

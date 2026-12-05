@@ -126,15 +126,79 @@ describe('<home-stock-stock>', () => {
     expect(noms).toEqual(['Pâtes']);
   });
 
-  it('emits « lot-choisi » with the batch when a stock line is tapped, and nothing else', async () => {
+  it('opens the batch sheet when a stock line is tapped, with the household date and locations', async () => {
     const connexion = connexionFactice();
-    const el = await monter(connexion);
-    const recu = vi.fn();
-    el.addEventListener('lot-choisi', (e) => recu((e as CustomEvent).detail));
+    const file = fileFactice();
+    const el = await monter(connexion, file);
+    expect(el.shadowRoot!.querySelector('home-stock-feuille-lot')).toBeNull();
     const appels = (connexion.appeler as ReturnType<typeof vi.fn>).mock.calls.length;
     (el.shadowRoot!.querySelector('[data-batch="2"]') as HTMLButtonElement).click();
-    expect(recu).toHaveBeenCalledWith({ lot: LOTS[1] });
+    await el.updateComplete;
+    const sheet = el.shadowRoot!.querySelector('home-stock-feuille-lot') as HTMLElement & {
+      lot: Lot; emplacements: StockLocation[]; today: string; file: unknown; locale: string;
+    };
+    expect(sheet).not.toBeNull();
+    expect(sheet.lot).toEqual(LOTS[1]);
+    expect(sheet.emplacements).toEqual(EMPLACEMENTS);
+    expect(sheet.today).toBe(AUJOURDHUI);
+    expect(sheet.file).toBe(file);
+    expect(sheet.locale).toBe('fr');
+    // Opening reads nothing more from the server.
     expect((connexion.appeler as ReturnType<typeof vi.fn>).mock.calls.length).toBe(appels);
+  });
+
+  it('closes the sheet on « fermee » and gives the focus back to the row', async () => {
+    const el = await monter(connexionFactice(), fileFactice());
+    const row = el.shadowRoot!.querySelector('[data-batch="2"]') as HTMLButtonElement;
+    row.click();
+    await el.updateComplete;
+    const sheet = el.shadowRoot!.querySelector('home-stock-feuille-lot')!;
+    sheet.dispatchEvent(new CustomEvent('fermee', { detail: { changed: false }, bubbles: true, composed: true }));
+    await el.updateComplete;
+    expect(el.shadowRoot!.querySelector('home-stock-feuille-lot')).toBeNull();
+    expect(el.shadowRoot!.activeElement).toBe(el.shadowRoot!.querySelector('[data-batch="2"]'));
+  });
+
+  it('reloads after a write and, when the batch is gone, puts the focus on the search field', async () => {
+    const reponses: Record<string, unknown> = {
+      'home_stock/batches/list': { batches: LOTS },
+      'home_stock/locations/list': { locations: EMPLACEMENTS },
+      'home_stock/session/unstored': { lines: [] },
+      'home_stock/stock/view_settings': { expiration_alert_days: 3, today: AUJOURDHUI },
+    };
+    const { connexion } = connexionAbonnee(reponses);
+    const el = await monter(connexion, fileFactice());
+    (el.shadowRoot!.querySelector('[data-batch="2"]') as HTMLButtonElement).click();
+    await el.updateComplete;
+    // The butter was thrown away: the next read no longer lists it.
+    reponses['home_stock/batches/list'] = { batches: [LOTS[0], LOTS[2]] };
+    el.shadowRoot!.querySelector('home-stock-feuille-lot')!.dispatchEvent(
+      new CustomEvent('fermee', { detail: { changed: true }, bubbles: true, composed: true }));
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    await el.updateComplete;
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    expect(el.shadowRoot!.querySelector('[data-batch="2"]')).toBeNull();
+    expect(el.shadowRoot!.activeElement).toBe(el.shadowRoot!.querySelector('input.search'));
+  });
+
+  it('closes the sheet by itself when a reload no longer lists its batch', async () => {
+    const reponses: Record<string, unknown> = {
+      'home_stock/batches/list': { batches: LOTS },
+      'home_stock/locations/list': { locations: EMPLACEMENTS },
+      'home_stock/session/unstored': { lines: [] },
+      'home_stock/stock/view_settings': { expiration_alert_days: 3, today: AUJOURDHUI },
+    };
+    const { connexion, pousser } = connexionAbonnee(reponses);
+    const el = await monter(connexion, fileFactice());
+    (el.shadowRoot!.querySelector('[data-batch="2"]') as HTMLButtonElement).click();
+    await el.updateComplete;
+    expect(el.shadowRoot!.querySelector('home-stock-feuille-lot')).not.toBeNull();
+    // Eaten from the phone meanwhile: the server pushes, the list shrinks.
+    reponses['home_stock/batches/list'] = { batches: [LOTS[0], LOTS[2]] };
+    pousser(); pousser();
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    await el.updateComplete;
+    expect(el.shadowRoot!.querySelector('home-stock-feuille-lot')).toBeNull();
   });
 
   it('opens a location choice on a line to put away, then stores it there and remembers it', async () => {
