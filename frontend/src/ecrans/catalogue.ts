@@ -333,7 +333,11 @@ export class EcranCatalogue extends LitElement {
     .tableau .nom { font-weight: 500; }
     .tableau .ligne { height: 48px; }
     .ligne-editee { background: var(--hs-surface-2); }
-    .cellule-actions { white-space: nowrap; width: 1%; }
+    /* With a fixed layout the header row sets the column widths: the
+       actions column must hold its two buttons side by side, sized in em so
+       it follows the text size, or they spill out of the card. */
+    .colonne-actions { width: 13em; }
+    .cellule-actions { white-space: nowrap; }
     .cellule-actions .manger, .cellule-actions .modifier { padding: 0 var(--hs-space-3); }
     .volet-edition {
       flex: 0 0 320px; position: sticky; top: 12px;

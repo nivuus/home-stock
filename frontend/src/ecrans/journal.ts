@@ -355,8 +355,11 @@ export class EcranJournal extends LitElement {
     @media (max-width: 700px) {
       .barres { flex-direction: column; }
       .barre { flex: none; width: 100%; height: auto; min-height: var(--hs-touch); align-items: stretch; }
+      /* Stretched, not height: 100%: the button's height is auto (a
+         min-height only), so a percentage resolves to nothing and the fill
+         collapsed to 0 px, every bar invisible on a phone. */
       .barre-remplissage {
-        width: var(--part); height: 100%; min-width: 4px; min-height: 0;
+        width: var(--part); height: auto; align-self: stretch; min-width: 4px; min-height: 0;
         border-start-start-radius: 0; border-end-start-radius: 0;
         border-start-end-radius: 4px; border-end-end-radius: 4px;
       }

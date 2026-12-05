@@ -506,3 +506,18 @@ describe('<home-stock-journal> : la vue dense (lot 6)', () => {
     expect(barres(element).length).toBe(12);          // la série n'a pas bougé
   });
 });
+
+describe('<home-stock-journal> : the bars on a phone', () => {
+  it('stretches the fill to the row instead of a percentage of an auto height', async () => {
+    // Under 700 px each bar is a full-width row whose height is a min-height
+    // only: `height: 100%` on the fill resolved to 0 px in Chrome, so every
+    // bar was invisible on a phone. jsdom does no layout: the rule itself is
+    // checked, the narrow one being the last `.barre-remplissage` rule.
+    const { feuilleDeLaBalise } = await import('./aides-style');
+    const sheet = feuilleDeLaBalise('home-stock-journal').replace(/\/\*[\s\S]*?\*\//g, '');
+    const media = sheet.slice(sheet.indexOf('@media (max-width: 700px)'));
+    const rule = /\.barre-remplissage\s*\{([^}]*)\}/.exec(media)?.[1] ?? '';
+    expect(rule).toContain('align-self: stretch');
+    expect(rule).not.toContain('height: 100%');
+  });
+});
