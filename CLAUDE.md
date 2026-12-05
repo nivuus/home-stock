@@ -120,3 +120,7 @@ cd frontend && npx vitest run --maxWorkers=4   # never watch mode; bound the wor
 - Le checkout local peut rester sur l'ancienne branche `master` alors que `origin/main` a
   avancé (relevé le 2026-09-29 : 9 commits de retard, dont le hook `activate`, le manifeste
   `source:` et `create_product`) : `git fetch` et se placer sur `main` avant tout travail.
+
+## Docs
+
+- [`docs/claude/ha-components.md`](docs/claude/ha-components.md) — éléments `ha-*` que le panneau peut utiliser à l’ouverture directe ou seulement après Lovelace, avec leurs replis en HTML simple (HA 2026.11.3).
