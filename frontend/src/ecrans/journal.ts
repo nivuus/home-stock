@@ -1,23 +1,12 @@
-// policy: allow-long-file -- already 588 lines on main; this branch only writes
-// amounts in the household's currency. Splitting it is its own change.
-/** L'écran « journal » : ce qui est sorti du stock, jour par jour.
+/** The « journal » screen: what left the stock, day by day.
  *
- *  Deux vues : le détail d'UNE journée (`home_stock/journal/day`) et un
- *  histogramme de plusieurs seaux (`home_stock/journal/series`) — jour,
- *  semaine ou mois — qui sert à choisir la journée à ouvrir. Toucher une
- *  barre recharge le détail sur le jour qu'elle représente ; pour une
- *  semaine ou un mois, son `label` est déjà le premier jour du seau, que
- *  `journal/day` accepte tel quel — aucune conversion ici.
+ *  Two views: the detail of ONE food day (`home_stock/journal/day`) and a
+ *  histogram of several buckets (`home_stock/journal/series`), by day, week
+ *  or month, used to pick the day to open. Tapping a bar reloads the detail
+ *  on the day it stands for; for a week or a month its `label` is already
+ *  the bucket's first day, which `journal/day` takes as is.
  *
- *  Depuis le lot 4, il écrit une seule chose : une CORRECTION. Le journal ne
- *  cache jamais une erreur — la ligne fautive reste visible, barrée, avec sa
- *  contrepassation juste en dessous. C'est ce qui permet de comprendre, six
- *  mois plus tard, pourquoi une journée porte une valeur négative.
- *
- *  Corriger demande DEUX appuis, et le détail dit AVANT, en clair, ce que la
- *  correction va faire : « Annule 200 g de Pâtes — 310 kcal, 0,42 € — et
- *  remet 200 g dans le lot du 2026-08-14 ». Une opération irréversible qui ne
- *  s'annonce pas est une opération qu'on déclenche par erreur.
+ *  It writes one thing only, a CORRECTION: see `journal-corrections.ts`.
  */
 import { LitElement, html, css, nothing } from 'lit';
 import { customElement, property, state } from 'lit/decorators.js';
@@ -26,96 +15,13 @@ import type { FileAttente } from '../file-attente';
 import { formaterNombre } from '../nombres';
 import { tokens } from '../shell/ui/tokens';
 import { formatMoney, type MoneyFormat } from '../money';
-
-export type Granularite = 'day' | 'week' | 'month';
-
-/** Une ligne du journal, telle que `home_stock/journal/day` la rend — une
- *  sortie de stock (mangée, jetée ou périmée), jamais une entrée. */
-export type EntreeJournal = {
-  id: number;
-  occurred_at: string;
-  product_name: string;
-  quantity: number;
-  base_unit: string;
-  reason: string;
-  // Le serveur gèle NULL quand aucun taux de kcal n'était connu au moment
-  // du mouvement (spec : ce gel est l'invariant, pas un cas rare) — un type
-  // non nullable ici laisserait `Math.round(null)` afficher silencieusement
-  // « 0 kcal » là où la vraie réponse est « inconnu ».
-  kcal: number | null;
-  parts_total: number | null;
-  parts_mine: number | null;
-  batch_id?: number | null;
-  /** Le mouvement que CETTE ligne annule, s'il y en a un. */
-  corrects_id?: number | null;
-  /** La contrepassation qui annule cette ligne, s'il y en a une. */
-  corrected_by?: number | null;
-};
-
-/** Ce que `home_stock/movement/correction_preview` répond : ce que la
- *  correction fera, avant qu'on appuie. */
-export type ApercuCorrection = {
-  movement_id: number;
-  product_name: string | null;
-  base_unit: string | null;
-  quantity: number;
-  kcal: number | null;
-  cost: number | null;
-  reason: string;
-  occurred_at: string;
-  batch_id: number | null;
-  batch_entered_at: string | null;
-  meal_id?: number | null;
-  correctable: boolean;
-  refusal: string | null;
-};
-
-export type TotauxJournal = {
-  kcal: number;
-  cost: number;
-  waste_cost: number;
-  unvalued: number;
-  proteins?: number;
-  salt?: number;
-};
-
-export type JourJournal = {
-  food_day: string;
-  start: string;
-  end: string;
-  entries: EntreeJournal[];
-  totals: TotauxJournal;
-  /** Les plafonds réglés dans les options de l'entrée. Absents tant que
-   *  personne n'en a posé : l'écran est alors celui du lot 2, à l'identique. */
-  goals?: Record<string, number>;
-  /** La moyenne des sept journées CLOSES, telle que le résumé la publie. */
-  week_mean?: Partial<TotauxJournal>;
-};
-
-/** Les neuf nutriments qu'un objectif peut viser, en français et avec leur
- *  unité. Le serveur rend les clés, le panneau les phrases — même partage
- *  que `tri.ts` pour les bacs. */
-const LIBELLE_NUTRIMENT: Record<string, { nom: string; unite: string }> = {
-  kcal: { nom: 'Énergie', unite: 'kcal' },
-  proteins: { nom: 'Protéines', unite: 'g' },
-  carbohydrates: { nom: 'Glucides', unite: 'g' },
-  sugars: { nom: 'Sucres', unite: 'g' },
-  added_sugars: { nom: 'Sucres ajoutés', unite: 'g' },
-  fat: { nom: 'Matières grasses', unite: 'g' },
-  saturated_fat: { nom: 'Graisses saturées', unite: 'g' },
-  fiber: { nom: 'Fibres', unite: 'g' },
-  salt: { nom: 'Sel', unite: 'g' },
-};
-
-export type SeauJournal = { label: string; kcal: number; cost: number; waste_cost: number };
-export type SerieJournal = { granularity: Granularite; buckets: SeauJournal[] };
-
-/** Le nombre de seaux demandés à `journal/series`, par granularité — deux
- *  semaines de jours, un an de semaines ou de mois. */
-const NOMBRE_DE_SEAUX: Record<Granularite, number> = { day: 14, week: 12, month: 12 };
-
-const LIBELLE_GRANULARITE: Record<Granularite, string> = { day: 'Jours', week: 'Semaines', month: 'Mois' };
-
+import { controlStyles } from '../shell/ui/control-styles';
+import {
+  LIBELLE_GRANULARITE, LIBELLE_NUTRIMENT, NOMBRE_DE_SEAUX,
+  type EntreeJournal, type Granularite, type JourJournal, type SeauJournal, type SerieJournal,
+} from './journal-model';
+import { MovementCorrections } from './journal-corrections';
+import '../shell/ui/hs-card';
 
 @customElement('home-stock-journal')
 export class EcranJournal extends LitElement {
@@ -145,18 +51,7 @@ export class EcranJournal extends LitElement {
    *  fait souvent depuis la cuisine, et le réseau n'y est pas meilleur qu'en
    *  rayon. */
   @property({ attribute: false }) file?: FileAttente;
-  /** L'identifiant de la ligne dont le détail est ouvert, et ce que le
-   *  serveur dit qu'une correction lui ferait. */
-  @state() private detailOuvert: number | null = null;
-  @state() private apercu: ApercuCorrection | null = null;
-  /** La correction armée par le premier appui : le second confirme. */
-  /** Ce que le premier appui a armé : une ligne, ou un repas entier. Le
-   *  TYPE de commande n'est pas stocké ici — il est écrit en toutes lettres
-   *  au moment de l'envoi. Le contrat de la file hors ligne se vérifie en
-   *  scannant ce fichier : une commande passée par une variable y serait
-   *  invisible, et son schéma pourrait refuser la clé d'idempotence sans
-   *  que rien ne le signale. */
-  @state() private correctionArmee: { cible: 'mouvement' | 'repas'; id: number } | null = null;
+  private readonly corrections = new MovementCorrections(this);
 
   connectedCallback(): void {
     super.connectedCallback();
@@ -228,7 +123,7 @@ export class EcranJournal extends LitElement {
     const seaux = this.serie?.buckets ?? [];
     const maximum = Math.max(0, ...seaux.map((b) => b.kcal));
     return html`
-      <div class="barres">
+      <hs-card class="carte-barres"><div class="barres">
         ${seaux.map((seau) => {
           const part = this.partDeLaBarre(seau.kcal, maximum);
           return html`
@@ -239,14 +134,15 @@ export class EcranJournal extends LitElement {
               <span class="barre-remplissage"></span>
             </button>`;
         })}
-      </div>`;
+      </div></hs-card>`;
   }
 
   private rendreGranularites() {
     return html`
       <nav class="granularites">
         ${(Object.keys(LIBELLE_GRANULARITE) as Granularite[]).map((g) => html`
-          <button type="button" class="granularite ${this.granularite === g ? 'granularite-active' : ''}"
+          <button type="button"
+            class="granularite ${this.granularite === g ? 'granularite-active hs-primary' : 'hs-neutral'}"
             @click=${() => this.choisirGranularite(g)}>
             ${LIBELLE_GRANULARITE[g]}
           </button>
@@ -260,14 +156,14 @@ export class EcranJournal extends LitElement {
     const corrigee = (entree.corrected_by ?? null) !== null;
     const contrepassation = (entree.corrects_id ?? null) !== null;
     const classes = [
-      'entree',
+      'entree', 'hs-row',
       entree.reason !== 'consumption' ? 'jete' : '',
       corrigee ? 'corrigee' : '',
       contrepassation ? 'contrepassation' : '',
     ].filter(Boolean).join(' ');
     return html`
       <li class=${classes}>
-        <button class="entree-ouvrir" @click=${() => this.ouvrirDetail(entree)}>
+        <button class="entree-ouvrir" @click=${() => this.corrections.toggle(entree)}>
           <span class="entree-nom">${entree.product_name}</span>
           <span class="entree-quantite">
             ${formaterNombre(Math.abs(entree.quantity))} ${entree.base_unit}
@@ -277,90 +173,8 @@ export class EcranJournal extends LitElement {
           ` : nothing}
           <span class="entree-kcal">${entree.kcal === null ? '—' : `${Math.round(entree.kcal)} kcal`}</span>
         </button>
-        ${this.detailOuvert === entree.id ? this.rendreDetail() : nothing}
+        ${this.corrections.isOpen(entree) ? this.corrections.render() : nothing}
       </li>
-    `;
-  }
-
-  /** Ouvre le détail et demande au serveur ce que la correction ferait. Le
-   *  panneau ne le CALCULE jamais lui-même : la quantité rendue, le lot visé
-   *  et le refus éventuel sont des faits que seul le serveur connaît. */
-  private async ouvrirDetail(entree: EntreeJournal): Promise<void> {
-    if (this.detailOuvert === entree.id) {
-      this.detailOuvert = null;
-      return;
-    }
-    this.detailOuvert = entree.id;
-    this.apercu = null;
-    this.correctionArmee = null;
-    if (!this.connexion) return;
-    try {
-      this.apercu = await this.connexion.appeler<ApercuCorrection>(
-        'home_stock/movement/correction_preview', { movement_id: entree.id });
-    } catch {
-      // Le détail reste ouvert et vide : mieux qu'un écran qui se referme
-      // tout seul sans dire pourquoi.
-      this.apercu = null;
-    }
-  }
-
-  private ecrire(type: string, charge: Record<string, unknown>): void {
-    if (!this.file) return;
-    this.file.ajouter(type, charge);
-    this.dispatchEvent(new CustomEvent('file-changee', { bubbles: true, composed: true }));
-    void this.file.rejouer();
-  }
-
-  private confirmerCorrection(): void {
-    const armee = this.correctionArmee;
-    if (!armee) return;
-    if (armee.cible === 'mouvement') {
-      this.ecrire('home_stock/movement/correct', { movement_id: armee.id });
-    } else {
-      this.ecrire('home_stock/meal/correct', { meal_id: armee.id });
-    }
-    this.correctionArmee = null;
-    this.detailOuvert = null;
-  }
-
-  private rendreDetail() {
-    const apercu = this.apercu;
-    if (!apercu) return html`<div class="detail"><p>Chargement…</p></div>`;
-    const lot = apercu.batch_entered_at
-      ? ` et remet ${formaterNombre(apercu.quantity)} ${apercu.base_unit ?? ''} `
-        + `dans le lot du ${apercu.batch_entered_at.slice(0, 10)}`
-      : '';
-    const chiffres = [
-      apercu.kcal === null ? null : `${Math.round(apercu.kcal)} kcal`,
-      apercu.cost === null ? null : formatMoney(apercu.cost, this.money!),
-    ].filter(Boolean).join(', ');
-    return html`
-      <div class="detail">
-        <p class="annonce">${
-          `Annule ${formaterNombre(apercu.quantity)} ${apercu.base_unit ?? ''} `
-          + `de ${apercu.product_name ?? ''}`
-          + (chiffres ? ` — ${chiffres}` : '') + lot + '.'
-        }</p>
-        ${apercu.refusal ? html`<p class="refus">${apercu.refusal}</p>` : nothing}
-        ${this.correctionArmee ? html`
-          <button class="confirmer-correction" @click=${this.confirmerCorrection}>
-            Confirmer
-          </button>
-          <button class="annuler-correction"
-            @click=${() => { this.correctionArmee = null; }}>Annuler</button>
-        ` : html`
-          ${apercu.correctable ? html`
-            <button class="corriger" @click=${() => {
-              this.correctionArmee = { cible: 'mouvement', id: apercu.movement_id };
-            }}>Corriger</button>
-          ` : nothing}
-          ${!apercu.correctable && apercu.meal_id ? html`
-            <button class="corriger-repas" @click=${() => {
-              this.correctionArmee = { cible: 'repas', id: apercu.meal_id! };
-            }}>Corriger le repas</button>
-          ` : nothing}
-        `}
-      </div>
     `;
   }
 
@@ -370,22 +184,26 @@ export class EcranJournal extends LitElement {
     return html`
       <section class="jour">
         <h2 class="titre-jour">${jour.food_day}</h2>
+        <hs-card>
         ${jour.entries.length === 0 ? html`
-          <p class="vide">Rien de déclaré ce jour-là.</p>
+          <p class="vide hs-empty">Rien de déclaré ce jour-là.</p>
         ` : html`
-          <ul class="entrees">
+          <ul class="entrees hs-list">
             ${jour.entries.map((e) => this.rendreEntree(e))}
           </ul>
         `}
+        <div class="totaux">
         <p class="total-kcal">${Math.round(jour.totals.kcal)} kcal</p>
         <p class="total-cout">
           ${formatMoney(jour.totals.cost, this.money!)}
           ${jour.totals.waste_cost > 0 ? html` — dont ${formatMoney(jour.totals.waste_cost, this.money!)} jeté` : nothing}
         </p>
         ${jour.totals.unvalued > 0 ? html`
-          <p class="non-chiffre">${jour.totals.unvalued} sortie(s) sans calories connues.</p>
+          <p class="non-chiffre hs-error">${jour.totals.unvalued} sortie(s) sans calories connues.</p>
         ` : nothing}
         ${this.rendreObjectifs(jour)}
+        </div>
+        </hs-card>
       </section>
     `;
   }
@@ -435,11 +253,13 @@ export class EcranJournal extends LitElement {
     return html`
       <section class="jour">
         <h2 class="titre-jour">${seau.label}</h2>
+        <hs-card><div class="totaux">
         <p class="total-kcal">${Math.round(seau.kcal)} kcal</p>
         <p class="total-cout">
           ${formatMoney(seau.cost, this.money!)}
           ${seau.waste_cost > 0 ? html` — dont ${formatMoney(seau.waste_cost, this.money!)} jeté` : nothing}
         </p>
+        </div></hs-card>
       </section>
     `;
   }
@@ -476,67 +296,58 @@ export class EcranJournal extends LitElement {
     `;
   }
 
-  static styles = [tokens, css`
-    :host { display: block; padding: 12px; box-sizing: border-box; color: var(--hs-text); }
-    .titre { margin: 0 0 8px; font-size: 1.2rem; }
-    .granularites { display: flex; gap: 8px; margin-bottom: 8px; }
-    .granularite {
-      flex: 1 1 auto; min-height: var(--hs-touch); border-radius: 8px; border: none; font-size: 0.9rem;
-      background: var(--hs-surface-2); color: var(--hs-text);
+  static styles = [tokens, controlStyles, css`
+    :host {
+      display: block; max-width: 1200px; margin: 0 auto;
+      padding: var(--hs-space-3); box-sizing: border-box; color: var(--hs-text);
     }
-    .granularite-active { background: var(--hs-accent); color: var(--hs-on-accent); }
+    .titre { margin: 0 0 var(--hs-space-2); font-size: 1.5rem; font-weight: 400; }
+    .granularites { display: flex; gap: var(--hs-space-2); margin-block-end: var(--hs-space-3); }
+    .granularite { flex: 1 1 auto; min-height: var(--hs-touch); font-size: 0.9rem; }
     .entree-ouvrir {
-      display: flex; width: 100%; gap: 8px; align-items: baseline; min-height: var(--hs-touch);
+      display: flex; width: 100%; gap: var(--hs-space-2); align-items: baseline;
+      min-height: var(--hs-touch); padding: 0;
       border: none; background: transparent; color: inherit; font: inherit;
-      text-align: left; padding: 0;
+      text-align: start; justify-content: flex-start;
     }
     .corrigee .entree-nom, .corrigee .entree-quantite { text-decoration: line-through; }
     .contrepassation { color: var(--hs-text-2); }
     .detail {
-      margin: 4px 0 8px; padding: 8px; border-radius: 8px;
-      background: var(--hs-surface-2);
+      width: 100%; margin-block: var(--hs-space-1) var(--hs-space-2); padding: var(--hs-space-3);
+      border-radius: var(--hs-radius-s); background: var(--hs-surface-2);
     }
-    .annonce { margin: 0 0 8px; }
-    .refus { margin: 0 0 8px; color: var(--hs-text-2); font-size: 0.9rem; }
+    .annonce { margin: 0 0 var(--hs-space-2); }
+    .refus { margin: 0 0 var(--hs-space-2); color: var(--hs-text-2); font-size: 0.9rem; }
     .corriger, .corriger-repas, .confirmer-correction, .annuler-correction {
-      display: block; width: 100%; min-height: var(--hs-touch); border-radius: 8px; border: none;
-      margin-top: 8px; font-size: 1rem;
+      min-height: var(--hs-touch); margin-block-start: var(--hs-space-2);
     }
-    .corriger, .corriger-repas, .confirmer-correction {
-      background: var(--hs-accent); color: var(--hs-on-accent);
-    }
-    .annuler-correction {
-      background: var(--hs-surface); color: var(--hs-text);
-    }
-    .objectifs { list-style: none; margin: 4px 0 0; padding: 0; }
+    .objectifs { list-style: none; margin: var(--hs-space-1) 0 0; padding: 0; }
     .objectif { font-size: 0.95rem; }
-    /* Pas d'aplat sous du texte (§ 6.1 ter) : le texte reste --hs-text, la
-       bordure porte --hs-danger. */
+    /* No fill under text (spec 6.1 ter): the text stays --hs-text and the
+       border carries --hs-danger. */
     .objectif-depasse {
-      color: var(--hs-text); border-left: 3px solid var(--hs-danger); padding-left: 8px;
+      color: var(--hs-text); border-inline-start: 3px solid var(--hs-danger);
+      padding-inline-start: var(--hs-space-2);
     }
     .objectif-semaine { font-size: 0.9rem; color: var(--hs-text-2); }
-    /* La cible tactile de .barre est fixe (colonne pleine hauteur ici,
-       ligne pleine largeur sous 700 px) — jamais la grandeur du seau, qui ne
-       viendrait qu'agrandir les gros jours et rétrécir les petits sous les
-       62 px. Quatorze seaux sur 412 px ne tiennent pas en colonnes larges de
-       62 px (14 x 62 > 372 px de contenu disponible) : sous 700 px, le
-       graphe passe donc en liste de lignes empilées, chacune pleine largeur,
-       où c'est la largeur du remplissage qui porte la valeur. */
-    .barres {
-      display: flex; gap: 4px; margin: 8px 0 16px;
-      padding: 8px; border-radius: 8px; background: var(--hs-surface-2); box-sizing: border-box;
-    }
+    /* The touch target of .barre is fixed (a full-height column here, a
+       full-width row under 700 px), never the size of the bucket, which
+       would only grow the big days and shrink the small ones below 62 px.
+       Fourteen buckets on 412 px do not fit as 62 px columns, so under
+       700 px the graph becomes a list of stacked rows, each full width,
+       where the width of the fill carries the value. */
+    .carte-barres { display: block; margin-block: var(--hs-space-2) var(--hs-space-4); }
+    .barres { display: flex; gap: var(--hs-space-1); padding: var(--hs-space-3); box-sizing: border-box; }
     .barre {
-      /* Cible tactile réelle, pas juste visuelle : min-width tient la
-         colonne à 62 px. La vue dense élargit la colonne « série » (voir
-         plus bas) pour que les quatorze tiennent sur une seule ligne — un
-         flex-wrap essayé ici étalait les deux dernières barres orphelines
-         sur toute la largeur de leur ligne (round de correction 1), un
-         défaut pire que l'original et invisible du vérificateur. */
-      flex: 1 1 auto; min-width: var(--hs-touch); height: 120px; min-height: var(--hs-touch); box-sizing: border-box;
-      display: flex; align-items: flex-end; border: none; border-radius: 4px; background: transparent; padding: 0;
+      /* A real touch target, not just a visual one: min-width holds the
+         column at 62 px. The dense view widens the series column (below) so
+         all fourteen fit on one line: a flex-wrap tried here spread the
+         last two orphan bars over their whole line. */
+      flex: 1 1 auto; min-width: var(--hs-touch); height: 120px; min-height: var(--hs-touch);
+      display: flex; align-items: flex-end; padding: 0;
+      border: none; border-radius: 4px; background: transparent;
     }
+    .barre:hover { background: var(--hs-surface-2); }
     .barre-remplissage {
       display: block; width: 100%; height: var(--part); min-height: 4px;
       border-radius: 4px 4px 0 0; background: var(--hs-accent); pointer-events: none;
@@ -544,48 +355,40 @@ export class EcranJournal extends LitElement {
     @media (max-width: 700px) {
       .barres { flex-direction: column; }
       .barre { flex: none; width: 100%; height: auto; min-height: var(--hs-touch); align-items: stretch; }
-      .barre-remplissage { width: var(--part); height: 100%; min-width: 4px; min-height: 0; border-radius: 0 4px 4px 0; }
+      .barre-remplissage {
+        width: var(--part); height: 100%; min-width: 4px; min-height: 0;
+        border-start-start-radius: 0; border-end-start-radius: 0;
+        border-start-end-radius: 4px; border-end-end-radius: 4px;
+      }
     }
-    .jour { margin-top: 8px; }
-    .titre-jour { margin: 0 0 8px; font-size: 1rem; color: var(--hs-text-2); }
-    .entrees { list-style: none; margin: 0 0 8px; padding: 0; }
-    .entree {
-      display: flex; align-items: center; flex-wrap: wrap; gap: 8px; min-height: var(--hs-touch);
-      padding: 8px 0; border-bottom: 1px solid var(--hs-divider);
+    .titre-jour {
+      margin: var(--hs-space-4) var(--hs-space-2) var(--hs-space-2);
+      color: var(--hs-text-2); font-size: 0.875rem; font-weight: 500;
     }
+    .entree { flex-wrap: wrap; gap: var(--hs-space-2); }
     .entree-nom { flex: 1 1 auto; }
-    .entree-quantite, .entree-kcal { color: var(--hs-text-2); font-size: 0.85rem; }
+    .entree-quantite, .entree-kcal { color: var(--hs-text-2); font-size: 0.875rem; }
     .entree-parts {
       font-size: 0.8rem; padding: 2px 6px; border-radius: 999px;
       background: var(--hs-accent); color: var(--hs-on-accent);
     }
-    /* Pas d'aplat sous du texte (§ 6.1 ter) : le texte reste --hs-text, la
-       bordure porte --hs-danger. */
-    .entree.jete { color: var(--hs-text); border-left: 3px solid var(--hs-danger); padding-left: 8px; }
-    .vide { color: var(--hs-text-2); }
-    .total-kcal { margin: 4px 0 0; font-size: 1.1rem; font-weight: 600; }
+    /* No fill under text (spec 6.1 ter): the text stays --hs-text and the
+       border carries --hs-danger. */
+    .entree.jete { color: var(--hs-text); border-inline-start: 3px solid var(--hs-danger); }
+    .totaux { padding: var(--hs-space-3) var(--hs-space-4); border-block-start: 1px solid var(--hs-divider); }
+    .total-kcal { margin: 0; font-size: 1.1rem; font-weight: 500; }
     .total-cout { margin: 2px 0; color: var(--hs-text-2); }
-    .non-chiffre {
-      color: var(--hs-text); border-left: 3px solid var(--hs-danger); padding-left: 8px; font-size: 0.85rem;
-    }
+    .non-chiffre { font-size: 0.875rem; }
 
-    /* --- la vue dense (lot 6), au-delà de 1000 px --------------------------
-       Quatorze cibles à 62 px de cible tactile chacune, quel que soit ce
-       qui est peint dedans, ça fait 868 px de plancher pour la colonne
-       « série » — un partage 2:1 n'en donnait que ~800 à 1280 px, d'où le
-       défaut que le vérificateur a signalé (round Task 6) et le flex-wrap
-       essayé puis écarté (round de correction 1 : il étalait les barres
-       orphelines de la dernière ligne sur toute sa largeur). La colonne
-       « série » prend donc sa largeur naturelle (0 0 auto) — quatorze
-       barres + gouttières — et la colonne « détail » absorbe tout le reste
-       en restant élastique (1 1 0, min-width nulle pour ne jamais pousser
-       la grille hors cadre). À 1280 px il reste ~330 px au détail, plus
-       qu'un téléphone où il tient déjà ; à 1920 la question ne se pose
-       plus. */
-    .deux-colonnes { display: flex; gap: 16px; align-items: start; }
+    /* --- the dense view, above 1000 px -------------------------------------
+       Fourteen 62 px targets make an 868 px floor for the series column. It
+       takes its natural width (0 0 auto) and the detail column absorbs the
+       rest, staying elastic (1 1 0, zero min-width so it never pushes the
+       grid out of frame). */
+    .deux-colonnes { display: flex; gap: var(--hs-space-4); align-items: start; }
     .colonne-serie { flex: 0 0 auto; }
     .colonne-detail { flex: 1 1 0; min-width: 0; }
-    .deux-colonnes .barres { margin-top: 0; }
-    .deux-colonnes .jour { margin-top: 0; }
+    .deux-colonnes .carte-barres { margin-block-start: 0; }
+    .deux-colonnes .titre-jour { margin-block-start: 0; }
   `];
 }
