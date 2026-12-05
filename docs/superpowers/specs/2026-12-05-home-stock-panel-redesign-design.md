@@ -148,14 +148,19 @@ ticket, validation) → éventuellement un détail de sous-page.
   du Stock, où un appui choisit l'emplacement (et l'apprend comme emplacement par défaut).
   Terminer ne bloque donc jamais.
 - **Ces restes ne bloquent pas les courses suivantes** (décision de conception, notée comme
-  telle) : à « Terminer », la session passe à `done` même s'il reste des lignes non rangées.
-  Aujourd'hui `ShoppingManager.start()` refuse une nouvelle session tant qu'une autre est en
-  `to_store` ; ce refus déplacerait le blocage de « Terminer » à « Commencer ». Les lignes non
-  rangées vivent donc hors de la session courante : la requête « À ranger » porte sur toutes
-  les lignes de sessions `done` sans `stored_at`, et `store_line` doit les accepter.
+  telle, amendée le 2026-12-05 à la revue de la tâche 4) : à « Terminer », la session reste
+  `to_store` tant qu'il reste des lignes non rangées, et passe à `done` quand la dernière est
+  rangée (fermeture automatique de `store_line`). `ShoppingService.start()` ne refuse plus
+  qu'une session `shopping` ouverte : plusieurs sessions `to_store` peuvent coexister, et
+  rien ne déplace le blocage de « Terminer » à « Commencer ». « À ranger » = les lignes sans
+  `stored_at` des sessions `to_store` ; les lignes d'une session `done` (voyage abandonné par
+  `close`) n'y reviennent jamais. Ces restes bloquent la conversion d'unité de leur produit,
+  comme toute ligne pas encore rangée. « Terminer » nomme sa session (`session_id`) : un
+  rejeu de la file hors ligne ne tombe jamais sur la session ouverte entre-temps.
 - La fermeture passe par la logique de `close()` : l'**apprentissage de l'ordre des rayons**
   du magasin y a lieu et ne doit pas être court-circuité par la fermeture automatique de
-  `store_line`.
+  `store_line`. Il a lieu UNE fois, à la sortie du magasin (« Terminer », `closed_at` posé) ;
+  la fermeture après le dernier reste rangé ne réapprend pas.
 - Les **dates estimées ne nourrissent pas l'apprentissage** de la durée de conservation
   (`recent_shelf_lives`) : sinon le défaut s'auto-alimente. Seules les dates confirmées ou
   saisies comptent.

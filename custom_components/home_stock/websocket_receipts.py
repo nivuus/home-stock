@@ -24,11 +24,13 @@ from .domain.matching import receipt_candidates
 from .receipt.task import read_receipt
 from .storage import repositories as repo
 from .validators import bounded_int, bounded_text, media_path
+from .shopping import ShoppingError
 from .websocket_api import (
     _read,
     _runtime,
     _send_domain_error,
     _send_not_loaded,
+    _shopping_error,
 )
 
 _id: Final = vol.All(bounded_int, vol.Range(min=0))
@@ -125,15 +127,26 @@ async def receipt_submit(hass, connection, msg) -> None:
                     (msg["media_content_id"], "__jamais__")).fetchone()
                 if existing is not None:
                     return int(existing["id"])
-            session = repo.current_session(conn)
-            session_id = msg.get("session_id") or (
-                int(session["id"]) if session else None)
-            store_id = session["store_id"] if session else None
+            # A named trip is read for its own shop, whatever its state: the
+            # receipt is photographed once the trip is finished, when no
+            # trip is open any more. Unnamed, it joins the open trip if any.
+            if "session_id" in msg:
+                session = repo.get_session(conn, msg["session_id"])
+                if session is None:
+                    raise ShoppingError("Cette session de courses n'existe pas.")
+            else:
+                session = repo.current_session(conn)
             return repo.insert_receipt(
                 conn, media_content_id=msg["media_content_id"],
-                captured_at=_now(), session_id=session_id, store_id=store_id)
+                captured_at=_now(),
+                session_id=int(session["id"]) if session else None,
+                store_id=session["store_id"] if session else None)
 
-    receipt_id = await hass.async_add_executor_job(_record)
+    try:
+        receipt_id = await hass.async_add_executor_job(_record)
+    except ShoppingError as err:
+        _shopping_error(connection, msg, err)
+        return
     already = await _read(hass, partial(repo.get_receipt,
                                         manager.db.read(), receipt_id))
     if already["state"] == "pending":

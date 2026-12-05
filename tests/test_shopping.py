@@ -96,9 +96,12 @@ def test_checkout_moves_the_session_to_put_away(service):
     service.start(store="Leclerc")
     service.add_line(article_id=10, quantity=500, unit_price=0.002, idempotency_key="a")
 
-    service.checkout()
+    session = service.checkout()
 
-    assert service.current()["session"]["state"] == "to_store"
+    # Out of the shop, the trip is no longer the current one: its unstored
+    # lines are listed across trips (repo.unstored_lines) instead.
+    assert session["state"] == "to_store"
+    assert service.current() is None
 
 
 def test_storing_a_line_creates_the_batch_and_writes_the_purchase(service):
@@ -162,22 +165,25 @@ def test_storing_the_last_line_closes_the_session(service):
     service.start(store="Leclerc")
     line = service.add_line(article_id=10, quantity=500, unit_price=None,
                             idempotency_key="a")
-    service.checkout()
+    session = service.checkout()
 
     service.store_line(line["id"], location_id=1, best_before=None)
 
-    assert service.current() is None
+    from custom_components.home_stock.storage import repositories as repo
+    closed = repo.get_session(service.manager.db.read(), session["id"])
+    assert closed["state"] == "done"
+    assert closed["closed_at"] is not None
 
 
 def test_a_shelf_life_is_learned_from_what_was_actually_posed(service, monkeypatch):
     """The median of the last three, not the last one — pinned independently
     of the day this test happens to run.
 
-    entered_at (read back by recent_shelf_lives) comes from
-    application._now(), used inside StockManager.add_stock; scanned_at and
-    stored_at come from shopping._now(). Both module-level clocks are frozen
-    here — patching only one would leave the batch's entered_at floating on
-    the real date, and the fix round exists precisely because that happened.
+    entered_at (read back by recent_shelf_lives) comes from shopping._now()
+    since store_line writes the batch in its own transaction; it came from
+    application._now() before. Both module-level clocks are frozen here —
+    patching only one left the batch's entered_at floating on the real date
+    once, and the fix round exists precisely because that happened.
     """
     frozen_now = "2026-01-01T10:00:00"
     monkeypatch.setattr(shopping_module, "_now", lambda: frozen_now)
@@ -751,4 +757,5 @@ def test_a_bug_in_route_learning_is_not_hidden(service, monkeypatch):
     service.checkout()
     with pytest.raises(TypeError):
         service.close()
-    assert service.current()["session"]["state"] == "to_store"
+    from custom_components.home_stock.storage import repositories as repo
+    assert repo.unclosed_session(service.manager.db.read())["state"] == "to_store"

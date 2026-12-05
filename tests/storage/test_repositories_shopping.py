@@ -35,7 +35,7 @@ def test_a_session_opens_and_is_found_again(conn):
     assert current["state"] == "shopping"
 
 
-def test_current_session_prefers_the_oldest_queued_trip(conn):
+def test_unclosed_session_prefers_the_oldest_queued_trip(conn):
     """Among sessions waiting to be put away, the older one is the backlog to
     clear first — its chilled items have been out of a fridge the longest —
     even if a quicker, later trip was already checked out. An open shopping
@@ -46,13 +46,23 @@ def test_current_session_prefers_the_oldest_queued_trip(conn):
     newer_id = repo.open_session(conn, started_at="2026-08-19T10:00:00", store=None)
     repo.set_session_state(conn, newer_id, "to_store", closed_at="2026-08-19T10:15:00")
 
-    current = repo.current_session(conn)
-    assert current["id"] == older_id
+    assert repo.unclosed_session(conn)["id"] == older_id
 
     shopping_id = repo.open_session(conn, started_at="2026-08-19T11:00:00", store=None)
 
-    current = repo.current_session(conn)
-    assert current["id"] == shopping_id
+    assert repo.unclosed_session(conn)["id"] == shopping_id
+
+
+def test_current_session_is_only_the_open_trip(conn):
+    """A trip that left the shop is no longer anyone's current session."""
+    queued_id = repo.open_session(conn, started_at="2026-08-19T09:00:00", store=None)
+    repo.set_session_state(conn, queued_id, "to_store", closed_at="2026-08-19T09:30:00")
+
+    assert repo.current_session(conn) is None
+
+    shopping_id = repo.open_session(conn, started_at="2026-08-19T11:00:00", store=None)
+
+    assert repo.current_session(conn)["id"] == shopping_id
 
 
 def test_get_session_returns_none_for_an_unknown_id(conn):
@@ -430,12 +440,14 @@ def test_a_store_sourced_price_counts_as_estimated(conn, source):
 
 def test_the_off_list_counter_counts_lines_not_units(conn):
     """« n hors liste » sert à UNE chose : savoir, à la caisse, combien
-    d'articles se sont invités."""
+    d'articles se sont invités. A line is on the list by its PRODUCT: every
+    scan of a listed product is on the list, not only the one that ticked."""
     item_id = repo.insert_list_item(conn, added_at="2026-08-21T09:00:00",
                                     product_id=1)
     session_id = _cart(conn, lines=[
         (1, 500, 0.004, "manual"),
         (1, 500, 0.004, "manual"),
+        (2, 4, 0.5, "manual"),
         (2, 4, 0.5, "manual"),
     ])
     line_id = conn.execute("SELECT MIN(id) AS id FROM shopping_line").fetchone()["id"]
@@ -444,8 +456,53 @@ def test_the_off_list_counter_counts_lines_not_units(conn):
 
     totals = repo.session_totals(conn, session_id)
 
-    # Trois lignes, une seule a coché la liste : deux se sont invitées.
+    # Product 2 was never listed: its two lines invited themselves.
     assert totals["off_list_lines"] == 2
+
+
+def test_a_partly_scanned_item_is_on_the_list(conn):
+    """« Yaourts 2/8 »: no item points at these lines yet, and the item is
+    still open — they are on the list all the same."""
+    repo.insert_list_item(conn, added_at="2026-08-21T09:00:00",
+                          product_id=1, quantity=8000)
+    session_id = _cart(conn, lines=[(1, 500, 0.004, "manual"),
+                                    (1, 500, 0.004, "manual")])
+
+    assert repo.session_totals(conn, session_id)["off_list_lines"] == 0
+
+
+def test_an_item_ticked_by_another_trip_does_not_list_this_one(conn):
+    """An item an earlier trip ticked is that trip's: this scan invited itself."""
+    item_id = repo.insert_list_item(conn, added_at="2026-08-20T09:00:00",
+                                    product_id=1)
+    earlier = repo.open_session(conn, started_at="2026-08-20T10:00:00", store=None)
+    repo.check_list_item(conn, item_id, at="2026-08-20T10:05:00",
+                         session_id=earlier, line_id=None)
+    repo.set_session_state(conn, earlier, "done", closed_at="2026-08-20T10:30:00")
+    session_id = _cart(conn, lines=[(1, 500, 0.004, "manual")])
+
+    assert repo.session_totals(conn, session_id)["off_list_lines"] == 1
+
+
+def test_an_item_ticked_by_hand_during_the_trip_lists_its_scan(conn):
+    """« Lait » ticked by hand in the aisle, then a carton scanned: on the list."""
+    item_id = repo.insert_list_item(conn, added_at="2026-08-21T08:00:00",
+                                    product_id=1)
+    session_id = _cart(conn, lines=[(1, 500, 0.004, "manual")])   # started 09:00
+    repo.check_list_item(conn, item_id, at="2026-08-21T09:30:00",
+                         session_id=None, line_id=None)
+
+    assert repo.session_totals(conn, session_id)["off_list_lines"] == 0
+
+
+def test_an_item_ticked_by_hand_before_the_trip_does_not_list_its_scan(conn):
+    item_id = repo.insert_list_item(conn, added_at="2026-08-21T08:00:00",
+                                    product_id=1)
+    repo.check_list_item(conn, item_id, at="2026-08-21T08:30:00",
+                         session_id=None, line_id=None)
+    session_id = _cart(conn, lines=[(1, 500, 0.004, "manual")])   # started 09:00
+
+    assert repo.session_totals(conn, session_id)["off_list_lines"] == 1
 
 
 def test_the_progress_counts_checked_over_open(conn):

@@ -219,6 +219,46 @@
           "description": "The new best-before date. Required: to remove the date, pass \"best_before: null\" in YAML mode."
         }
       }
+    },
+    "finish_shopping": {
+      "name": "Finish shopping",
+      "description": "Puts every line of the given shopping session into stock, each at its product's default location, with an estimated best-before date (today plus the learned shelf life, or no date). Lines whose product has no default location stay \"to put away\" without blocking anything: the session closes when the last one is put away. Ticked items leave the list; an item ticked without being scanned creates no stock.",
+      "fields": {
+        "session_id": {
+          "name": "Session",
+          "description": "The identifier of the shopping session to finish. A session already finished answers what was done, without creating anything again."
+        },
+        "idempotency_key": {
+          "name": "Idempotency key",
+          "description": "Optional, accepted and ignored."
+        }
+      }
+    },
+    "store_shopping_line": {
+      "name": "Put a shopping line away",
+      "description": "Puts a shopping line not yet stored into stock, at the chosen location. A line left \"to put away\" by \"Finish shopping\" is put away this way; the last one finishes its session.",
+      "fields": {
+        "line_id": {
+          "name": "Line",
+          "description": "The shopping line's identifier."
+        },
+        "location_id": {
+          "name": "Location",
+          "description": "The identifier of the location to put it in."
+        },
+        "best_before": {
+          "name": "Best-before date",
+          "description": "Optional."
+        },
+        "remember_location": {
+          "name": "Remember the location",
+          "description": "Makes this location the product's default location: the next shopping trips will put it there on their own."
+        },
+        "idempotency_key": {
+          "name": "Idempotency key",
+          "description": "Optional, accepted and ignored."
+        }
+      }
     }
   },
   "exceptions": {
@@ -227,6 +267,9 @@
     },
     "product_not_found": {
       "message": "Product {product_id} not found."
+    },
+    "location_not_found": {
+      "message": "Location {location_id} not found."
     },
     "batch_not_found": {
       "message": "Batch {batch_id} not found."

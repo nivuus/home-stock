@@ -321,40 +321,34 @@ async def test_closing_a_session_stops_its_leftovers_blocking_a_conversion(
     assert after["success"] is True
 
 
-async def test_a_trip_still_waiting_to_be_put_away_blocks_a_new_one(
+async def test_a_trip_still_waiting_to_be_put_away_does_not_block_a_new_one(
         hass: HomeAssistant, setup_entry, hass_ws_client):
-    """The partial unique index only covers `state = 'shopping'`, so the
-    database accepted a second session over a `to_store` trip. The older
-    trip's unstored line then became invisible on every screen — while still
-    counting against its product's unit conversion — and the reflex on
-    seeing a stale « Courses à ranger » is to close it, abandoning the line
-    for good. The refusal has to name what is in the way."""
+    """What a trip did not put away never blocks the next one (spec
+    2026-12-05, « Mise en stock à Terminer »): refusing here would only move
+    the block from « Terminer » to « Commencer ». The leftover line stays
+    reachable — listed by session/unstored — whatever trip is open."""
     await setup_entry(with_article=True)
     client = await hass_ws_client(hass)
 
     await _send(client, 1, "home_stock/session/start", store="Leclerc")
-    await _send(client, 2, "home_stock/session/add_line", article_id=1,
-                quantity=500, unit_price=0.002, idempotency_key="scan-1")
+    added = await _send(client, 2, "home_stock/session/add_line", article_id=1,
+                        quantity=500, unit_price=0.002, idempotency_key="scan-1")
     await _send(client, 3, "home_stock/session/checkout")
 
-    refused = await _send(client, 4, "home_stock/session/start", store="Lidl")
+    opened = await _send(client, 4, "home_stock/session/start", store="Lidl")
 
+    assert opened["success"] is True
+    assert opened["result"]["store"] == "Lidl"
+    current = await _send(client, 5, "home_stock/session/current")
+    assert current["result"]["session"]["store"] == "Lidl"
+    unstored = await _send(client, 6, "home_stock/session/unstored")
+    assert [line["id"] for line in unstored["result"]["lines"]] == [
+        added["result"]["id"]]
+
+    # A second open trip is still refused.
+    refused = await _send(client, 7, "home_stock/session/start", store="Aldi")
     assert refused["success"] is False
     assert refused["error"]["code"] == "shopping_refused"
-    assert "Leclerc" in refused["error"]["message"]
-    assert "rangez-les ou clôturez-les" in refused["error"]["message"]
-
-    # Toujours une seule session, et c'est bien l'ancienne : rien n'a été
-    # créé à côté d'elle.
-    current = await _send(client, 5, "home_stock/session/current")
-    assert current["result"]["session"]["store"] == "Leclerc"
-    assert current["result"]["totals"]["pending"] == 1
-
-    # Et la sortie existe : clore la libère, le voyage suivant peut partir.
-    await _send(client, 6, "home_stock/session/close")
-    reopened = await _send(client, 7, "home_stock/session/start", store="Lidl")
-    assert reopened["success"] is True
-    assert reopened["result"]["store"] == "Lidl"
 
 
 async def test_the_websocket_refuses_an_unknown_price_source(hass, hass_ws_client,

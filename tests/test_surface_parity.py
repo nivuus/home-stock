@@ -82,6 +82,39 @@ CAS_LIMITES = [
      {"batch_id": 1, "best_before": "21/08/2026"}, "refusé"),
     ("home_stock/batch/set_best_before", "set_best_before",
      {"batch_id": 1, "best_before": "2026-02-30"}, "refusé"),
+    # Finir les courses : la session est NOMMÉE. Absente, inconnue, mal
+    # formée : refus des deux côtés.
+    ("home_stock/session/finish", "finish_shopping", {}, "refusé"),
+    ("home_stock/session/finish", "finish_shopping",
+     {"idempotency_key": "finish-1"}, "refusé"),
+    ("home_stock/session/finish", "finish_shopping", {"session_id": 4242}, "refusé"),
+    ("home_stock/session/finish", "finish_shopping", {"session_id": 0}, "refusé"),
+    ("home_stock/session/finish", "finish_shopping", {"session_id": True}, "refusé"),
+    ("home_stock/session/finish", "finish_shopping",
+     {"session_id": 1, "idempotency_key": "x" * 300}, "refusé"),
+    # Ranger une ligne : mêmes champs des deux côtés. Les cas acceptés
+    # dépendent d'une ligne achetée : ils vivent dans tests/test_finish_shopping.py.
+    ("home_stock/session/store_line", "store_shopping_line",
+     {"line_id": 4242, "location_id": 1}, "refusé"),
+    ("home_stock/session/store_line", "store_shopping_line",
+     {"line_id": 1}, "refusé"),
+    ("home_stock/session/store_line", "store_shopping_line",
+     {"line_id": 0, "location_id": 1}, "refusé"),
+    ("home_stock/session/store_line", "store_shopping_line",
+     {"line_id": 1, "location_id": 1, "remember_location": "oui"}, "refusé"),
+    ("home_stock/session/store_line", "store_shopping_line",
+     {"line_id": 1, "location_id": 1, "best_before": "2026-02-30"}, "refusé"),
+    # Déplacer un lot : mêmes champs des deux côtés. L'emplacement inconnu et
+    # le cas accepté dépendent d'un lot en stock : plus bas, sur un lot réel.
+    ("home_stock/batch/transfer", "transfer_batch",
+     {"batch_id": 4242, "location_id": 1}, "refusé"),
+    ("home_stock/batch/transfer", "transfer_batch", {"batch_id": 1}, "refusé"),
+    ("home_stock/batch/transfer", "transfer_batch",
+     {"batch_id": True, "location_id": 1}, "refusé"),
+    ("home_stock/batch/transfer", "transfer_batch",
+     {"batch_id": 1, "location_id": -3}, "refusé"),
+    ("home_stock/batch/transfer", "transfer_batch",
+     {"batch_id": 1, "location_id": 1, "idempotency_key": "x" * 300}, "refusé"),
 ]
 
 
@@ -213,3 +246,66 @@ async def test_the_slot_vocabulary_is_the_same_on_both_surfaces(
         {"start": "2026-08-21", "end": "2026-08-21", "slot_key": "gouter"})
 
     assert from_websocket == from_service == "refusé"
+
+
+# --- déplacer un lot : sur un lot réel --------------------------------------
+
+async def _batch_in_stock(hass, entry) -> int:
+    manager = entry.runtime_data.manager
+
+    def work() -> int:
+        with manager.db.write() as conn:
+            conn.execute("INSERT INTO location (id, name, kind)"
+                         " VALUES (77, 'Congélateur', 'freezer')")
+        return manager.add_stock(article_id=1, quantity=500.0, location_id=1)
+
+    return await hass.async_add_executor_job(work)
+
+
+def _location_of(entry, batch_id) -> int:
+    return entry.runtime_data.manager.db.read().execute(
+        "SELECT location_id FROM batch WHERE id = ?", (batch_id,)).fetchone()[0]
+
+
+async def test_an_unknown_location_is_the_same_refusal_on_both_surfaces(
+        hass: HomeAssistant, setup_entry, hass_ws_client):
+    """The batch exists: what is refused is the location, with one key."""
+    entry = await setup_entry(with_article=True)
+    batch_id = await _batch_in_stock(hass, entry)
+    client = await hass_ws_client(hass)
+
+    await client.send_json({"id": 1, "type": "home_stock/batch/transfer",
+                            "batch_id": batch_id, "location_id": 4242})
+    answer = await client.receive_json()
+    with pytest.raises(HomeAssistantError) as caught:
+        await hass.services.async_call(
+            "home_stock", "transfer_batch",
+            {"batch_id": batch_id, "location_id": 4242}, blocking=True)
+
+    assert answer["success"] is False
+    assert answer["error"]["code"] == "not_found"
+    assert answer["error"]["translation_key"] == "location_not_found"
+    assert caught.value.translation_key == "location_not_found"
+    assert _location_of(entry, batch_id) == 1
+
+
+async def test_both_surfaces_move_a_batch(
+        hass: HomeAssistant, setup_entry, hass_ws_client):
+    entry = await setup_entry(with_article=True)
+    batch_id = await _batch_in_stock(hass, entry)
+    client = await hass_ws_client(hass)
+
+    await client.send_json({"id": 1, "type": "home_stock/batch/transfer",
+                            "batch_id": batch_id, "location_id": 77,
+                            "idempotency_key": "move-1"})
+    answer = await client.receive_json()
+
+    assert answer["success"] is True, answer
+    assert answer["result"] == {"batch_id": batch_id}
+    assert _location_of(entry, batch_id) == 77
+
+    await hass.services.async_call(
+        "home_stock", "transfer_batch",
+        {"batch_id": batch_id, "location_id": 1, "idempotency_key": "move-2"},
+        blocking=True)
+    assert _location_of(entry, batch_id) == 1

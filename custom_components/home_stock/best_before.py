@@ -75,6 +75,9 @@ def set_best_before(db: Database, batch_id: int, best_before: str | None, *,
                     today: str, expiration_alert_days: int) -> dict[str, Any]:
     """Set a batch's best-before date, or clear it with None.
 
+    Any call makes the date a confirmed one: `best_before_estimated` goes back
+    to 0, whether the date changed, was confirmed as shown, or was cleared.
+
     `best_before` is an ISO date already validated by the surface
     (`validators.iso_date`). `today` is the household's civil date: the
     stage it restates is compared against it, as the claim does.
@@ -84,7 +87,7 @@ def set_best_before(db: Database, batch_id: int, best_before: str | None, *,
     """
     with db.write() as conn:
         row = conn.execute(
-            "SELECT best_before, expiry_announced_stage FROM batch"
+            "SELECT best_before, best_before_estimated, expiry_announced_stage FROM batch"
             " WHERE id = ? AND closed_at IS NULL",
             (batch_id,),
         ).fetchone()
@@ -95,11 +98,16 @@ def set_best_before(db: Database, batch_id: int, best_before: str | None, *,
         answer = {"batch_id": batch_id, "previous_best_before": previous,
                   "best_before": best_before}
         if previous == best_before:
+            if row["best_before_estimated"]:
+                # Confirming the date shown: nothing else moves.
+                conn.execute("UPDATE batch SET best_before_estimated = 0 WHERE id = ?",
+                             (batch_id,))
             return answer
         stage = restated_stage(row["expiry_announced_stage"], best_before,
                                today=today, expiration_alert_days=expiration_alert_days)
         conn.execute(
-            "UPDATE batch SET best_before = ?, expiry_announced_stage = ? WHERE id = ?",
+            "UPDATE batch SET best_before = ?, best_before_estimated = 0,"
+            " expiry_announced_stage = ? WHERE id = ?",
             (best_before, stage, batch_id),
         )
     _LOGGER.info("Batch %s best-before date changed from %s to %s",

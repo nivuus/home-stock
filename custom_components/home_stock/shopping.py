@@ -7,6 +7,7 @@ cart. The panel keeps only a replay queue of writes it could not send.
 from __future__ import annotations
 
 import logging
+import math
 import sqlite3
 import statistics
 from collections.abc import Callable
@@ -14,6 +15,7 @@ from datetime import UTC, date, datetime
 from typing import Any
 
 from .application import StockManager
+from .storage import list_scans
 from .storage import repositories as repo
 from .storage.database import savepoint
 
@@ -40,36 +42,26 @@ class ShoppingService:
         self.manager = manager
         self._civil_today = civil_today
 
+    def civil_today(self) -> date:
+        """The household's date, for anything dated by the day lived."""
+        return self._civil_today()
+
     # --- session ------------------------------------------------------------
 
     def start(self, *, store: str | None = None,
               store_id: int | None = None) -> dict[str, Any]:
-        """Open a trip. Refuses ANY session that is not `done`.
+        """Open a trip. Refuses only while another one is still open.
 
-        Not just an open one: the partial unique index only covers
-        `state = 'shopping'`, so the database happily accepts a second
-        session while a `to_store` trip is still waiting to be put away —
-        and `current_session` then surfaces only the newer one. The older
-        trip's unstored lines become invisible on every screen while still
-        counting against their product's unit conversion, and the natural
-        reflex on seeing a stale "Courses à ranger" is to close it, which
-        abandons those lines for good. So the refusal lives here, in
-        Python, where it can say what is in the way and what to do about it
-        — the index alone cannot.
+        Lines a previous trip left unstored do NOT block a new one: they
+        live outside any session (`repo.unstored_lines`, the put-away
+        card) and `store_line` takes them whatever their trip's state.
+        Refusing here would only move the block from « Terminer » to
+        « Commencer ». The partial unique index on `state = 'shopping'`
+        backs this refusal; the check here is what gives it a sentence.
         """
         with self.manager.db.write() as conn:
-            existing = repo.current_session(conn)
-            # current_session only ever returns a 'shopping' or a 'to_store'
-            # row (see its WHERE clause): anything it hands back is a trip
-            # still in progress.
-            if existing is not None:
-                if existing["state"] == "shopping":
-                    raise ShoppingError("Une session de courses est déjà ouverte.")
-                enseigne = f" ({existing['store']})" if existing["store"] else ""
-                raise ShoppingError(
-                    f"Des courses{enseigne} attendent encore d'être rangées : "
-                    "rangez-les ou clôturez-les avant d'en ouvrir de nouvelles."
-                )
+            if repo.current_session(conn) is not None:
+                raise ShoppingError("Une session de courses est déjà ouverte.")
             # Le magasin est une LIGNE depuis le lot 4 (amendement A4).
             # `store_id` prime : le panneau envoie une pastille, pas une
             # chaîne. Un nom sans identifiant crée le magasin s'il n'existe
@@ -98,7 +90,9 @@ class ShoppingService:
         if keep_id == merge_id:
             raise ShoppingError("Ces deux magasins sont le même.")
         with self.manager.db.write() as conn:
-            current = repo.current_session(conn)
+            # A checked-out trip still closes later and learns its store's
+            # route then: it counts as in progress here.
+            current = repo.unclosed_session(conn)
             if current is not None and current["store_id"] in (keep_id, merge_id):
                 raise ShoppingError(
                     "Une session de courses est en cours dans ce magasin : "
@@ -138,32 +132,62 @@ class ShoppingService:
             return repo.get_session(conn, session["id"])
 
     def close(self) -> dict[str, Any]:
+        """Close the open trip, or else the one `checkout` left behind."""
         with self.manager.db.write() as conn:
-            session = repo.current_session(conn)
+            session = repo.unclosed_session(conn)
             if session is None:
                 raise ShoppingError("Aucune session de courses en cours.")
-            moment = _now()
-            repo.set_session_state(conn, session["id"], "done", closed_at=moment)
-            # L'apprentissage a lieu ICI, dans la transaction de clôture, et
-            # pas à chaque scan : on n'apprend pas d'un parcours en cours.
-            # `_learn_store_route_within` et non la méthode publique —
-            # `Database._lock` n'est pas réentrant, et un second `db.write()`
-            # figerait la clôture d'une session en plein magasin.
-            if session["store_id"] is not None:
-                # Learning is secondary; closing is not. Under a savepoint, a
-                # database refusal half-way through the aisle-by-aisle write
-                # is rolled back whole and the close goes on. Anything else is
-                # a bug and fails the close.
-                try:
-                    with savepoint(conn, "learn_route"):
-                        self.manager._learn_store_route_within(
-                            conn, int(session["store_id"]), moment=moment)
-                except sqlite3.Error:
-                    _LOGGER.warning(
-                        "Store route not learned for store %s; the session is "
-                        "closed and the previous route is kept",
-                        session["store_id"], exc_info=True)
-            return repo.get_session(conn, session["id"])
+            return self.close_within(conn, session)
+
+    def close_within(self, conn, session: dict[str, Any]) -> dict[str, Any]:
+        """The one way a trip becomes `done`, on a transaction the caller holds.
+
+        A trip that has not left the shop yet (`closed_at` unset) leaves it
+        here, and its store's route is learned. One that already left it —
+        a finish that kept leftovers to put away — keeps its `closed_at` and
+        is not learned from again: the route was learned at the finish.
+        """
+        if session["closed_at"] is None:
+            self.leave_shop_within(conn, session, state="done")
+        else:
+            repo.set_session_state(conn, session["id"], "done")
+        return repo.get_session(conn, session["id"])
+
+    def leave_shop_within(self, conn, session: dict[str, Any], *,
+                          state: str) -> None:
+        """Stamp the moment the trip left the shop, and learn its route.
+
+        `closed_at` says the trip left the shop; `recent_session_aisle_sequences`
+        learns from every trip that has one, `to_store` included.
+        """
+        moment = _now()
+        repo.set_session_state(conn, session["id"], state, closed_at=moment)
+        # Learning happens HERE, when the trip leaves the shop, and not on
+        # every scan: a route still being walked teaches nothing.
+        # `_learn_store_route_within` rather than the public method —
+        # `Database._lock` is not reentrant, and a second `db.write()`
+        # would freeze the closing of a session in the middle of the shop.
+        if session["store_id"] is not None:
+            # Learning is secondary; closing is not. Under a savepoint, a
+            # database refusal half-way through the aisle-by-aisle write
+            # is rolled back whole and the close goes on. Anything else is
+            # a bug and fails the close.
+            try:
+                with savepoint(conn, "learn_route"):
+                    self.manager._learn_store_route_within(
+                        conn, int(session["store_id"]), moment=moment)
+            except sqlite3.Error:
+                _LOGGER.warning(
+                    "Store route not learned for store %s; the session is "
+                    "closed and the previous route is kept",
+                    session["store_id"], exc_info=True)
+
+    def clear_ticked_within(self, conn, session_id: int, *,
+                            hand_ticked: bool) -> None:
+        """Ticked items leave the list at the end of a trip: those this trip
+        scanned and, when `hand_ticked`, those ticked by hand."""
+        repo.remove_checked_items(conn, session_id, at=_now(),
+                                  hand_ticked=hand_ticked)
 
     # --- lines --------------------------------------------------------------
 
@@ -198,54 +222,61 @@ class ShoppingService:
                     price_per_base_unit=unit_price, store=session["store"],
                     source=source,
                 )
-            self._check_list_line(conn, article_id=article_id,
-                                  session_id=session["id"], line_id=line_id)
+            line = self._line(conn, line_id)
+            self._sync_list_tick(conn, product_id=line["product_id"],
+                                 session_id=session["id"])
             # Always hand back the row as the database holds it, whether or
             # not a key was supplied: a caller must not have to guess the
             # shape of the answer from what it sent.
             return repo.get_line(conn, line_id)
 
     @staticmethod
-    def _check_list_line(conn, *, article_id: int, session_id: int,
-                         line_id: int) -> None:
-        """Le pointage au scan (§ 8), dans la MÊME transaction que la ligne.
+    def _sync_list_tick(conn, *, product_id: int, session_id: int,
+                        removing_line_id: int | None = None) -> None:
+        """Keep the scan's tick true to the cart (§ 8), in the SAME transaction.
 
-        Sur le PRODUIT, jamais sur l'article — même règle qu'au lot 3 pour
-        les ingrédients, et même raison : la liste dit « du lait », le rayon
-        propose une brique de telle marque.
+        On the PRODUCT, never the article: the list says "milk", the shelf
+        offers a carton of some brand. The trip ticks an item once its lines
+        of that product reach the item's quantity (both in the product's base
+        unit, see `list_scans`); an item with no quantity, at the first line.
+        Run on every change to the cart — scan, quantity corrected, line
+        removed — so putting a pack back on the shelf unticks the item as
+        soon as the cart falls short, whichever line it was. A hand tick
+        (no `line_id`) is never touched.
 
-        Le pointage n'est JAMAIS une condition du scan. Liste vide, produit
-        absent, table verrouillée : la ligne de panier s'écrit quand même.
-        Règle générale du composant depuis le lot 1 — ce qui est accessoire
-        ne bloque jamais ce qui est essentiel.
+        `removing_line_id` is the line about to be deleted: it no longer
+        counts, and an item still held is re-pointed to a line that stays.
+
+        Ticking is NEVER a condition of the cart: an empty list, a product
+        not listed, a locked table — the cart line is written anyway.
         """
         try:
-            with savepoint(conn, "check_list_line"):
-                article = repo.get_article(conn, article_id)
-                if article is None:
-                    return
-                item = repo.open_item_for_product(conn, article["product_id"])
+            with savepoint(conn, "sync_list_tick"):
+                scanned, latest = list_scans.scanned_in_session(
+                    conn, session_id=session_id, product_id=product_id,
+                    excluding_line_id=removing_line_id)
+                ticked = list_scans.scan_ticked_item(
+                    conn, session_id=session_id, product_id=product_id)
+                item = ticked or repo.open_item_for_product(conn, product_id)
                 if item is None:
                     return
-                repo.check_list_item(conn, int(item["id"]), at=_now(),
-                                     session_id=session_id, line_id=line_id)
+                needed = item["quantity"]
+                held = latest is not None and (
+                    needed is None or scanned >= needed
+                    or math.isclose(scanned, needed))
+                if ticked is None:
+                    if held:
+                        repo.check_list_item(conn, int(item["id"]), at=_now(),
+                                             session_id=session_id, line_id=latest)
+                elif not held:
+                    repo.uncheck_list_item(conn, int(item["id"]))
+                elif ticked["line_id"] == removing_line_id:
+                    repo.check_list_item(conn, int(item["id"]),
+                                         at=ticked["checked_at"],
+                                         session_id=session_id, line_id=latest)
         except sqlite3.Error:
-            _LOGGER.warning("Shopping list not ticked for article %s; the "
-                            "cart line is kept", article_id, exc_info=True)
-
-    @staticmethod
-    def _uncheck_list_line(conn, line_id: int) -> None:
-        """Retirer une ligne du panier, c'est reposer l'article sur l'étagère."""
-        try:
-            with savepoint(conn, "uncheck_list_line"):
-                row = conn.execute(
-                    "SELECT id FROM shopping_list_item WHERE line_id = ?",
-                    (line_id,)).fetchone()
-                if row is not None:
-                    repo.uncheck_list_item(conn, int(row["id"]))
-        except sqlite3.Error:
-            _LOGGER.warning("Shopping list not unticked for line %s; the line "
-                            "is removed anyway", line_id, exc_info=True)
+            _LOGGER.warning("Shopping list tick not updated for product %s; "
+                            "the cart change is kept", product_id, exc_info=True)
 
     def update_line(self, line_id: int, *, quantity: float | None = None,
                     unit_price: float | None = None,
@@ -260,6 +291,10 @@ class ShoppingService:
             # l'étiquette. Une valeur inchangée conserve la source déclarée.
             repo.update_line(conn, line_id, quantity=quantity, unit_price=unit_price,
                              price_source="manual" if changed else price_source)
+            if quantity is not None:
+                # A corrected quantity is a different cart: the tick follows.
+                self._sync_list_tick(conn, product_id=line["product_id"],
+                                     session_id=line["session_id"])
             if changed:
                 # A price corrected at the till has to correct the observation
                 # the scan seeded, and a price typed here for the first time
@@ -297,52 +332,80 @@ class ShoppingService:
                 raise ShoppingError(
                     "Cette ligne est déjà rangée : corrigez le lot, pas la liste."
                 )
-            self._uncheck_list_line(conn, line_id)
+            self._sync_list_tick(conn, product_id=line["product_id"],
+                                 session_id=line["session_id"],
+                                 removing_line_id=line_id)
             repo.remove_line(conn, line_id)
 
     def store_line(self, line_id: int, *, location_id: int,
-                   best_before: str | None) -> dict[str, Any]:
+                   best_before: str | None,
+                   best_before_estimated: bool = False,
+                   remember_location: bool = False) -> dict[str, Any]:
         """Turn a bought line into a real batch. This is where stock is created.
 
-        Known, harmless race: the read below takes no lock, so two concurrent
-        calls on the same not-yet-stored line can both pass the `stored_at`
-        check and both reach add_stock(). That is safe because add_stock is
-        idempotent on `f"shopping_line:{line_id}"` — the second call finds the
-        first call's movement and returns its batch_id instead of creating a
-        second batch. The only redundant work is below: mark_line_stored runs
-        twice (same values), the shelf life is learned twice from the same
-        data, and the session-close check runs twice — all idempotent in
-        effect, so not worth a lock for.
+        Any line not yet stored, whatever its trip's state: a finish leaves
+        the lines it could not place in the put-away card, and they are
+        put away from there. `remember_location` makes `location_id` the
+        product's default location, in the same transaction: the next trip
+        stocks it there on its own.
+
+        One transaction: the line is read, stocked and marked under the
+        write lock, so two concurrent calls cannot both stock it. The
+        batch is keyed `shopping_line:{line_id}`, the key the offline
+        queue's replays and `finish_shopping` rely on.
         """
-        line = self._line(self.manager.db.read(), line_id)
+        with self.manager.db.write() as conn:
+            line = self._line(conn, line_id)
+            result = self.store_line_within(
+                conn, line, location_id=location_id, best_before=best_before,
+                best_before_estimated=best_before_estimated)
+            if result["already_stored"]:
+                # A late replay must not overwrite a default location the
+                # person changed in between: only a real put-away teaches.
+                return result
+            if remember_location:
+                repo.update_product_fields(
+                    conn, line["product_id"], {"default_location_id": location_id})
+            # A trip that left the shop with lines still to put away becomes
+            # `done` when the last one is stored — through close_within, which
+            # learns the route only if the trip has not already done so.
+            session = repo.get_session(conn, line["session_id"])
+            if (session["state"] == "to_store"
+                    and repo.session_totals(conn, session["id"])["pending"] == 0):
+                self.close_within(conn, session)
+        return result
+
+    def store_line_within(self, conn, line: dict[str, Any], *, location_id: int,
+                          best_before: str | None,
+                          best_before_estimated: bool = False) -> dict[str, Any]:
+        """`store_line`'s body, on a transaction the caller holds.
+
+        `line` is a row from `_line` (it carries `product_id`). Nothing here
+        may open its own `db.write()`: `Database._lock` is not reentrant.
+        """
+        if best_before is None and best_before_estimated:
+            raise ValueError("an estimated best-before date needs a date")
+        line_id = int(line["id"])
+        # A replay of a line already stored answers what was done, even if
+        # its location has been deleted since: checked before the location.
         if line["stored_at"]:
             return {"line_id": line_id, "batch_id": line["batch_id"],
                     "already_stored": True}
-
-        # Database.write() takes a non-reentrant lock: add_stock() opens its
-        # own transaction, so the read above must already be finished (it is
-        # — self.manager.db.read() never took the lock) and this call must
-        # not be nested inside another with self.manager.db.write() block.
-        # record_price_observation=False: the price was already recorded, with
-        # its shop, at scan time in add_line() — put-away is not a second
-        # observation, and writing it again here duplicated every priced
-        # line's price history.
-        batch_id = self.manager.add_stock(
-            article_id=line["article_id"], quantity=line["quantity"],
+        if conn.execute("SELECT 1 FROM location WHERE id = ?",
+                        (location_id,)).fetchone() is None:
+            raise ShoppingError("Cet emplacement n'existe pas.")
+        # record_price_observation=False: the price was already recorded,
+        # with its shop, at scan time in add_line() — put-away is not a
+        # second observation.
+        batch_id = self.manager.add_stock_within(
+            conn, article_id=line["article_id"], quantity=line["quantity"],
             location_id=location_id, best_before=best_before,
             price_per_base_unit=line["unit_price"],
             idempotency_key=f"shopping_line:{line_id}",
             record_price_observation=False,
-        )
-
-        with self.manager.db.write() as conn:
-            repo.mark_line_stored(conn, line_id, batch_id=batch_id, stored_at=_now())
-            self._learn_shelf_life(conn, line["product_id"])
-            session = repo.get_session(conn, line["session_id"])
-            pending = repo.session_totals(conn, session["id"])["pending"]
-            if pending == 0 and session["state"] != "shopping":
-                repo.set_session_state(conn, session["id"], "done", closed_at=_now())
-
+            best_before_estimated=best_before_estimated)
+        repo.mark_line_stored(conn, line_id, batch_id=batch_id, stored_at=_now())
+        self._learn_shelf_life(conn, line["product_id"])
         return {"line_id": line_id, "batch_id": batch_id, "already_stored": False}
 
     # --- helpers ------------------------------------------------------------

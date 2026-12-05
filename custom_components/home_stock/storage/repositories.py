@@ -32,6 +32,7 @@ from ..const import (
 from ..domain.errors import NotFoundError
 from ..domain.matching import normalise
 from ..domain.route import is_reliable
+from .list_scans import open_trip_scanned
 from .product_search import folded_name, product_filter
 
 PRODUCT_FIELDS = (
@@ -94,7 +95,8 @@ MACRO_RATE_SQL = ", ".join(
 # test forbids `SELECT b.*` across the component so this cannot come back.
 BATCH_COLUMNS_SQL = (
     "b.id, b.article_id, b.location_id, b.remaining, b.initial, b.best_before,"
-    " b.entered_at, b.opened_at, b.price_per_base_unit, b.session_id, b.closed_at"
+    " b.best_before_estimated, b.entered_at, b.opened_at, b.price_per_base_unit,"
+    " b.session_id, b.closed_at"
 )
 
 
@@ -371,7 +373,8 @@ def latest_price(conn, article_id: int) -> float | None:
 def insert_batch(conn, *, article_id: int, location_id: int, quantity: float,
                  entered_at: str, best_before: str | None = None,
                  price_per_base_unit: float | None = None,
-                 nutrition: Mapping[str, float | None] | None = None) -> int:
+                 nutrition: Mapping[str, float | None] | None = None,
+                 best_before_estimated: bool = False) -> int:
     """Open a batch. `nutrition` freezes this batch's own values (lot 3): a pan
     of lasagne knows its calories, and the next pan made from the same recipe
     with different tomatoes will know its own.
@@ -385,6 +388,7 @@ def insert_batch(conn, *, article_id: int, location_id: int, quantity: float,
         "article_id": article_id, "location_id": location_id,
         "remaining": quantity, "initial": quantity, "entered_at": entered_at,
         "best_before": best_before, "price_per_base_unit": price_per_base_unit,
+        "best_before_estimated": int(best_before_estimated),
     }
     if nutrition:
         values.update({
@@ -441,6 +445,13 @@ def set_batch_opened(conn, batch_id: int, opened_at: str, best_before: str | Non
 
 
 def set_batch_location(conn, batch_id: int, location_id: int) -> None:
+    """Refuses an unknown location by name: left to the foreign key, it
+    surfaced as a raw IntegrityError on every caller's surface."""
+    if conn.execute("SELECT 1 FROM location WHERE id = ?",
+                    (location_id,)).fetchone() is None:
+        raise NotFoundError(f"unknown location {location_id}",
+                            translation_key="location_not_found",
+                            location_id=location_id)
     conn.execute("UPDATE batch SET location_id = ? WHERE id = ?", (location_id, batch_id))
 
 
@@ -509,6 +520,13 @@ def movement_exists(conn, idempotency_key: str) -> bool:
         "SELECT 1 FROM movement WHERE idempotency_key = ? LIMIT 1", (idempotency_key,)
     ).fetchone()
     return row is not None
+
+
+def movement_id_by_key(conn, idempotency_key: str) -> int | None:
+    row = conn.execute(
+        "SELECT id FROM movement WHERE idempotency_key = ?", (idempotency_key,)
+    ).fetchone()
+    return int(row["id"]) if row is not None else None
 
 
 def get_movement(conn, movement_id: int) -> dict[str, Any] | None:
@@ -767,14 +785,23 @@ def last_closed_session_at(conn) -> str | None:
 
 
 def current_session(conn) -> dict[str, Any] | None:
-    """The session the panel should show: the open one, else the oldest one
-    still waiting to be put away.
+    """The trip in progress: the one open `shopping` session, or None.
 
-    Among several `to_store` sessions, the earliest started (not the most
-    recently started, and not the most recently closed) is the one to surface:
-    when two shops are queued unstored, the older one is the one whose
-    chilled items have been sitting out of a fridge the longest, so it is the
-    backlog to clear first.
+    A trip that has left the shop is no longer anyone's current session:
+    what it did not put away is listed by `unstored_lines`, across trips,
+    and never stands in the way of the next one.
+    """
+    return _row(conn.execute(
+        "SELECT * FROM shopping_session WHERE state = 'shopping' LIMIT 1"
+    ).fetchone())
+
+
+def unclosed_session(conn) -> dict[str, Any] | None:
+    """The session a close or a finish applies to: the open one, else the
+    oldest one checked out (`to_store`) and never closed.
+
+    `to_store` is what `session/checkout` leaves behind. Among several, the
+    earliest started is the backlog to clear first.
     """
     return _row(conn.execute(
         """
@@ -784,6 +811,29 @@ def current_session(conn) -> dict[str, Any] | None:
         LIMIT 1
         """
     ).fetchone())
+
+
+def unstored_lines(conn) -> list[dict[str, Any]]:
+    """Bought lines that never became a batch, across every `to_store`
+    trip: the put-away card.
+
+    A finish leaves its trip `to_store` while lines whose product has no
+    default location wait; the trip becomes `done` when the last one is
+    stored. They block no new trip. Lines of a `done` trip (abandoned with
+    `session/close`) never come back here.
+    """
+    return _rows(conn.execute(
+        """
+        SELECT l.*, a.product_id, p.name AS product_name, p.base_unit,
+               p.default_location_id, p.default_shelf_life_days,
+               a.label AS article_label, a.brand, a.image
+        FROM shopping_line l
+        JOIN shopping_session s ON s.id = l.session_id
+        JOIN article a ON a.id = l.article_id
+        JOIN product p ON p.id = a.product_id
+        WHERE l.stored_at IS NULL AND s.state = 'to_store'
+        ORDER BY l.scanned_at, l.id
+        """))
 
 
 def get_session(conn, session_id: int) -> dict[str, Any] | None:
@@ -964,9 +1014,21 @@ def session_totals(conn, session_id: int) -> dict[str, Any]:
                COALESCE(SUM(CASE WHEN unit_price IS NULL THEN 1 END), 0)
                  AS unpriced_lines,
                COALESCE(SUM(CASE WHEN NOT EXISTS (
-                   SELECT 1 FROM shopping_list_item sl WHERE sl.line_id = l.id
+                   -- On the list by its PRODUCT, never by `line_id`: every
+                   -- scan of a listed product, the partial ones (2/8) and
+                   -- the repeats included. Listed = a non-removed item that
+                   -- is open, ticked by this trip, or ticked by hand since
+                   -- this trip started (« Lait » ticked, then scanned).
+                   SELECT 1 FROM shopping_list_item sl
+                   WHERE sl.product_id = a.product_id AND sl.removed_at IS NULL
+                     AND (sl.checked_at IS NULL
+                          OR sl.session_id = l.session_id
+                          OR (sl.session_id IS NULL
+                              AND sl.checked_at >= s.started_at))
                ) THEN 1 END), 0) AS off_list_lines
-        FROM shopping_line l WHERE l.session_id = ?
+        FROM shopping_line l JOIN article a ON a.id = l.article_id
+        JOIN shopping_session s ON s.id = l.session_id
+        WHERE l.session_id = ?
         """,
         (session_id,),
     ).fetchone()
@@ -1010,13 +1072,15 @@ def recent_shelf_lives(conn, product_id: int, limit: int = 3) -> list[int]:
     """Days between entry and best-before on this product's latest batches.
 
     Feeds the default the panel offers as a one-tap button. Batches with no
-    best-before say nothing about shelf life and are left out.
+    best-before say nothing about shelf life and are left out, and so are
+    estimated ones: learning from a guess would only confirm it.
     """
     rows = conn.execute(
         """
         SELECT CAST(julianday(b.best_before) - julianday(date(b.entered_at)) AS INTEGER) AS days
         FROM batch b JOIN article a ON a.id = b.article_id
         WHERE a.product_id = ? AND b.best_before IS NOT NULL
+          AND b.best_before_estimated = 0
         ORDER BY b.entered_at DESC, b.id DESC LIMIT ?
         """,
         (product_id, limit),
@@ -1148,17 +1212,20 @@ def store_route(conn, store_id: int) -> list[dict[str, Any]]:
 def recent_session_aisle_sequences(conn, store_id: int,
                                    limit: int = ROUTE_SESSION_WINDOW
                                    ) -> list[list[int]]:
-    """Les rayons parcourus lors des dernières sessions CLOSES de ce magasin.
+    """The aisles walked during this store's most recent CLOSED sessions.
 
-    Triées par `scanned_at`, jamais par `id` : c'est l'ordre du PARCOURS
-    qu'on apprend, et deux lignes peuvent être écrites dans un ordre que le
-    chariot n'a pas suivi (rejeu de la file hors ligne).
+    Sorted by `scanned_at`, never by `id`: it is the order of the WALK that
+    is learned, and two lines may be written in an order the cart did not
+    follow (a replay of the offline queue).
 
-    Seules les sessions closes : on n'apprend pas d'un parcours en cours.
+    Only sessions that left the shop (`closed_at` set: closed, or finished
+    with lines still to put away): a route still being walked teaches
+    nothing.
     """
     sessions = _rows(conn.execute(
         "SELECT s.id FROM shopping_session s"
-        " WHERE s.store_id = ? AND s.state = 'done'"
+        " WHERE s.store_id = ? AND s.state <> 'shopping'"
+        "   AND s.closed_at IS NOT NULL"
         " ORDER BY COALESCE(s.closed_at, s.started_at) DESC, s.id DESC"
         " LIMIT ?", (store_id, limit)))
     sequences: list[list[int]] = []
@@ -1895,6 +1962,32 @@ def uncheck_list_item(conn, item_id: int) -> None:
         " line_id = NULL WHERE id = ?", (item_id,))
 
 
+def remove_checked_items(conn, session_id: int, *, at: str,
+                         hand_ticked: bool) -> None:
+    """At the end of a trip, ticked items leave the list.
+
+    Those ticked by a scan of this trip and, with `hand_ticked`, those ticked
+    by hand (no `line_id`): ticking is only a mark, and a hand-ticked item
+    creates no stock. A hand-ticked item is stamped with the trip that
+    removed it, so the finish can be told again from the data alone.
+    """
+    conn.execute(
+        "UPDATE shopping_list_item SET removed_at = ?,"
+        " session_id = COALESCE(session_id, ?)"
+        " WHERE checked_at IS NOT NULL AND removed_at IS NULL"
+        "   AND (session_id = ?"
+        "        OR (? AND line_id IS NULL AND session_id IS NULL))",
+        (at, session_id, session_id, int(hand_ticked)))
+
+
+def count_hand_ticked_removed(conn, session_id: int) -> int:
+    """How many items ticked by hand, never scanned, this trip removed."""
+    return int(conn.execute(
+        "SELECT COUNT(*) AS n FROM shopping_list_item"
+        " WHERE session_id = ? AND line_id IS NULL AND removed_at IS NOT NULL",
+        (session_id,)).fetchone()["n"])
+
+
 def remove_list_item(conn, item_id: int, *, at: str) -> None:
     """Un horodatage, jamais un DELETE : la réconciliation doit se SOUVENIR
     qu'on n'en veut pas, sinon elle remet la ligne un quart d'heure plus tard."""
@@ -1924,11 +2017,12 @@ def get_list_item(conn, item_id: int) -> dict[str, Any] | None:
 def list_items(conn, *, store_id: int | None = None,
                include_checked: bool = True,
                include_removed: bool = False) -> list[dict[str, Any]]:
-    """La liste ouverte, dans l'ordre du magasin où l'on est.
+    """The open list, in the order of the shop the shopper is in.
 
-    L'ordre appris de CE magasin d'abord, l'ordre par défaut du rayon en
-    repli, 999 pour un produit sans rayon. Sans `store_id`, c'est l'ordre du
-    lot 1, inchangé.
+    THIS store's learned order first, the aisle's default order as a
+    fallback, 999 for a product with no aisle. Without `store_id`, it is the
+    phase-1 order, unchanged. Each item carries `scanned_quantity`
+    (`list_scans`).
     """
     where = ["sl.removed_at IS NULL"] if not include_removed else []
     if not include_checked:
@@ -1946,8 +2040,12 @@ def list_items(conn, *, store_id: int | None = None,
         f" ORDER BY {_LIST_ORDER_SQL}, p.name, sl.id",
         (store_id,)))
     claims = _claims_by_item(conn)
+    scanned = open_trip_scanned(conn)
     for row in rows:
         row["claims"] = claims.get(row["id"], [])
+        # What the open trip holds of it, in the same base unit as
+        # `quantity`; 0 for a free-text item or when no trip is open.
+        row["scanned_quantity"] = scanned.get(row["product_id"], 0.0)
     return rows
 
 

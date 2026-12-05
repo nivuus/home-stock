@@ -150,7 +150,6 @@ CONSUME_SCHEMA = vol.Schema({
     vol.Optional("idempotency_key"): bounded_text,
 })
 BATCH_SCHEMA = vol.Schema({vol.Required("batch_id"): _id})
-TRANSFER_SCHEMA = BATCH_SCHEMA.extend({vol.Required("location_id"): _id})
 INVENTORY_SCHEMA = vol.Schema({
     vol.Required("article_id"): _id,
     vol.Required("location_id"): _id,
@@ -526,12 +525,6 @@ def async_register_services(hass: HomeAssistant) -> None:
                                  tz=dt_util.get_default_time_zone()))
         await entry.runtime_data.coordinator.async_request_refresh()
 
-    async def transfer_batch(call: ServiceCall) -> None:
-        entry = _entry(hass)
-        await _run(hass, partial(entry.runtime_data.manager.transfer_batch,
-                                 call.data["batch_id"], call.data["location_id"]))
-        await entry.runtime_data.coordinator.async_request_refresh()
-
     async def adjust_inventory(call: ServiceCall) -> None:
         entry = _entry(hass)
         await _run(hass, partial(
@@ -739,8 +732,7 @@ def async_register_services(hass: HomeAssistant) -> None:
     hass.services.async_register(DOMAIN, "add_stock", add_stock, schema=ADD_STOCK_SCHEMA)
     hass.services.async_register(DOMAIN, "consume", consume, schema=CONSUME_SCHEMA)
     hass.services.async_register(DOMAIN, "open_batch", open_batch, schema=BATCH_SCHEMA)
-    hass.services.async_register(DOMAIN, "transfer_batch", transfer_batch,
-                                 schema=TRANSFER_SCHEMA)
+    # transfer_batch: transfer_surfaces.py, with its websocket twin.
     hass.services.async_register(DOMAIN, "adjust_inventory", adjust_inventory,
                                  schema=INVENTORY_SCHEMA)
     hass.services.async_register(DOMAIN, "query_stock", query_stock, schema=QUERY_SCHEMA,

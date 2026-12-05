@@ -544,9 +544,8 @@ async def test_cart_total_publishes_the_five_attributes(hass, loaded):
     assert cart.attributes["observed"] == pytest.approx(2.0)
     assert cart.attributes["estimated"] == pytest.approx(2.0)
     assert cart.attributes["unpriced_lines"] == 1
-    # Le premier scan a coché la ligne « Lait » : les deux suivants se sont
-    # invités, et c'est ce que le compteur dit.
-    assert cart.attributes["off_list_lines"] == 2
+    # Three scans of « Lait », a listed product: none invited itself.
+    assert cart.attributes["off_list_lines"] == 0
     assert cart.attributes["store"] == "Leclerc"
     assert cart.attributes["list_progress"] == {"checked": 1, "total": 1}
 
