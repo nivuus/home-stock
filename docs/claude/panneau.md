@@ -20,6 +20,10 @@ Index dans `CLAUDE.md`. Refonte de décembre 2026 (spec
   poussées au-dessus de l'onglet), `parents` (écrans en dessous).
 - **Détails contextuels** (scanner, fiche, manger, ticket) : pas de parent fixe, celui qui
   les ouvre devient leur parent (`parents`), ← y revient et l'onglet surligné reste le sien.
+- **Feuilles** (`hs-sheet`) : une entrée d'historique à elles, même URL, état de l'écran marqué
+  `overlay` (`Navigator.pushOverlay`, demandé par l'événement `hs-overlay-open` que le panneau
+  écoute). Le retour système ferme la feuille sans quitter l'écran ; toute fermeture (Échap, voile,
+  écriture, onglet) rend l'entrée. Ni route ni profondeur : une navigation l'ôte d'abord.
 
 ## `panneau.ts` et ses contrôleurs (`panel/`)
 
