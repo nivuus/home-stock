@@ -523,6 +523,13 @@ class StockManager:
             ).fetchone()
             if row is None:
                 raise NotFoundError(f"unknown batch {batch_id}", translation_key="batch_not_found", batch_id=batch_id)
+            # Checked here, under the write lock: left to the foreign key, an
+            # unknown location surfaced as a raw IntegrityError.
+            if conn.execute("SELECT 1 FROM location WHERE id = ?",
+                            (location_id,)).fetchone() is None:
+                raise NotFoundError(f"unknown location {location_id}",
+                                    translation_key="location_not_found",
+                                    location_id=location_id)
             repo.set_batch_location(conn, batch_id, location_id)
             base_unit = repo.product_base_unit(conn, row["product_id"])
             return repo.insert_movement(

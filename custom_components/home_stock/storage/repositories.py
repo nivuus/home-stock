@@ -32,6 +32,7 @@ from ..const import (
 from ..domain.errors import NotFoundError
 from ..domain.matching import normalise
 from ..domain.route import is_reliable
+from .list_scans import open_trip_scanned
 from .product_search import folded_name, product_filter
 
 PRODUCT_FIELDS = (
@@ -1994,7 +1995,7 @@ def list_items(conn, *, store_id: int | None = None,
 
     L'ordre appris de CE magasin d'abord, l'ordre par défaut du rayon en
     repli, 999 pour un produit sans rayon. Sans `store_id`, c'est l'ordre du
-    lot 1, inchangé.
+    lot 1, inchangé. Each item carries `scanned_quantity` (`list_scans`).
     """
     where = ["sl.removed_at IS NULL"] if not include_removed else []
     if not include_checked:
@@ -2012,8 +2013,12 @@ def list_items(conn, *, store_id: int | None = None,
         f" ORDER BY {_LIST_ORDER_SQL}, p.name, sl.id",
         (store_id,)))
     claims = _claims_by_item(conn)
+    scanned = open_trip_scanned(conn)
     for row in rows:
         row["claims"] = claims.get(row["id"], [])
+        # What the open trip holds of it, in the same base unit as
+        # `quantity`; 0 for a free-text item or when no trip is open.
+        row["scanned_quantity"] = scanned.get(row["product_id"], 0.0)
     return rows
 
 

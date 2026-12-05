@@ -268,6 +268,9 @@
     "product_not_found": {
       "message": "Produit {product_id} inconnu."
     },
+    "location_not_found": {
+      "message": "Emplacement {location_id} inconnu."
+    },
     "batch_not_found": {
       "message": "Lot {batch_id} inconnu."
     },

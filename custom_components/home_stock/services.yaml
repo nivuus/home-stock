@@ -142,6 +142,11 @@ transfer_batch:
       name: Emplacement d'arrivée
       required: true
       selector: { number: { min: 1, mode: box } }
+    idempotency_key:
+      name: Clé d'idempotence
+      description: Facultative, acceptée et ignorée.
+      required: false
+      selector: { text: }
 
 set_best_before:
   name: Changer la date limite d'un lot

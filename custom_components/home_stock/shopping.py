@@ -7,6 +7,7 @@ cart. The panel keeps only a replay queue of writes it could not send.
 from __future__ import annotations
 
 import logging
+import math
 import sqlite3
 import statistics
 from collections.abc import Callable
@@ -14,6 +15,7 @@ from datetime import UTC, date, datetime
 from typing import Any
 
 from .application import StockManager
+from .storage import list_scans
 from .storage import repositories as repo
 from .storage.database import savepoint
 
@@ -220,54 +222,61 @@ class ShoppingService:
                     price_per_base_unit=unit_price, store=session["store"],
                     source=source,
                 )
-            self._check_list_line(conn, article_id=article_id,
-                                  session_id=session["id"], line_id=line_id)
+            line = self._line(conn, line_id)
+            self._sync_list_tick(conn, product_id=line["product_id"],
+                                 session_id=session["id"])
             # Always hand back the row as the database holds it, whether or
             # not a key was supplied: a caller must not have to guess the
             # shape of the answer from what it sent.
             return repo.get_line(conn, line_id)
 
     @staticmethod
-    def _check_list_line(conn, *, article_id: int, session_id: int,
-                         line_id: int) -> None:
-        """Le pointage au scan (§ 8), dans la MÊME transaction que la ligne.
+    def _sync_list_tick(conn, *, product_id: int, session_id: int,
+                        removing_line_id: int | None = None) -> None:
+        """Keep the scan's tick true to the cart (§ 8), in the SAME transaction.
 
-        Sur le PRODUIT, jamais sur l'article — même règle qu'au lot 3 pour
-        les ingrédients, et même raison : la liste dit « du lait », le rayon
-        propose une brique de telle marque.
+        On the PRODUCT, never the article: the list says "milk", the shelf
+        offers a carton of some brand. The trip ticks an item once its lines
+        of that product reach the item's quantity (both in the product's base
+        unit, see `list_scans`); an item with no quantity, at the first line.
+        Run on every change to the cart — scan, quantity corrected, line
+        removed — so putting a pack back on the shelf unticks the item as
+        soon as the cart falls short, whichever line it was. A hand tick
+        (no `line_id`) is never touched.
 
-        Le pointage n'est JAMAIS une condition du scan. Liste vide, produit
-        absent, table verrouillée : la ligne de panier s'écrit quand même.
-        Règle générale du composant depuis le lot 1 — ce qui est accessoire
-        ne bloque jamais ce qui est essentiel.
+        `removing_line_id` is the line about to be deleted: it no longer
+        counts, and an item still held is re-pointed to a line that stays.
+
+        Ticking is NEVER a condition of the cart: an empty list, a product
+        not listed, a locked table — the cart line is written anyway.
         """
         try:
-            with savepoint(conn, "check_list_line"):
-                article = repo.get_article(conn, article_id)
-                if article is None:
-                    return
-                item = repo.open_item_for_product(conn, article["product_id"])
+            with savepoint(conn, "sync_list_tick"):
+                scanned, latest = list_scans.scanned_in_session(
+                    conn, session_id=session_id, product_id=product_id,
+                    excluding_line_id=removing_line_id)
+                ticked = list_scans.scan_ticked_item(
+                    conn, session_id=session_id, product_id=product_id)
+                item = ticked or repo.open_item_for_product(conn, product_id)
                 if item is None:
                     return
-                repo.check_list_item(conn, int(item["id"]), at=_now(),
-                                     session_id=session_id, line_id=line_id)
+                needed = item["quantity"]
+                held = latest is not None and (
+                    needed is None or scanned >= needed
+                    or math.isclose(scanned, needed))
+                if ticked is None:
+                    if held:
+                        repo.check_list_item(conn, int(item["id"]), at=_now(),
+                                             session_id=session_id, line_id=latest)
+                elif not held:
+                    repo.uncheck_list_item(conn, int(item["id"]))
+                elif ticked["line_id"] == removing_line_id:
+                    repo.check_list_item(conn, int(item["id"]),
+                                         at=ticked["checked_at"],
+                                         session_id=session_id, line_id=latest)
         except sqlite3.Error:
-            _LOGGER.warning("Shopping list not ticked for article %s; the "
-                            "cart line is kept", article_id, exc_info=True)
-
-    @staticmethod
-    def _uncheck_list_line(conn, line_id: int) -> None:
-        """Retirer une ligne du panier, c'est reposer l'article sur l'étagère."""
-        try:
-            with savepoint(conn, "uncheck_list_line"):
-                row = conn.execute(
-                    "SELECT id FROM shopping_list_item WHERE line_id = ?",
-                    (line_id,)).fetchone()
-                if row is not None:
-                    repo.uncheck_list_item(conn, int(row["id"]))
-        except sqlite3.Error:
-            _LOGGER.warning("Shopping list not unticked for line %s; the line "
-                            "is removed anyway", line_id, exc_info=True)
+            _LOGGER.warning("Shopping list tick not updated for product %s; "
+                            "the cart change is kept", product_id, exc_info=True)
 
     def update_line(self, line_id: int, *, quantity: float | None = None,
                     unit_price: float | None = None,
@@ -282,6 +291,10 @@ class ShoppingService:
             # l'étiquette. Une valeur inchangée conserve la source déclarée.
             repo.update_line(conn, line_id, quantity=quantity, unit_price=unit_price,
                              price_source="manual" if changed else price_source)
+            if quantity is not None:
+                # A corrected quantity is a different cart: the tick follows.
+                self._sync_list_tick(conn, product_id=line["product_id"],
+                                     session_id=line["session_id"])
             if changed:
                 # A price corrected at the till has to correct the observation
                 # the scan seeded, and a price typed here for the first time
@@ -319,7 +332,9 @@ class ShoppingService:
                 raise ShoppingError(
                     "Cette ligne est déjà rangée : corrigez le lot, pas la liste."
                 )
-            self._uncheck_list_line(conn, line_id)
+            self._sync_list_tick(conn, product_id=line["product_id"],
+                                 session_id=line["session_id"],
+                                 removing_line_id=line_id)
             repo.remove_line(conn, line_id)
 
     def store_line(self, line_id: int, *, location_id: int,

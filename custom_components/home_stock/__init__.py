@@ -33,6 +33,7 @@ from .product_correction import async_register_update_product_service
 from .recipe_line_surfaces import async_register_recipe_line_surfaces
 from .recipes.source import MealDbClient
 from .services import async_register_services
+from .transfer_surfaces import async_register_transfer_surfaces
 from .shopping import ShoppingService
 from .skip_meal import async_register_skip_meal_service
 from .storage.database import Database
@@ -145,6 +146,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: HomeStockConfigEntry) ->
     async_register_best_before_surfaces(hass)
     async_register_finish_shopping_surfaces(hass)
     async_register_recipe_line_surfaces(hass)
+    async_register_transfer_surfaces(hass)
     await async_register_panel(hass)
     return True
 

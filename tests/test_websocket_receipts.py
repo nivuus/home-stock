@@ -90,6 +90,60 @@ async def test_submitting_the_same_key_twice_returns_the_first_receipt(
     assert lecture["calls"] == 1
 
 
+async def _finished_trip(hass, entry) -> tuple[int, int]:
+    """Trip A at the second shop, left the shop and done; nothing open."""
+    manager = entry.runtime_data.manager
+
+    def _seed() -> tuple[int, int]:
+        with manager.db.write() as conn:
+            repo.upsert_store(conn, name="Leclerc")
+            store_id = repo.upsert_store(conn, name="Lidl")
+            session_id = repo.open_session(conn, started_at="2026-08-21T19:00:00",
+                                           store="Lidl", store_id=store_id)
+            repo.add_line(conn, session_id=session_id, article_id=1, quantity=1000,
+                          unit_price=0.0009, scanned_at="2026-08-21T19:05:00",
+                          idempotency_key=None)
+            repo.set_session_state(conn, session_id, "done",
+                                   closed_at="2026-08-21T19:30:00")
+            return session_id, store_id
+
+    return await hass.async_add_executor_job(_seed)
+
+
+async def test_a_receipt_photographed_after_the_finish_joins_that_trip(
+        hass: HomeAssistant, setup_entry, hass_ws_client, lecture):
+    """« Juste terminé » : no trip is open any more, the receipt is named."""
+    entry = await setup_entry(with_article=True)
+    session_id, store_id = await _finished_trip(hass, entry)
+    assert store_id == 2
+    client = await hass_ws_client(hass)
+
+    answer = await _send(client, 1, "home_stock/receipt/submit",
+                         media_content_id=PHOTO, session_id=session_id)
+
+    assert answer["success"] is True, answer
+    assert answer["result"]["session_id"] == session_id
+    assert answer["result"]["store_id"] == 2
+    assert len(answer["result"]["cart_lines"]) == 1
+
+
+async def test_a_receipt_for_an_unknown_trip_is_refused_and_not_recorded(
+        hass: HomeAssistant, setup_entry, hass_ws_client, lecture):
+    entry = await setup_entry(with_article=True)
+    await _trip(hass, entry)
+    client = await hass_ws_client(hass)
+
+    answer = await _send(client, 1, "home_stock/receipt/submit",
+                         media_content_id=PHOTO, session_id=4242)
+
+    assert answer["success"] is False
+    assert answer["error"]["code"] == "shopping_refused"
+    assert lecture["calls"] == 0
+    count = entry.runtime_data.manager.db.read().execute(
+        "SELECT COUNT(*) FROM receipt").fetchone()[0]
+    assert count == 0
+
+
 @pytest.mark.parametrize("media_id", [
     "www/tickets/t.jpg",
     "/etc/passwd",
