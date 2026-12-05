@@ -22,12 +22,14 @@ from homeassistant.core import HomeAssistant
 FRONTEND_SRC = Path(__file__).resolve().parent.parent / "frontend" / "src"
 
 # Matches the literal `home_stock/...` type string passed to `.ajouter(...)`
-# (FileAttente's own method) or to a screen's `ecrire(...)` wrapper around it
-# (panier.ts, rangement.ts) — the two places a queued write's command type is
-# ever spelled out. `type` used as a forwarded variable (the wrapper itself)
-# has no string literal to match here, which is exactly why it's invisible
-# to this scan and doesn't need to be: it carries whatever literal a CALL
-# SITE of `ecrire(...)` passed, and every such call site is a real match.
+# (FileAttente's own method) or to a screen's wrapper around it: `ecrire(...)`
+# in the older screens (panier.ts, rangement.ts…) and `send(...)` in the batch
+# sheet (feuille-lot.ts) — the places a queued write's command type is ever
+# spelled out. `type` used as a forwarded variable (the wrapper itself) has no
+# string literal to match here, which is exactly why it's invisible to this
+# scan and doesn't need to be: it carries whatever literal a CALL SITE of the
+# wrapper passed, and every such call site is a real match. A new wrapper
+# name must be added here; the pinned set below fails until it is.
 #
 # The opening quote is `['"`` ]` — single, double, or backtick — on purpose:
 # nothing in the TypeScript config or lint rules pins one quote style, and a
@@ -35,7 +37,7 @@ FRONTEND_SRC = Path(__file__).resolve().parent.parent / "frontend" / "src"
 # coding habit, not a guard. It doesn't bother matching the CLOSING quote:
 # `home_stock/[a-z_/]+` already stops at the first character that isn't part
 # of a command name, so there is nothing a closing-quote check would add.
-_QUEUED_COMMAND_RE = re.compile(r"""\.(?:ajouter|ecrire)\(\s*['"`](home_stock/[a-z_/]+)""")
+_QUEUED_COMMAND_RE = re.compile(r"""\.(?:ajouter|ecrire|send)\(\s*['"`](home_stock/[a-z_/]+)""")
 
 
 def discover_queued_command_types(root: Path = FRONTEND_SRC) -> set[str]:
@@ -123,11 +125,16 @@ EXPECTED_QUEUED_COMMAND_TYPES = {
     "home_stock/receipt/apply",
     "home_stock/movement/correct",
     "home_stock/meal/correct",
+    # Stock tab, batch sheet: fixing a date and moving a jar are made from
+    # the kitchen tablet, through the sheet's own `send(...)` wrapper around
+    # the queue. A strict schema here would stall the queue like any other.
+    "home_stock/batch/set_best_before",
+    "home_stock/batch/transfer",
 }
 
 
 def test_the_scanner_finds_exactly_the_commands_the_front_end_can_queue():
-    """A refactor of how `ajouter`/`ecrire` are called (a helper renamed, a
+    """A refactor of how `ajouter`/`ecrire`/`send` are called (a helper renamed, a
     call site restructured) could make the regex above silently match
     nothing, and the contract test below would then vacuously pass — zero
     commands checked, zero failures. This pins today's known-correct result
@@ -192,6 +199,23 @@ async def test_every_queued_command_accepts_the_offline_queue_s_idempotency_key(
     )
     assert added_stock["success"] is True, added_stock.get("error")
     tested.add("home_stock/stock/add")
+    batch_id = added_stock["result"]["batch_id"]
+
+    # The batch sheet: fix a date, then move the batch (to the same place:
+    # the point is the schema's acceptance of the key, not the move).
+    dated = await _send(
+        client, _id(), "home_stock/batch/set_best_before", batch_id=batch_id,
+        best_before="2027-02-01", idempotency_key="contract-set-best-before",
+    )
+    assert dated["success"] is True, dated.get("error")
+    tested.add("home_stock/batch/set_best_before")
+
+    moved = await _send(
+        client, _id(), "home_stock/batch/transfer", batch_id=batch_id,
+        location_id=1, idempotency_key="contract-batch-transfer",
+    )
+    assert moved["success"] is True, moved.get("error")
+    tested.add("home_stock/batch/transfer")
 
     # No batch_id: the "manger" screen always targets one, but the schema
     # doesn't require it (a caller can let FIFO pick) — the 200 g just
