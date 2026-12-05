@@ -21,6 +21,8 @@ export type Destination = {
   param?: 'id' | 'code';
   /** La destination racine de sa famille : celle qu'atteint la barre. */
   root: boolean;
+  /** The screen the back gesture returns to; null for a tab root. */
+  parent: Ecran | null;
   /** Écarté de la ligne secondaire parce qu'il est offert autrement — le
    *  scanner est l'action flottante de sa famille, l'y remettre en pastille
    *  le proposerait deux fois sur le même écran. */
@@ -37,26 +39,26 @@ export const FAMILIES: ReadonlyArray<{
 ];
 
 export const DESTINATIONS: ReadonlyArray<Destination> = [
-  { screen: 'liste', label: 'Liste de courses', family: 'shopping', segment: 'list', root: true },
-  { screen: 'session', label: 'Magasin', family: 'shopping', segment: 'shopping', root: false },
-  { screen: 'panier', label: 'Panier', family: 'shopping', segment: 'cart', root: false },
-  { screen: 'rangement', label: 'Rangement', family: 'shopping', segment: 'put-away', root: false },
-  { screen: 'ticket', label: 'Ticket', family: 'shopping', segment: 'receipt', param: 'id', root: false },
-  { screen: 'scanner', label: 'Scanner', family: 'shopping', segment: 'scan', root: false, hiddenInFamilyNav: true },
-  { screen: 'fiche', label: 'Article', family: 'shopping', segment: 'item', param: 'code', root: false },
+  { screen: 'liste', label: 'Liste de courses', family: 'shopping', segment: 'list', root: true, parent: null },
+  { screen: 'session', label: 'Magasin', family: 'shopping', segment: 'shopping', root: false, parent: 'liste' },
+  { screen: 'panier', label: 'Panier', family: 'shopping', segment: 'cart', root: false, parent: 'liste' },
+  { screen: 'rangement', label: 'Rangement', family: 'shopping', segment: 'put-away', root: false, parent: 'liste' },
+  { screen: 'ticket', label: 'Ticket', family: 'shopping', segment: 'receipt', param: 'id', root: false, parent: 'session' },
+  { screen: 'scanner', label: 'Scanner', family: 'shopping', segment: 'scan', root: false, parent: 'liste', hiddenInFamilyNav: true },
+  { screen: 'fiche', label: 'Article', family: 'shopping', segment: 'item', param: 'code', root: false, parent: 'liste' },
 
-  { screen: 'catalogue', label: 'Catalogue', family: 'stock', segment: 'catalog', root: true },
-  { screen: 'journal', label: 'Journal', family: 'stock', segment: 'log', root: false },
-  { screen: 'consommation', label: 'Manger', family: 'stock', segment: 'eat', param: 'id', root: false },
+  { screen: 'catalogue', label: 'Catalogue', family: 'stock', segment: 'catalog', root: true, parent: null },
+  { screen: 'journal', label: 'Journal', family: 'stock', segment: 'log', root: false, parent: 'catalogue' },
+  { screen: 'consommation', label: 'Manger', family: 'stock', segment: 'eat', param: 'id', root: false, parent: 'catalogue' },
 
-  { screen: 'planning', label: 'Planning', family: 'kitchen', segment: 'planner', root: true },
-  { screen: 'recettes', label: 'Recettes', family: 'kitchen', segment: 'recipes', root: false },
-  { screen: 'recette', label: 'Recette', family: 'kitchen', segment: 'recipe', param: 'id', root: false },
-  { screen: 'validation', label: 'Validation du repas', family: 'kitchen', segment: 'validate', param: 'id', root: false },
+  { screen: 'planning', label: 'Planning', family: 'kitchen', segment: 'planner', root: true, parent: null },
+  { screen: 'recettes', label: 'Recettes', family: 'kitchen', segment: 'recipes', root: false, parent: 'planning' },
+  { screen: 'recette', label: 'Recette', family: 'kitchen', segment: 'recipe', param: 'id', root: false, parent: 'recettes' },
+  { screen: 'validation', label: 'Validation du repas', family: 'kitchen', segment: 'validate', param: 'id', root: false, parent: 'planning' },
 
-  { screen: 'piles', label: 'Piles', family: 'house', segment: 'batteries', root: true },
-  { screen: 'equipements', label: 'Équipements', family: 'house', segment: 'equipment', root: false },
-  { screen: 'reglages', label: 'Réglages', family: 'house', segment: 'settings', root: false },
+  { screen: 'piles', label: 'Piles', family: 'house', segment: 'batteries', root: true, parent: null },
+  { screen: 'equipements', label: 'Équipements', family: 'house', segment: 'equipment', root: false, parent: 'piles' },
+  { screen: 'reglages', label: 'Réglages', family: 'house', segment: 'settings', root: false, parent: 'piles' },
 ];
 
 const PAR_ECRAN = new Map<Ecran, Destination>(DESTINATIONS.map((d) => [d.screen, d]));
@@ -84,4 +86,13 @@ export function familyOf(screen: Ecran): FamilyId {
  *  famille) : sans ce second filtre, il y figurerait deux fois. */
 export function familyScreens(family: FamilyId): Destination[] {
   return DESTINATIONS.filter((d) => d.family === family && !d.param && !d.hiddenInFamilyNav);
+}
+
+/** The screen one step up the hierarchy, or null for a tab root. */
+export function parentOf(screen: Ecran): Ecran | null {
+  return destinationOf(screen).parent;
+}
+
+export function isTabRoot(screen: Ecran): boolean {
+  return destinationOf(screen).parent === null;
 }
