@@ -38,6 +38,7 @@ from .error_surface import send_domain_error
 from .finish_shopping import finish_shopping
 from .services import _run
 from .shopping import ShoppingError
+from .stock_estimate import ESTIMATE_FIELD, one_date_source
 from .storage import repositories as repo
 from .validators import bounded_int, bounded_text, iso_date
 
@@ -59,17 +60,10 @@ STORE_LINE_FIELDS: Final = {
     vol.Optional("remember_location", default=False): bool,
     # Date the batch like « Terminer » does (`shopping.estimated_best_before`),
     # marked estimated: the put-away card's tap on the Stock tab.
-    vol.Optional("estimate_best_before", default=False): bool,
+    ESTIMATE_FIELD: bool,
     vol.Optional("idempotency_key"): bounded_text,
 }
 
-
-def _one_date_source(data: dict[str, Any]) -> dict[str, Any]:
-    """A date given, or a date estimated: never both. Part of the one schema
-    both surfaces read, so both refuse alike."""
-    if data.get("estimate_best_before") and data.get("best_before") is not None:
-        raise vol.Invalid("best_before and estimate_best_before are exclusive")
-    return data
 
 _NOT_LOADED: Final = "Le garde-manger n'est pas configuré."
 
@@ -117,7 +111,7 @@ async def session_finish(hass, connection, msg) -> None:
 
 @websocket_api.websocket_command(vol.All(
     vol.Schema({vol.Required("type"): STORE_LINE_COMMAND, **STORE_LINE_FIELDS}),
-    _one_date_source))
+    one_date_source))
 @websocket_api.async_response
 async def session_store_line(hass, connection, msg) -> None:
     """Put one bought line away, in any trip that has not stored it yet."""
@@ -188,5 +182,5 @@ def async_register_finish_shopping_surfaces(hass: HomeAssistant) -> None:
         supports_response=SupportsResponse.OPTIONAL)
     register_service(
         hass, STORE_LINE_SERVICE, partial(_store_line_service, hass),
-        schema=vol.All(vol.Schema(STORE_LINE_FIELDS), _one_date_source),
+        schema=vol.All(vol.Schema(STORE_LINE_FIELDS), one_date_source),
         supports_response=SupportsResponse.OPTIONAL)

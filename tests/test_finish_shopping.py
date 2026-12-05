@@ -150,6 +150,20 @@ def test_an_estimated_date_does_not_feed_the_learned_shelf_life(service):
     assert product["default_shelf_life_days"] == 5
 
 
+def test_the_result_carries_the_trip_total_as_the_cart_showed_it(service):
+    session = service.start(store="Leclerc")
+    service.add_line(article_id=PASTA, quantity=500, unit_price=0.004, idempotency_key=None)
+    service.add_line(article_id=YOGHURT, quantity=2, unit_price=1.5, idempotency_key=None)
+    service.add_line(article_id=MYSTERY, quantity=1, unit_price=None, idempotency_key=None)
+
+    result = _finish(service, session["id"])
+
+    # The server's own total (unpriced lines count zero), never recomputed by
+    # the panel: the receipt is compared with this figure.
+    assert result["total"] == pytest.approx(5.0)
+    assert result["session_id"] == session["id"]
+
+
 # --- the named trip, and replays ---------------------------------------------
 
 def test_a_replay_of_a_done_trip_returns_the_same_result_and_writes_nothing(service):

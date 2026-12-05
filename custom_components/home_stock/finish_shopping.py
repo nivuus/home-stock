@@ -75,4 +75,7 @@ def _outcome(conn, session_id: int) -> dict[str, Any]:
                    for row in lines if row["stored_at"] is not None],
         "to_store": [int(row["id"]) for row in lines if row["stored_at"] is None],
         "unticked_removed": repo.count_hand_ticked_removed(conn, session_id),
+        # The cart's own figure (unpriced lines count zero), for the panel's
+        # recap: never recomputed from the lines on the other side.
+        "total": repo.session_totals(conn, session_id)["total"],
     }
