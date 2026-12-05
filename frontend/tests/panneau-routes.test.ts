@@ -279,6 +279,38 @@ describe('panneau : routes d’URL', () => {
     expect(entete.shadowRoot!.querySelector('hs-back-button')).not.toBeNull();
   });
 
+  /** Pushes « manger » from `path` with `detail`, saves, and waits for the
+   *  pop back to the opener. */
+  async function mangerPuisEnregistrer(path: string, detail: Record<string, number>) {
+    const el = await monter(path);
+    el.dispatchEvent(new CustomEvent('manger-produit', { detail, bubbles: true, composed: true }));
+    await el.updateComplete;
+    expect(el.ecran).toBe('consommation');
+    const ecran = el.shadowRoot!.querySelector('home-stock-consommation') as HTMLElement
+      & { productId: number; batchId: number | null };
+    const vu = { productId: ecran.productId, batchId: ecran.batchId };
+    const landed = new Promise((resolve) => window.addEventListener('popstate',
+      () => setTimeout(resolve, 0), { once: true }));
+    ecran.dispatchEvent(new CustomEvent('consommation-enregistree', { bubbles: true, composed: true }));
+    await landed;
+    await el.updateComplete;
+    return { el, vu };
+  }
+
+  it('Stock → feuille de lot → manger ce lot → enregistrer : retour au Stock', async () => {
+    const { el, vu } = await mangerPuisEnregistrer('/stock', { product_id: 9, batch_id: 5 });
+    expect(vu).toEqual({ productId: 9, batchId: 5 });
+    expect(el.ecran).toBe('stock');
+    expect(window.location.pathname).toBe('/home-stock/stock');
+  });
+
+  it('Catalogue → manger → enregistrer : retour au Catalogue, lot FIFO', async () => {
+    const { el, vu } = await mangerPuisEnregistrer('/more/catalog', { product_id: 9 });
+    expect(vu).toEqual({ productId: 9, batchId: null });
+    expect(el.ecran).toBe('catalogue');
+    expect(window.location.pathname).toBe('/home-stock/more/catalog');
+  });
+
   it('ramène au Stock, son parent, depuis la fiche', async () => {
     const el = await monter('/item/3229820129488');
     const entete = await enteteDeLaFiche(el);

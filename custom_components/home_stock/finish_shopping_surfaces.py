@@ -5,7 +5,8 @@
   answers for that trip and never lands on the one open by then.
 - `home_stock/session/store_line` / `home_stock.store_shopping_line`: one
   line into stock (`ShoppingService.store_line`); `remember_location` also
-  makes the location the product's default — the put-away card's tap.
+  makes the location the product's default and `estimate_best_before`
+  dates it like a finish: the put-away card's tap on the Stock tab.
 - `home_stock/session/unstored`: a read for the put-away card.
 
 Each pair reads the same fields, so they refuse and accept exactly the
@@ -56,8 +57,19 @@ STORE_LINE_FIELDS: Final = {
     vol.Required("location_id"): _ID,
     vol.Optional("best_before"): iso_date,
     vol.Optional("remember_location", default=False): bool,
+    # Date the batch like « Terminer » does (`shopping.estimated_best_before`),
+    # marked estimated: the put-away card's tap on the Stock tab.
+    vol.Optional("estimate_best_before", default=False): bool,
     vol.Optional("idempotency_key"): bounded_text,
 }
+
+
+def _one_date_source(data: dict[str, Any]) -> dict[str, Any]:
+    """A date given, or a date estimated: never both. Part of the one schema
+    both surfaces read, so both refuse alike."""
+    if data.get("estimate_best_before") and data.get("best_before") is not None:
+        raise vol.Invalid("best_before and estimate_best_before are exclusive")
+    return data
 
 _NOT_LOADED: Final = "Le garde-manger n'est pas configuré."
 
@@ -82,6 +94,7 @@ def _store_line(entry, data: dict[str, Any]):
     return partial(
         entry.runtime_data.shopping.store_line, data["line_id"],
         location_id=data["location_id"], best_before=data.get("best_before"),
+        estimate_best_before=data["estimate_best_before"],
         remember_location=data["remember_location"])
 
 
@@ -102,8 +115,9 @@ async def session_finish(hass, connection, msg) -> None:
     connection.send_result(msg["id"], result)
 
 
-@websocket_api.websocket_command({vol.Required("type"): STORE_LINE_COMMAND,
-                                  **STORE_LINE_FIELDS})
+@websocket_api.websocket_command(vol.All(
+    vol.Schema({vol.Required("type"): STORE_LINE_COMMAND, **STORE_LINE_FIELDS}),
+    _one_date_source))
 @websocket_api.async_response
 async def session_store_line(hass, connection, msg) -> None:
     """Put one bought line away, in any trip that has not stored it yet."""
@@ -174,5 +188,5 @@ def async_register_finish_shopping_surfaces(hass: HomeAssistant) -> None:
         supports_response=SupportsResponse.OPTIONAL)
     register_service(
         hass, STORE_LINE_SERVICE, partial(_store_line_service, hass),
-        schema=vol.Schema(STORE_LINE_FIELDS),
+        schema=vol.All(vol.Schema(STORE_LINE_FIELDS), _one_date_source),
         supports_response=SupportsResponse.OPTIONAL)

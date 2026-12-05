@@ -21,6 +21,8 @@ type Action = {
    *  écrit nulle part — l'événement, lui, est bien enregistré. Perdre cette
    *  phrase laisserait croire qu'il reste une CR2032 au placard. */
   repondre?: (reponse: unknown) => void;
+  /** Resolves the displayable reason of a final refusal, `null` otherwise. */
+  reportRefusal?: (reason: string | null) => void;
 };
 
 /** Un refus tranché par le serveur (mauvaise requête, règle métier) répond
@@ -102,6 +104,10 @@ export type SuiviAction = {
   /** La réponse du serveur, ou `undefined` si l'action a été refusée ou
    *  attend encore le réseau. Additif : aucun appelant existant ne la lit. */
   reponse: Promise<unknown>;
+  /** The reason a final refusal gives, as `surRefus` receives it (never a
+   *  raw schema text), or `null` when the action was sent or is queued. For
+   *  a screen whose own overlay hides the panel's banner. Additive. */
+  refusal: Promise<string | null>;
 };
 
 const CLE_STOCKAGE = 'home_stock.file';
@@ -137,9 +143,11 @@ export class FileAttente {
     const sort = new Promise<ResultatAction>((resolve) => { resoudre = resolve; });
     let repondre!: (reponse: unknown) => void;
     const reponse = new Promise<unknown>((resolve) => { repondre = resolve; });
-    this.actions.push({ type, charge: contenu, resoudre, repondre });
+    let reportRefusal!: (reason: string | null) => void;
+    const refusal = new Promise<string | null>((resolve) => { reportRefusal = resolve; });
+    this.actions.push({ type, charge: contenu, resoudre, repondre, reportRefusal });
     this.ecrire();
-    return { cle: contenu.idempotency_key as string, sort, reponse };
+    return { cle: contenu.idempotency_key as string, sort, reponse, refusal };
   }
 
   size(): number {
@@ -203,6 +211,7 @@ export class FileAttente {
           this.ecrire();
           action.resoudre?.('refusee');
           action.repondre?.(undefined);
+          action.reportRefusal?.(messageAffichable(erreur)); // policy: allow-fr (pre-existing names)
           this.surRefus?.(action, messageAffichable(erreur));
           continue;
         }
@@ -217,8 +226,10 @@ export class FileAttente {
         for (const restante of this.actions) {
           restante.resoudre?.('en-attente');
           restante.repondre?.(undefined);
+          restante.reportRefusal?.(null);
           restante.resoudre = undefined;
           restante.repondre = undefined;
+          restante.reportRefusal = undefined;
         }
         return;
       }
@@ -226,6 +237,7 @@ export class FileAttente {
       this.ecrire();
       action.resoudre?.('envoyee');
       action.repondre?.(reponse);
+      action.reportRefusal?.(null);
     }
   }
 

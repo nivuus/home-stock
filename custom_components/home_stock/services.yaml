@@ -171,6 +171,11 @@ set_best_before:
         « best_before: null » en mode YAML.
       required: true
       selector: { date: }
+    idempotency_key:
+      name: Clé d'idempotence
+      description: Facultative, acceptée et ignorée.
+      required: false
+      selector: { text: }
 
 finish_shopping:
   name: Terminer les courses
@@ -223,6 +228,15 @@ store_shopping_line:
       description: >-
         Fait de cet emplacement l'emplacement par défaut du produit : les
         prochaines courses le rangeront là d'elles-mêmes.
+      required: false
+      default: false
+      selector: { boolean: }
+    estimate_best_before:
+      name: Estimer la date
+      description: >-
+        Date le lot comme « Terminer les courses » : aujourd'hui plus la durée de
+        conservation habituelle du produit, marquée estimée. Sans durée connue,
+        pas de date. Exclut une date limite donnée.
       required: false
       default: false
       selector: { boolean: }

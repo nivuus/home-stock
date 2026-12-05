@@ -57,7 +57,8 @@ function luminance([r, v, b]: [number, number, number]): number {
   return 0.2126 * canal(r) + 0.7152 * canal(v) + 0.0722 * canal(b);
 }
 
-function contraste(a: [number, number, number], b: [number, number, number]): number {
+/** WCAG contrast ratio of two colours; exported for the contrast tests. */
+export function contraste(a: [number, number, number], b: [number, number, number]): number {
   const [clair, sombre] = luminance(a) > luminance(b)
     ? [luminance(a), luminance(b)] : [luminance(b), luminance(a)];
   return (clair + 0.05) / (sombre + 0.05);

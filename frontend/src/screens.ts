@@ -2,9 +2,9 @@
  *  owns the state and the navigation; this module only maps a screen to its
  *  element, so adding a screen never touches the panel's controller code.
  *
- *  Interim renders until Tasks 8 and 10 replace them: the Stock tab shows the
- *  catalogue, and the Courses tab shows the existing session screen, its cart
- *  while shopping, and a way to the put-away screen when lines wait. */
+ *  Interim render until Task 10 replaces it: the Courses tab shows the
+ *  existing session screen, its cart while shopping, and a way to the
+ *  put-away screen when lines wait. */
 import { html, nothing, type TemplateResult } from 'lit';
 import type { Connexion, Hass } from './connexion';
 import type { FileAttente } from './file-attente';
@@ -20,6 +20,7 @@ import './ecrans/panier';
 import './ecrans/session';
 import './ecrans/rangement';
 import './ecrans/catalogue';
+import './ecrans/stock';
 import './ecrans/reglages';
 import './ecrans/consommation';
 import './ecrans/journal';
@@ -48,6 +49,8 @@ export type ScreenContext = {
   lastSheet: ResumeDerniereFiche | null;
   linesToStore: LigneRangement[];
   productToEat: number | null;
+  /** The batch the batch sheet named, or `null` for FIFO's. */
+  batchToEat: number | null;
   recipe: number | null;
   recipeMeal: number | null;
   mealToValidate: number | null;
@@ -86,6 +89,11 @@ export function renderScreen(c: ScreenContext): TemplateResult | typeof nothing 
           @file-changee=${c.on.queueChanged}>
         </home-stock-rangement>`;
     case 'stock':
+      // The batch sheet is the screen's own; `manger-produit` bubbles out of it.
+      return html`
+        <home-stock-stock .connexion=${c.connexion} .file=${c.file}
+          .locale=${money?.locale ?? c.hass.language} @file-changee=${c.on.queueChanged}>
+        </home-stock-stock>`;
     case 'catalogue':
       return html`
         <home-stock-catalogue .connexion=${c.connexion} .file=${c.file} .enAttente=${c.pending}
@@ -103,7 +111,7 @@ export function renderScreen(c: ScreenContext): TemplateResult | typeof nothing 
     case 'consommation':
       return html`
         <home-stock-consommation .connexion=${c.connexion} .file=${c.file}
-          .productId=${c.productToEat}>
+          .productId=${c.productToEat} .batchId=${c.batchToEat}>
         </home-stock-consommation>`;
     case 'journal':
       return html`

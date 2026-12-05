@@ -736,13 +736,17 @@ describe('panneau : le catalogue et les réglages sont toujours atteignables', (
     return element;
   }
 
-  it('l’onglet « Stock » mène à <home-stock-catalogue>, avec connexion et file', async () => {
+  it('l’onglet « Stock » mène à <home-stock-stock>, avec connexion, file et locale', async () => {
     const hass = hassAvecReponses((msg: any) => {
       if (msg.type === 'home_stock/session/current') return Promise.resolve(null);
       if (msg.type === 'home_stock/products/list') return Promise.resolve({ products: [] });
       if (msg.type === 'home_stock/aisles/list') return Promise.resolve({ aisles: [] });
       if (msg.type === 'home_stock/locations/list') return Promise.resolve({ locations: [] });
       if (msg.type === 'home_stock/batches/list') return Promise.resolve({ batches: [] });
+      if (msg.type === 'home_stock/session/unstored') return Promise.resolve({ lines: [] });
+      if (msg.type === 'home_stock/stock/view_settings') {
+        return Promise.resolve({ expiration_alert_days: 3, today: '2026-12-05' });
+      }
       return Promise.resolve({});
     });
     const element = monter(hass);
@@ -752,12 +756,13 @@ describe('panneau : le catalogue et les réglages sont toujours atteignables', (
     await cliquerOnglet(element, 'stock');
     await (element as any).updateComplete;
 
-    // Until Task 8, the Stock tab renders the catalogue.
     expect(element.ecran).toBe('stock');
-    const catalogue = element.shadowRoot!.querySelector('home-stock-catalogue') as any;
-    expect(catalogue).not.toBeNull();
-    expect(catalogue.connexion).toBeDefined();
-    expect(catalogue.file).toBeDefined();
+    expect(element.shadowRoot!.querySelector('home-stock-catalogue')).toBeNull();
+    const stock = element.shadowRoot!.querySelector('home-stock-stock') as any;
+    expect(stock).not.toBeNull();
+    expect(stock.connexion).toBeDefined();
+    expect(stock.file).toBeDefined();
+    expect(stock.locale).toBe('fr');
   });
 
   it('Plus → Réglages mène à <home-stock-reglages>, avec connexion et file', async () => {
@@ -878,7 +883,7 @@ describe('panneau : le journal et l’écran « manger »', () => {
     expect(panneau.shadowRoot.querySelector('home-stock-consommation').productId).toBe(42);
   });
 
-  it('revient au scanner quand une consommation est enregistrée', async () => {
+  it('remonte à son parent (le Stock, ouvert directement) quand une consommation est enregistrée', async () => {
     const panneau = await monterPanneau();
     panneau.ecran = 'consommation';
     await panneau.updateComplete;
@@ -886,7 +891,7 @@ describe('panneau : le journal et l’écran « manger »', () => {
       ?.dispatchEvent(new CustomEvent('consommation-enregistree',
                                       { bubbles: true, composed: true }));
     await panneau.updateComplete;
-    expect(panneau.ecran).toBe('scanner');
+    expect(panneau.ecran).toBe('stock');
   });
 
   it('l’URL /log mène à <home-stock-journal>, avec connexion', async () => {
@@ -1479,13 +1484,15 @@ describe('la navigation du lot 4', () => {
 // vérificateur de rendu, qui ne fournit aucun `narrow`.
 
 /** Les sept écrans que la largeur sert, plus `planning` qui la recevait déjà. */
-const ECRANS_DENSES = ['stock', 'catalogue', 'journal', 'liste', 'reglages', 'ticket',
+const ECRANS_DENSES = ['catalogue', 'journal', 'liste', 'reglages', 'ticket',
                        'equipements', 'piles', 'planning'] as const;
 
 /** Les dix autres. Une main, debout, ou un magasin : la largeur ne leur
  *  apporte rien, et une mise en page conditionnelle est une seconde mise en
  *  page à tenir. */
-const ECRANS_ETROITS = ['scanner', 'fiche', 'rangement', 'courses', 'plus',
+// `stock` left the dense list with Task 8: the Stock tab is one column of
+// cards, like Plus, at every width.
+const ECRANS_ETROITS = ['stock', 'scanner', 'fiche', 'rangement', 'courses', 'plus',
                         'recettes', 'recette', 'validation', 'consommation'] as const;
 
 /** De quoi laisser CHAQUE écran se charger sans lever : ce bloc les monte
@@ -1493,6 +1500,8 @@ const ECRANS_ETROITS = ['scanner', 'fiche', 'rangement', 'courses', 'plus',
  *  explose au chargement produirait un rejet non capturé — du bruit qui n'a
  *  rien à voir avec ce qu'on mesure ici, et qui fait sortir vitest en erreur. */
 const REPONSES_VIDES: Record<string, unknown> = {
+  'home_stock/session/unstored': { lines: [] },
+  'home_stock/stock/view_settings': { expiration_alert_days: 3, today: '2026-08-21' },
   'home_stock/session/current': null,
   'home_stock/products/list': { products: [] },
   'home_stock/aisles/list': { aisles: [] },
@@ -1515,7 +1524,7 @@ const REPONSES_VIDES: Record<string, unknown> = {
 };
 
 const BALISE_ECRAN: Record<string, string> = {
-  scanner: 'home-stock-scanner', fiche: 'home-stock-fiche', stock: 'home-stock-catalogue',
+  scanner: 'home-stock-scanner', fiche: 'home-stock-fiche', stock: 'home-stock-stock',
   rangement: 'home-stock-rangement', courses: 'home-stock-session', plus: 'home-stock-plus',
   catalogue: 'home-stock-catalogue', reglages: 'home-stock-reglages',
   consommation: 'home-stock-consommation', journal: 'home-stock-journal',

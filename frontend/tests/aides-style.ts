@@ -36,9 +36,60 @@ export function regleDe(feuille: string, selecteur: string): string {
   // `[^{}]+\{[^{}]*\}` ignore naturellement les enveloppes @media : leur
   // en-tête est suivi d'un `{`, jamais d'un corps sans accolade, et les règles
   // qu'elles contiennent sont retrouvées une à une.
-  for (const regle of feuille.match(/[^{}]+\{[^{}]*\}/g) ?? []) {
+  // Comments go first: one placed before a rule would otherwise read as part
+  // of its selector list, and one inside a body as part of a declaration.
+  const sansCommentaires = feuille.replace(/\/\*[\s\S]*?\*\//g, '');
+  for (const regle of sansCommentaires.match(/[^{}]+\{[^{}]*\}/g) ?? []) {
     const [tete, corps] = regle.split('{');
     if (tete.split(',').some((s) => s.trim() === selecteur)) return corps;
   }
   return '';
+}
+
+/** The value of `property` in a rule body isolated by `regleDe`, or `''`
+ *  when the rule does not declare it. */
+export function declarationValue(body: string, property: string): string {
+  for (const declaration of body.split(';')) {
+    const colon = declaration.indexOf(':');
+    if (colon < 0) continue;
+    if (declaration.slice(0, colon).trim() === property) return declaration.slice(colon + 1).trim();
+  }
+  return '';
+}
+
+/** The custom properties a sheet declares on `:host`: the `tokens.ts` table,
+ *  read from the source rather than copied into a test. */
+export function hostVariables(sheet: string): Record<string, string> {
+  const variables: Record<string, string> = {};
+  for (const declaration of regleDe(sheet, ':host').split(';')) {
+    const colon = declaration.indexOf(':');
+    const name = declaration.slice(0, colon).trim();
+    if (colon > 0 && name.startsWith('--')) variables[name] = declaration.slice(colon + 1).trim();
+  }
+  return variables;
+}
+
+/** Resolves `var(--x, fallback)` the way a browser computes it: the variable
+ *  when defined, else its fallback, recursively. jsdom does not; without this
+ *  a contrast test could only read constants written in the test itself, and
+ *  could never fail. */
+export function resolveVar(value: string, variables: Record<string, string>, depth = 0): string {
+  const text = value.trim();
+  if (!text.startsWith('var(')) return text;
+  if (depth > 20) throw new Error(`Circular variables: ${value}`);
+  let level = 0;
+  let comma = -1;
+  let end = -1;
+  for (let i = 4; i < text.length; i += 1) {
+    const c = text[i];
+    if (c === '(') level += 1;
+    else if (c === ')') {
+      if (level === 0) { end = i; break; }
+      level -= 1;
+    } else if (c === ',' && level === 0 && comma < 0) comma = i;
+  }
+  const name = text.slice(4, comma >= 0 ? comma : end).trim();
+  if (name in variables) return resolveVar(variables[name], variables, depth + 1);
+  if (comma < 0) return '';
+  return resolveVar(text.slice(comma + 1, end), variables, depth + 1);
 }

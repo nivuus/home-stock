@@ -6,9 +6,10 @@ Assistant; the websocket command and the service at the end of the file.
 from __future__ import annotations
 
 import itertools
-from datetime import date
+from datetime import date, timedelta
 
 import pytest
+import voluptuous as vol
 from homeassistant.core import HomeAssistant
 
 from custom_components.home_stock.application import StockManager
@@ -305,6 +306,51 @@ def test_putting_a_leftover_away_can_teach_the_product_its_location(service):
     assert repo.get_product(service.manager.db.read(), 3)["default_location_id"] == 2
 
 
+def _shelf_lives(service, product_id):
+    return repo.recent_shelf_lives(service.manager.db.read(), product_id)
+
+
+def test_an_estimated_put_away_dates_it_like_finish_and_marks_it(service):
+    with service.manager.db.write() as conn:
+        conn.execute("UPDATE product SET default_shelf_life_days = 7 WHERE id = 3")
+    session = service.start(store="Leclerc")
+    (mystery,) = _scan(service, MYSTERY)
+    _finish(service, session["id"])
+    learned_before = _shelf_lives(service, 3)
+
+    service.store_line(mystery, location_id=2, best_before=None,
+                       estimate_best_before=True, remember_location=True)
+
+    (batch,) = _batches(service)
+    assert (batch["best_before"], batch["best_before_estimated"]) == ("2026-12-12", 1)
+    # The guess is not a sample: learning sees exactly what it saw before.
+    assert _shelf_lives(service, 3) == learned_before == []
+    assert repo.get_product(service.manager.db.read(), 3)["default_shelf_life_days"] == 7
+
+
+def test_an_estimated_put_away_without_a_shelf_life_has_no_date(service):
+    session = service.start(store="Leclerc")
+    (mystery,) = _scan(service, MYSTERY)
+    _finish(service, session["id"])
+
+    service.store_line(mystery, location_id=2, best_before=None, estimate_best_before=True)
+
+    (batch,) = _batches(service)
+    assert (batch["best_before"], batch["best_before_estimated"]) == (None, 0)
+
+
+def test_a_date_and_an_estimate_together_are_refused(service):
+    session = service.start(store="Leclerc")
+    (mystery,) = _scan(service, MYSTERY)
+    _finish(service, session["id"])
+
+    with pytest.raises(ValueError):
+        service.store_line(mystery, location_id=2, best_before="2026-12-20",
+                           estimate_best_before=True)
+
+    assert _batches(service) == []
+
+
 def test_putting_a_line_away_does_not_teach_a_location_unless_asked(service):
     session = service.start(store="Leclerc")
     (mystery,) = _scan(service, MYSTERY)
@@ -545,3 +591,39 @@ async def test_the_service_puts_a_leftover_away_and_remembers_its_place(hass, tr
     assert result["already_stored"] is False
     product = repo.get_product(entry.runtime_data.manager.db.read(), product_id)
     assert product["default_location_id"] == 1
+
+
+async def test_the_websocket_estimates_a_leftover_date_on_request(hass, trip):
+    entry, client, session_id, (_stocked, homeless), product_id = trip
+    await _ws(client, "home_stock/session/finish", session_id=session_id)
+    with entry.runtime_data.manager.db.write() as conn:
+        conn.execute("UPDATE product SET default_shelf_life_days = 4 WHERE id = ?",
+                     (product_id,))
+
+    stored = await _ws(client, "home_stock/session/store_line", line_id=homeless,
+                       location_id=1, remember_location=True, estimate_best_before=True)
+
+    assert stored["success"] is True, stored
+    batch = entry.runtime_data.manager.db.read().execute(
+        "SELECT best_before, best_before_estimated FROM batch WHERE id = ?",
+        (stored["result"]["batch_id"],)).fetchone()
+    today = entry.runtime_data.shopping.civil_today()
+    assert batch["best_before"] == (today + timedelta(days=4)).isoformat()
+    assert batch["best_before_estimated"] == 1
+
+
+async def test_both_surfaces_refuse_a_date_with_an_estimate_on_a_real_line(hass, trip):
+    entry, client, session_id, (_stocked, homeless), _ = trip
+    await _ws(client, "home_stock/session/finish", session_id=session_id)
+    payload = {"line_id": homeless, "location_id": 1, "best_before": "2026-12-20",
+               "estimate_best_before": True}
+
+    answer = await _ws(client, "home_stock/session/store_line", **payload)
+    assert answer["success"] is False
+    with pytest.raises(vol.Invalid):
+        await hass.services.async_call("home_stock", "store_shopping_line", payload,
+                                       blocking=True, return_response=True)
+
+    count = entry.runtime_data.manager.db.read().execute(
+        "SELECT COUNT(*) FROM batch WHERE best_before = '2026-12-20'").fetchone()[0]
+    assert count == 0

@@ -217,6 +217,10 @@
         "best_before": {
           "name": "Best-before date",
           "description": "The new best-before date. Required: to remove the date, pass \"best_before: null\" in YAML mode."
+        },
+        "idempotency_key": {
+          "name": "Idempotency key",
+          "description": "Optional, accepted and ignored."
         }
       }
     },
@@ -253,6 +257,10 @@
         "remember_location": {
           "name": "Remember the location",
           "description": "Makes this location the product's default location: the next shopping trips will put it there on their own."
+        },
+        "estimate_best_before": {
+          "name": "Estimate the date",
+          "description": "Dates the batch like \"Finish shopping\": today plus the product's usual shelf life, marked estimated. No known shelf life, no date. Excludes a given best-before date."
         },
         "idempotency_key": {
           "name": "Idempotency key",

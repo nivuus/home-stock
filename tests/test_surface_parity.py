@@ -104,6 +104,12 @@ CAS_LIMITES = [
      {"line_id": 1, "location_id": 1, "remember_location": "oui"}, "refusé"),
     ("home_stock/session/store_line", "store_shopping_line",
      {"line_id": 1, "location_id": 1, "best_before": "2026-02-30"}, "refusé"),
+    # Estimate the date from the shelf life, or give one: never both.
+    ("home_stock/session/store_line", "store_shopping_line",
+     {"line_id": 1, "location_id": 1, "best_before": "2026-12-20",
+      "estimate_best_before": True}, "refusé"),
+    ("home_stock/session/store_line", "store_shopping_line",
+     {"line_id": 1, "location_id": 1, "estimate_best_before": "oui"}, "refusé"),
     # Déplacer un lot : mêmes champs des deux côtés. L'emplacement inconnu et
     # le cas accepté dépendent d'un lot en stock : plus bas, sur un lot réel.
     ("home_stock/batch/transfer", "transfer_batch",

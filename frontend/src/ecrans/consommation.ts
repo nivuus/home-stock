@@ -1,5 +1,8 @@
 /** L'écran « manger » : ce qui sort du stock, et pour qui.
  *
+ *  Opened from the Stock tab's batch sheet, it aims at the batch named in
+ *  `batchId` (`product/get` with `batch_id`), not FIFO's. Otherwise:
+ *
  *  Il vise TOUJOURS le lot que le FIFO prendrait — le plus ancien lot ouvert
  *  du produit — et le dit. Les raccourcis sont calculés sur le reste de CE
  *  lot ; le pavé numérique, lui, accepte davantage, et la sortie déborde
@@ -62,6 +65,8 @@ export class EcranConsommation extends LitElement {
   @property({ attribute: false }) connexion?: Connexion;
   @property({ attribute: false }) file?: FileAttente;
   @property({ type: Number }) productId: number | null = null;
+  /** The batch to eat from, named by the batch sheet; `null` aims at FIFO's. */
+  @property({ attribute: false }) batchId: number | null = null;
 
   @state() produit: { id: number; name: string; base_unit: UniteBase } | null = null;
   @state() lot: { id: number; remaining: number; best_before: string | null } | null = null;
@@ -93,8 +98,9 @@ export class EcranConsommation extends LitElement {
   /** Charge le produit, son lot FIFO et sa portion en un aller-retour. */
   private async charger(): Promise<void> {
     if (!this.connexion || this.productId === null) return;
-    const reponse = await this.connexion.appeler('home_stock/product/get',
-                                                 { product_id: this.productId }) as any;
+    const query: Record<string, number> = { product_id: this.productId };
+    if (this.batchId !== null) query.batch_id = this.batchId;
+    const reponse = await this.connexion.appeler('home_stock/product/get', query) as any;
     this.produit = reponse.produit ?? reponse.product;
     this.lot = reponse.next_batch;
     this.portion = reponse.suggested_portion;
