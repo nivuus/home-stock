@@ -174,9 +174,12 @@ describe('filterProducts', () => {
 
 function monter(props: { connexion?: Connexion; file?: unknown; enAttente?: number } = {}) {
   const element = document.createElement('home-stock-catalogue') as HTMLElement & {
-    connexion?: Connexion; file?: unknown; enAttente: number; large: boolean;
+    connexion?: Connexion; file?: unknown; enAttente: number; large: boolean; locale: string;
     updateComplete: Promise<boolean>;
   };
+  // The HA locale, as screens.ts passes it: « 1,5 » is French input, never
+  // left to the default locale of the machine running the tests.
+  element.locale = 'fr';
   if (props.connexion) element.connexion = props.connexion;
   if (props.file) element.file = props.file;
   if (props.enAttente !== undefined) element.enAttente = props.enAttente;

@@ -6,7 +6,7 @@
   "scripts": {
     "build": "rollup -c",
     "check-bundle": "node outils/check-bundle.mjs",
-    "test": "vitest run",
+    "test": "LC_ALL=en_US.UTF-8 vitest run",
     "typecheck": "tsc --noEmit",
     "verifier": "node outils/verifier-rendu.mjs"
   },
