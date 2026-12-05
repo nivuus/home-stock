@@ -1,4 +1,4 @@
-// policy: allow-long-file -- 890 lines (915 before history moved to shell/navigation.ts).
+// policy: allow-long-file -- 893 lines (915 before history moved to shell/navigation.ts).
 // Splitting the panel along its screens is its own change.
 import { LitElement, html, css, nothing, type PropertyValues } from 'lit';
 import { customElement, property, state } from 'lit/decorators.js';
@@ -140,6 +140,9 @@ export class PanneauGardeManger extends LitElement {
   willUpdate(changees: PropertyValues): void {
     if (!changees.has('route')) return;
     const path = this.route?.path ?? '';
+    // The pop of an unwind lands on an entry about to be replaced: showing
+    // it would mount a screen (or arm the put-away guard) for nothing.
+    if (this.nav.isUnwindEcho(path)) return;
     if (path === this.lastAppliedPath) return;
     this.lastAppliedPath = path;
     this.appliquerChemin(path);

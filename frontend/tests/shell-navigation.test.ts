@@ -11,6 +11,13 @@ function arriveAt(path: string, state: NavState | null = null): void {
   window.history.replaceState(state, '', `${PREFIX}${path}`);
 }
 
+/** Resolves once the pending traversal has fired `popstate` and every
+ *  listener registered before this one has run. */
+function popped(): Promise<void> {
+  return new Promise((resolve) => window.addEventListener('popstate',
+    () => setTimeout(resolve, 0), { once: true }));
+}
+
 function newNavigator(start: Ecran | null) {
   const shown: Array<[Ecran, string | null]> = [];
   const nav = new Navigator(() => PREFIX, (screen, path) => { shown.push([screen, path]); });
@@ -93,7 +100,7 @@ describe('Navigator', () => {
     nav.go('recette', 12);
     expect(pushState).toHaveBeenCalledTimes(1);
     expect(window.location.pathname).toBe('/home-stock/recipe/12');
-    expect(window.history.state).toEqual({ hs: 1, screen: 'recette', parentPath: '/recipes' });
+    expect(window.history.state).toEqual({ hs: 1, screen: 'recette', parentPath: '/recipes', depth: 1 });
     expect(announced).toEqual([{ replace: false }]);
 
     pushState.mockClear();
@@ -135,13 +142,13 @@ describe('Navigator', () => {
     expect(back).not.toHaveBeenCalled();
     expect(window.location.pathname).toBe('/home-stock/recipes');
     // The entry beneath is still the planner: one more ← goes back to it.
-    expect(window.history.state).toEqual({ hs: 1, screen: 'recettes', parentPath: '/planner' });
+    expect(window.history.state).toEqual({ hs: 1, screen: 'recettes', parentPath: '/planner', depth: 1 });
     nav.back('recettes');
     expect(back).toHaveBeenCalledTimes(1);
   });
 
   it('ne se fie pas à un état laissé par un autre écran', () => {
-    arriveAt('/item/123', { hs: 1, screen: 'recette', parentPath: '/list' });
+    arriveAt('/item/123', { hs: 1, screen: 'recette', parentPath: '/list', depth: 0 });
     const { nav } = newNavigator('fiche');
     const back = vi.spyOn(window.history, 'back').mockImplementation(() => {});
 
@@ -150,13 +157,18 @@ describe('Navigator', () => {
     expect(window.location.pathname).toBe('/home-stock/list');
   });
 
-  it('garde l’entrée du dessous à travers un remplacement', () => {
-    // List → (push) scanner → (replace) item sheet → ← must still pop to the list.
+  it('Liste → Scanner → Fiche : la fiche finit empilée sur la liste', async () => {
+    // Scanner → item sheet is sideways from a pushed entry: unwind to the
+    // list, then the sheet is a detail of the list and is pushed over it.
     arriveAt('/list');
     const { nav } = newNavigator('liste');
     nav.go('scanner');
+    const landed = popped();
     nav.go('fiche', '3229820129488');
-    expect(window.history.state).toEqual({ hs: 1, screen: 'fiche', parentPath: '/list' });
+    await landed;
+    expect(window.location.pathname).toBe('/home-stock/item/3229820129488');
+    expect(window.history.state)
+      .toEqual({ hs: 1, screen: 'fiche', parentPath: '/list', depth: 1 });
     const back = vi.spyOn(window.history, 'back').mockImplementation(() => {});
 
     nav.back('fiche');
@@ -208,5 +220,90 @@ describe('Navigator', () => {
     expect(window.location.pathname).toBe('/home-stock/shopping');
     expect(shown).toEqual([['ticket', null]]);
     expect(announced).toEqual([]);
+  });
+
+  // --- leaving a pushed detail sideways unwinds it first ---------------------
+
+  it('Recettes → recette → Courses : un Retour quitte le panneau, sans Recettes', async () => {
+    window.history.replaceState(null, '', '/lovelace/0');
+    window.history.pushState(null, '', `${PREFIX}/recipes`);   // HA opens the panel
+    const { nav, shown } = newNavigator('recettes');
+    nav.go('recette', 12);
+
+    const landed = popped();
+    nav.go('liste');
+    // Nothing is shown until the pop has landed.
+    expect(shown).toEqual([['recette', '/recipe/12']]);
+    await landed;
+
+    expect(window.location.pathname).toBe('/home-stock/list');
+    expect(window.history.state).toEqual({ hs: 1, screen: 'liste', parentPath: null, depth: 0 });
+    expect(shown[shown.length - 1]).toEqual(['liste', '/list']);
+    expect(announced[announced.length - 1]).toEqual({ replace: true });
+
+    const left = popped();
+    window.history.back();
+    await left;
+    expect(window.location.pathname).toBe('/lovelace/0');
+  });
+
+  it('d’une recette à une autre : la seconde remplace la première, sur Recettes', async () => {
+    arriveAt('/recipes');
+    const { nav } = newNavigator('recettes');
+    nav.go('recette', 12);
+    const lengthAfterFirst = window.history.length;
+    const landed = popped();
+    nav.go('recette', 13);
+    await landed;
+    expect(window.location.pathname).toBe('/home-stock/recipe/13');
+    expect(window.history.state)
+      .toEqual({ hs: 1, screen: 'recette', parentPath: '/recipes', depth: 1 });
+    expect(window.history.length).toBe(lengthAfterFirst);
+  });
+
+  it('une entrée sans `hs` (URL ouverte directement) vaut une profondeur nulle', () => {
+    arriveAt('/recipe/42');
+    const { nav, shown } = newNavigator('recette');
+    const go = vi.spyOn(window.history, 'go');
+    nav.go('liste');
+    expect(go).not.toHaveBeenCalled();
+    expect(window.location.pathname).toBe('/home-stock/list');
+    expect(shown).toEqual([['liste', '/list']]);
+  });
+
+  it('la profondeur survit à un rechargement : elle vit dans history.state', async () => {
+    window.history.replaceState(null, '', `${PREFIX}/recipes`);
+    window.history.pushState({ hs: 1, screen: 'recette', parentPath: '/recipes', depth: 1 },
+      '', `${PREFIX}/recipe/12`);
+    const { nav } = newNavigator('recette');          // a fresh page, same history
+    const landed = popped();
+    nav.go('catalogue');
+    await landed;
+    expect(window.location.pathname).toBe('/home-stock/catalog');
+    expect(window.history.state).toEqual({ hs: 1, screen: 'catalogue', parentPath: null, depth: 0 });
+  });
+
+  it('pendant le dépilement, la dernière demande gagne et ← attend', async () => {
+    arriveAt('/recipes');
+    const { nav } = newNavigator('recettes');
+    nav.go('recette', 12);
+    const landed = popped();
+    nav.go('liste');
+    nav.go('catalogue');
+    nav.back('recette');
+    await landed;
+    expect(window.location.pathname).toBe('/home-stock/catalog');
+  });
+
+  it('reconnaît l’écho de l’entrée intermédiaire, une seule fois', async () => {
+    arriveAt('/recipes');
+    const { nav } = newNavigator('recettes');
+    nav.go('recette', 12);
+    const landed = popped();
+    nav.go('liste');
+    expect(nav.isUnwindEcho('/recipe/12')).toBe(true);   // still popping
+    await landed;
+    expect(nav.isUnwindEcho('/recipes')).toBe(true);
+    expect(nav.isUnwindEcho('/recipes')).toBe(false);
   });
 });

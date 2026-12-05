@@ -19,6 +19,11 @@ const REPONSES_VIDES: Record<string, unknown> = {
   'home_stock/equipment/list': { equipment: [] },
   'home_stock/recipes/list': { recipes: [] },
   'home_stock/meals/list': { meals: [] },
+  'home_stock/journal/series': { granularity: 'day', buckets: [] },
+  'home_stock/journal/day': {
+    food_day: '2026-08-21', start: '2026-08-21T02:00:00', end: '2026-08-22T02:00:00',
+    entries: [], totals: { kcal: 0, cost: 0, waste_cost: 0, unvalued: 0 },
+  },
   'home_stock/recipe/get': {
     recipe: { id: 12, name: 'Gratin', servings: 2, total_minutes: null, utensils: null,
               summary: null, image_url: null, language: 'fr', needs_review: 0 },
@@ -112,7 +117,7 @@ describe('panneau : routes d’URL', () => {
     expect(el.ecran).toBe('planning');
     expect(pushState).not.toHaveBeenCalled();
     expect(replaceState).toHaveBeenCalledWith(
-      { hs: 1, screen: 'planning', parentPath: null }, '', '/home-stock/planner');
+      { hs: 1, screen: 'planning', parentPath: null, depth: 0 }, '', '/home-stock/planner');
     expect(evenements).toHaveLength(1);
   });
 
@@ -149,7 +154,7 @@ describe('panneau : routes d’URL', () => {
     await el.updateComplete;
     expect(el.ecran).toBe('recette');
     expect(pushState).toHaveBeenCalledWith(
-      { hs: 1, screen: 'recette', parentPath: '/recipes' }, '', '/home-stock/recipe/12');
+      { hs: 1, screen: 'recette', parentPath: '/recipes', depth: 1 }, '', '/home-stock/recipe/12');
 
     const back = vi.spyOn(window.history, 'back').mockImplementation(() => {});
     el.shadowRoot!.querySelector('hs-header')!.dispatchEvent(
@@ -162,6 +167,33 @@ describe('panneau : routes d’URL', () => {
     el.route = { prefix: '/home-stock', path: '/recipes' };
     await el.updateComplete;
     expect(el.ecran).toBe('recettes');
+  });
+
+  it('Recettes → recette → Courses : l’écho de Recettes n’est jamais montré', async () => {
+    const el = await monter('/recipes');
+    // Home Assistant re-passes the route on every popstate, reading the URL.
+    const haRoute = () => {
+      el.route = { prefix: '/home-stock', path: window.location.pathname.slice('/home-stock'.length) };
+    };
+    window.addEventListener('popstate', haRoute);
+    try {
+      el.dispatchEvent(new CustomEvent('recette-ouverte', {
+        detail: { recipe_id: 12 }, bubbles: true, composed: true }));
+      await el.updateComplete;
+      const landed = new Promise((resolve) => window.addEventListener('popstate',
+        () => setTimeout(resolve, 0), { once: true }));
+      el.shadowRoot!.querySelector('hs-nav-bar')!.dispatchEvent(new CustomEvent('famille-choisie', {
+        detail: { family: 'shopping' }, bubbles: true, composed: true }));
+      await landed;
+      await el.updateComplete;
+
+      expect(el.ecran).toBe('liste');
+      expect(window.location.pathname).toBe('/home-stock/list');
+      expect(el.shadowRoot!.querySelector('home-stock-recettes')).toBeNull();
+      expect(window.history.state).toEqual({ hs: 1, screen: 'liste', parentPath: null, depth: 0 });
+    } finally {
+      window.removeEventListener('popstate', haRoute);
+    }
   });
 
   it('rend la barre et l’en-tête sur un écran ordinaire', async () => {
