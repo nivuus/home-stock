@@ -72,6 +72,10 @@ function laisserPasserLesMicrotaches(): Promise<void> {
   return new Promise((resolve) => setTimeout(resolve, 0));
 }
 
+function largeurFenetre(px: number): void {
+  Object.defineProperty(window, 'innerWidth', { value: px, configurable: true, writable: true });
+}
+
 async function monter(path: string) {
   const el = document.createElement('home-stock-panel') as HTMLElement
     & { updateComplete: Promise<unknown>; hass: Hass; route: unknown; ecran: string };
@@ -86,9 +90,13 @@ async function monter(path: string) {
   return el;
 }
 
+const LARGEUR_INITIALE = window.innerWidth;
+
 describe('panneau : routes d’URL', () => {
   beforeEach(() => { window.localStorage.clear(); });
-  afterEach(() => { document.body.innerHTML = ''; vi.restoreAllMocks(); });
+  afterEach(() => {
+    document.body.innerHTML = ''; vi.restoreAllMocks(); largeurFenetre(LARGEUR_INITIALE);
+  });
 
   it('ouvre l’écran que l’URL désigne', async () => {
     const el = await monter('/catalog');
@@ -388,7 +396,9 @@ describe('panneau : routes d’URL', () => {
   });
 
   // Every tab, not a sample: the scan belongs to the three working tabs.
+  // On a phone (412 px) it is the floating button of the bottom bar.
   it('propose le scan sur Liste, Stock et Courses, jamais sur Plus ni ses sous-pages', async () => {
+    largeurFenetre(412);
     const attendu: Array<[string, boolean]> = [
       ['/list', true], ['/stock', true], ['/shopping', true],
       ['/more', false], ['/more/planner', false], ['/more/batteries', false],
@@ -406,6 +416,7 @@ describe('panneau : routes d’URL', () => {
   // Le rond bleu muet : son seul libellé vivait dans aria-label, donc à l'œil
   // rien ne disait « scanner ». C'est le premier geste de l'application.
   it('le bouton de scan porte son nom À L’ÉCRAN, pas seulement aux lecteurs d’écran', async () => {
+    largeurFenetre(412);
     const el = await monter('/list');
     const action = el.shadowRoot!.querySelector('hs-nav-bar')!
       .shadowRoot!.querySelector('.action') as HTMLElement;
@@ -420,5 +431,95 @@ describe('panneau : routes d’URL', () => {
     await el.updateComplete;
     expect(el.ecran).toBe('scanner');
     expect(window.location.pathname).toBe('/home-stock/scan');
+  });
+});
+
+// Desktop: Home Assistant's tabbed pages (`hass-tabs-subpage`) put the tabs
+// in the toolbar and the actions at its end. No bottom bar, no second rail
+// beside HA's own sidebar.
+/** What a desktop answers to `(hover: hover) and (pointer: fine)`. jsdom
+ *  has no `matchMedia`: the panel then reads touch. */
+function pointeurSouris(souris: boolean): void {
+  Object.defineProperty(window, 'matchMedia', {
+    configurable: true, writable: true,
+    value: (query: string) => ({ matches: souris, media: query,
+      addEventListener: () => {}, removeEventListener: () => {} }),
+  });
+}
+
+describe('panneau : sur ordinateur, les onglets dans l’en-tête', () => {
+  beforeEach(() => { window.localStorage.clear(); largeurFenetre(1280); pointeurSouris(true); });
+  afterEach(() => {
+    document.body.innerHTML = ''; vi.restoreAllMocks(); largeurFenetre(LARGEUR_INITIALE);
+    delete (window as { matchMedia?: unknown }).matchMedia;
+  });
+
+  // The kitchen tablet: 1024 px in landscape, but touched. Header tabs and
+  // an unnamed icon would take its first gesture's label away.
+  it('garde la barre basse et le Scanner nommé sur un grand écran TACTILE', async () => {
+    pointeurSouris(false);
+    largeurFenetre(1024);
+    const el = await monter('/list');
+    const barre = el.shadowRoot!.querySelector('hs-nav-bar')!;
+    expect(barre.getAttribute('slot')).toBeNull();
+    await (barre as HTMLElement & { updateComplete: Promise<unknown> }).updateComplete;
+    expect(barre.shadowRoot!.querySelector('.action')!.textContent).toContain('Scanner');
+    expect(enTete(el).shadowRoot.querySelector('hs-icon-button.action')).toBeNull();
+  });
+
+  function enTete(el: HTMLElement): HTMLElement & { shadowRoot: ShadowRoot } {
+    return el.shadowRoot!.querySelector('hs-header') as HTMLElement & { shadowRoot: ShadowRoot };
+  }
+
+  it('met la seule barre d’onglets dans l’en-tête, sans barre basse', async () => {
+    const el = await monter('/stock');
+    const barres = el.shadowRoot!.querySelectorAll('hs-nav-bar');
+    expect(barres).toHaveLength(1);
+    expect(barres[0].parentElement!.tagName).toBe('HS-HEADER');
+    expect(barres[0].getAttribute('slot')).toBe('tabs');
+    await (barres[0] as HTMLElement & { updateComplete: Promise<unknown> }).updateComplete;
+    expect(barres[0].shadowRoot!.querySelector('.barre.top')).not.toBeNull();
+  });
+
+  it('ne répète pas le titre à la racine d’un onglet, le garde sur une sous-page', async () => {
+    const racine = await monter('/stock');
+    expect(enTete(racine).shadowRoot.querySelector('.titre')).toBeNull();
+    document.body.innerHTML = '';
+    const sousPage = await monter('/more/settings');
+    expect(enTete(sousPage).shadowRoot.querySelector('.titre')!.textContent!.trim()).toBe('Réglages');
+    expect(sousPage.shadowRoot!.querySelector('hs-nav-bar')).not.toBeNull();
+  });
+
+  it('porte le scan en bouton d’icône dans l’en-tête, sur les trois onglets de travail seulement', async () => {
+    const attendu: Array<[string, boolean]> = [
+      ['/list', true], ['/stock', true], ['/shopping', true], ['/more', false], ['/more/settings', false],
+    ];
+    for (const [chemin, offert] of attendu) {
+      document.body.innerHTML = '';
+      const el = await monter(chemin);
+      const action = enTete(el).shadowRoot.querySelector('hs-icon-button.action');
+      if (offert) {
+        expect(action, chemin).not.toBeNull();
+        expect(action!.getAttribute('title'), chemin).toBe('Scanner un article');
+      } else {
+        expect(action, chemin).toBeNull();
+      }
+    }
+  });
+
+  it('le bouton de l’en-tête conduit au scanner', async () => {
+    const el = await monter('/list');
+    (enTete(el).shadowRoot.querySelector('hs-icon-button.action') as HTMLElement).click();
+    await el.updateComplete;
+    expect(el.ecran).toBe('scanner');
+    expect(window.location.pathname).toBe('/home-stock/scan');
+  });
+
+  it('un onglet de l’en-tête mène à sa racine', async () => {
+    const el = await monter('/more/settings');
+    choisirOnglet(el, 'stock');
+    await el.updateComplete;
+    expect(el.ecran).toBe('stock');
+    expect(window.location.pathname).toBe('/home-stock/stock');
   });
 });

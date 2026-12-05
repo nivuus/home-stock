@@ -4,8 +4,9 @@
  *
  *  Emits `ecran-choisi` with `{ screen }`; the panel navigates. */
 import { LitElement, html, css, nothing } from 'lit';
-import { customElement } from 'lit/decorators.js';
+import { customElement, property } from 'lit/decorators.js';
 import { tokens } from '../shell/ui/tokens';
+import { pageStyles } from '../shell/ui/page-styles';
 import type { Ecran } from '../shell/destinations';
 import type { IconName } from '../shell/ui/icons';
 import '../shell/ui/hs-card';
@@ -38,12 +39,11 @@ export const PLUS_GROUPS: ReadonlyArray<PlusGroup> = [
 
 @customElement('home-stock-plus')
 export class EcranPlus extends LitElement {
-  static styles = [tokens, css`
-    :host {
-      display: block;
-      max-width: 600px; margin: 0 auto;
-      padding: var(--hs-space-4) var(--hs-space-3) var(--hs-space-6);
-    }
+  /** Desktop: the groups flow in two columns (see `pageStyles`). */
+  @property({ type: Boolean, reflect: true }) large = false;
+
+  static styles = [tokens, pageStyles, css`
+    :host { padding-bottom: var(--hs-space-6); }
     .groupe { margin-bottom: var(--hs-space-4); }
     .groupe-titre {
       margin: 0 var(--hs-space-2) var(--hs-space-2);
@@ -59,7 +59,7 @@ export class EcranPlus extends LitElement {
   };
 
   render() {
-    return PLUS_GROUPS.map((group) => html`
+    return html`<div class="cards">${PLUS_GROUPS.map((group) => html`
       <section class="groupe">
         ${group.title ? html`<h2 class="groupe-titre">${group.title}</h2>` : nothing}
         <hs-card>
@@ -67,6 +67,6 @@ export class EcranPlus extends LitElement {
             .items=${group.rows.map((r) => ({ id: r.screen, label: r.label, icon: r.icon }))}
             @hs-item-selected=${this.choose}></hs-nav-list>
         </hs-card>
-      </section>`);
+      </section>`)}</div>`;
   }
 }

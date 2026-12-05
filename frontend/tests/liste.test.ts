@@ -241,17 +241,19 @@ function monterListe(large: boolean, lignes = QUATRE_RAYONS) {
 describe('<home-stock-list> : la vue dense (lot 6)', () => {
   afterEach(() => { document.body.innerHTML = ''; });
 
-  it('range les rayons en colonnes au-delà de 1000 px', async () => {
+  it('range les rayons en colonnes au-delà de 1000 px : une carte par rayon, l’hôte marqué large', async () => {
     const e = monterListe(true);
     await e.updateComplete;
-    expect(e.shadowRoot!.querySelector('.rayons-colonnes')).not.toBeNull();
-    expect(e.shadowRoot!.querySelectorAll('.rayon')).toHaveLength(4);
+    // The columns are CSS (pageStyles, `:host([large]) .cards`): the hook is
+    // the reflected attribute, the cards sit in the `.cards` container.
+    expect(e.hasAttribute('large')).toBe(true);
+    expect(e.shadowRoot!.querySelectorAll('.cards > hs-card.rayon')).toHaveLength(4);
   });
 
   it('reste empilée en étroit', async () => {
     const e = monterListe(false);
     await e.updateComplete;
-    expect(e.shadowRoot!.querySelector('.rayons-colonnes')).toBeNull();
+    expect(e.hasAttribute('large')).toBe(false);
     expect(e.shadowRoot!.querySelectorAll('.rayon')).toHaveLength(4);
   });
 

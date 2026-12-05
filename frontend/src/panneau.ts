@@ -41,9 +41,18 @@ export class HomeStockPanel extends LitElement {
    *  the route back, so there is nothing to listen to here. */
   @property({ attribute: false }) route?: { prefix: string; path: string };
   @state() ecran: Ecran = 'scanner';
-  /** Measured on every `resize`, never guessed from a user agent: it is also
-   *  what makes it true in the render checker, which passes no `narrow`. */
+  /** The PANEL's own width, measured (ResizeObserver), never guessed from a
+   *  user agent nor taken from the window: HA's docked sidebar takes 256 px,
+   *  so a 1100 px window leaves the panel about 850 px, too narrow for the
+   *  dense layouts. The window width is only the first guess, and the
+   *  fallback where there is no ResizeObserver (jsdom). */
   @state() private measuredWide = typeof window !== 'undefined' && window.innerWidth >= 1000;
+  private resizeObserver?: ResizeObserver;
+  /** A mouse, not a finger. With HA not `narrow`, it puts the tabs in the
+   *  header as HA's own tabbed pages do. The kitchen tablet (Fire 7) is
+   *  1024 px wide in landscape, as wide as a small desktop, but it is
+   *  touched: it keeps the bottom bar and the NAMED Scanner button. */
+  @state() private finePointer = hasFinePointer();
 
   private connexion?: Connexion;
   private unsubscribe?: () => void;
@@ -81,10 +90,10 @@ export class HomeStockPanel extends LitElement {
   get repasAValider(): number | null { return this.details.mealToValidate; }
   get ticketOuvert(): ReceiptData | null { return this.details.receipt; }
 
-  /** Wider than 1000 px, unless the host says it is narrow: the sidebar
-   *  unfolded on a wide tablet leaves the panel far less than `innerWidth`,
-   *  and a dense layout squeezed into 400 px is worse than the narrow one.
-   *  The host wins over the measure, never the reverse. */
+  /** The panel itself wider than 1000 px (see `measuredWide`), unless the
+   *  host says it is narrow: a dense layout squeezed into 400 px is worse
+   *  than the narrow one. The host wins over the measure, never the
+   *  reverse. */
   get large(): boolean {
     return this.measuredWide && !this.narrow;
   }
@@ -134,6 +143,13 @@ export class HomeStockPanel extends LitElement {
     this.connexion = new Connexion(this.hass);
     super.connectedCallback();
     window.addEventListener('resize', this.onResize);
+    if (typeof ResizeObserver === 'function') {
+      this.resizeObserver = new ResizeObserver((entries) => {
+        const width = entries[entries.length - 1]?.contentRect.width;
+        if (width) this.measuredWide = width >= 1000;
+      });
+      this.resizeObserver.observe(this);
+    }
     this.addEventListener('hs-overlay-open', this.onOverlayOpen as EventListener);
     this.nav.attach();
     void this.connexion.abonner(() => {
@@ -153,6 +169,8 @@ export class HomeStockPanel extends LitElement {
     this.unsubscribe?.();
     this.unsubscribe = undefined;
     window.removeEventListener('resize', this.onResize);
+    this.resizeObserver?.disconnect();
+    this.resizeObserver = undefined;
     this.removeEventListener('hs-overlay-open', this.onOverlayOpen as EventListener);
     this.nav.detach();
   }
@@ -163,7 +181,8 @@ export class HomeStockPanel extends LitElement {
   };
 
   private onResize = (): void => {
-    this.measuredWide = window.innerWidth >= 1000;
+    if (!this.resizeObserver) this.measuredWide = window.innerWidth >= 1000;
+    this.finePointer = hasFinePointer();
   };
 
   /** The item sheet resolved the article. During a trip it joins the cart,
@@ -215,7 +234,8 @@ export class HomeStockPanel extends LitElement {
     const d = this.details;
     return renderShell({
       current: this.ecran, tab: this.nav.tabFor(this.ecran), hass: this.hass, narrow: this.narrow,
-      large: this.large, pending: this.queue.pending, error: this.queue.error,
+      headerTabs: !this.narrow && this.finePointer,
+      pending: this.queue.pending, error: this.queue.error,
       badges: { shopping: this.shopping.badge }, action: this.primaryAction,
       // The item sheet leaves the screen to the camera: no tab bar. The
       // header stays: `/item/<code>` is a shareable URL, it needs a way out.
@@ -275,4 +295,12 @@ export class HomeStockPanel extends LitElement {
     // only when the theme moved, not on every lamp's state.
     if (changed.has('hass') && this.themeChanged()) appliquerCouleursDeTexte(this); // policy: allow-fr
   }
+}
+
+/** Hover and a fine pointer: what Home Assistant's desktop has and a touch
+ *  screen has not. No `matchMedia` (jsdom) reads as touch, the safe side:
+ *  the bottom bar works everywhere. */
+function hasFinePointer(): boolean {
+  return typeof window !== 'undefined' && typeof window.matchMedia === 'function'
+    && window.matchMedia('(hover: hover) and (pointer: fine)').matches;
 }

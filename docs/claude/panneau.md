@@ -41,6 +41,18 @@ résumé, la largeur mesurée et les couleurs de texte du thème. Le reste est e
 
 `screens.ts` associe l'écran à son élément, `shell/layout.ts` dessine le cadre.
 
+**Téléphone, tablette, ordinateur.** Deux réglages indépendants :
+- `large` = largeur **du panneau lui-même** ≥ 1000 px (ResizeObserver ; la barre latérale de HA
+  prend 256 px) et HA pas `narrow`. Il règle le contenu : les quatre écrans d'onglet partagent
+  `shell/ui/page-styles.ts` (600 px en étroit ; 1040 px en large, cartes du conteneur `.cards`
+  sur une grille de deux colonnes, pas des colonnes CSS qui font sauter les cartes quand on coche).
+  L'hôte reflète `large` en attribut pour ce CSS.
+- `headerTabs` = HA pas `narrow` **et** souris (`(hover: hover) and (pointer: fine)`). Comme
+  `hass-tabs-subpage` de HA : onglets texte soulignés dans l'en-tête (`hs-nav-bar top`, slot
+  `tabs` de `hs-header`), titre masqué à la racine d'un onglet, gardé sur une sous-page, scan en
+  bouton d'icône au bout de l'en-tête. Sinon (téléphone, tablette cuisine tactile en 1024 px) :
+  barre basse et bouton flottant « Scanner » nommé.
+
 Les gros écrans sont découpés de la même façon (contrôleurs rendus dans le shadow root de
 l'hôte) : `fiche` (+ `fiche-model`, `fiche-conversion`), `journal` (+ `journal-model`,
 `journal-corrections`), `catalogue` (+ `catalogue-model`, `catalogue-edition`), `reglages`

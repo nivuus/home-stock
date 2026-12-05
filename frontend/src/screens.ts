@@ -86,7 +86,7 @@ export function renderScreen(c: ScreenContext): TemplateResult | typeof nothing 
       return html`
         <home-stock-courses .connexion=${c.connexion} .file=${c.file} .money=${money}
           .locale=${locale} .timeZone=${c.hass.config.time_zone}
-          .session=${c.session} .finished=${c.finishedTrip}
+          .session=${c.session} .finished=${c.finishedTrip} .large=${c.large}
           @session-changee=${c.on.sessionChanged} @terminer-courses=${c.on.finish}
           @courses-fermees=${c.on.finishedClosed} @file-changee=${c.on.queueChanged}>
         </home-stock-courses>`;
@@ -94,7 +94,7 @@ export function renderScreen(c: ScreenContext): TemplateResult | typeof nothing 
       // The batch sheet is the screen's own; `manger-produit` bubbles out of it.
       return html`
         <home-stock-stock .connexion=${c.connexion} .file=${c.file}
-          .locale=${locale} @file-changee=${c.on.queueChanged}>
+          .locale=${locale} .large=${c.large} @file-changee=${c.on.queueChanged}>
         </home-stock-stock>`;
     case 'catalogue':
       return html`
@@ -104,7 +104,7 @@ export function renderScreen(c: ScreenContext): TemplateResult | typeof nothing 
         </home-stock-catalogue>`;
     case 'plus':
       return html`
-        <home-stock-plus @ecran-choisi=${(e: CustomEvent<{ screen: Ecran }>) =>
+        <home-stock-plus .large=${c.large} @ecran-choisi=${(e: CustomEvent<{ screen: Ecran }>) =>
           c.on.navigate(e.detail.screen)}></home-stock-plus>`;
     case 'reglages':
       return html`

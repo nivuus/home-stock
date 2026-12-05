@@ -17,6 +17,8 @@ import { customElement, property, state } from 'lit/decorators.js';
 import type { Connexion } from '../connexion';
 import type { FileAttente } from '../file-attente';
 import { tokens } from '../shell/ui/tokens';
+import { pageStyles } from '../shell/ui/page-styles';
+import '../shell/ui/hs-card';
 import { formatMoney, type MoneyFormat } from '../money';
 import { formatNumber } from '../nombres';
 
@@ -131,7 +133,7 @@ export class EcranListe extends LitElement {
    *  le panneau, qui la MESURE (`window.innerWidth`) et laisse un hôte étroit
    *  la refuser. Faux par défaut : l'écran étroit reste la mise en page de
    *  référence, et c'est la large qui doit se justifier. */
-  @property({ type: Boolean }) large = false;
+  @property({ type: Boolean, reflect: true }) large = false;
   /** Toute écriture passe par la file : cet écran se lit debout dans un
    *  rayon, l'endroit où le réseau lâche le plus souvent. */
   @property({ attribute: false }) file?: FileAttente;
@@ -252,6 +254,7 @@ export class EcranListe extends LitElement {
     const ouvertes = visibles.filter((l) => !this.estCochee(l));
     const cochees = visibles.filter((l) => this.estCochee(l));
     const estimation = data.estimate;
+    const inCartTitle = `Dans le chariot (${cochees.length})`; // policy: allow-fr (existing name)
     return html`
       <section class="bandeau">
         <p class="magasin">${data.store_name ?? 'Ordre par défaut'}</p>
@@ -280,32 +283,28 @@ export class EcranListe extends LitElement {
         <p class="vide">Rien à acheter pour l’instant.</p>
       ` : nothing}
 
-      ${(() => {
-        const rayons = grouperListeParRayon(ouvertes).map((groupe) => html`
-          <section class="rayon">
+      <!-- One card per aisle, like the Stock's per location; when wide
+           they flow in two columns (pageStyles) — same lines, same
+           commands, widening adds no data. -->
+      <div class="cards">
+        ${/* policy: allow-fr (existing names) */ grouperListeParRayon(ouvertes).map((groupe) => html`
+          <hs-card class="rayon">
             <h3 class="rayon-nom">${groupe.rayon}</h3>
             ${groupe.lignes.map((ligne) => this.rendreLigne(ligne, false))}
-          </section>
-        `);
-        // Au-delà de 1000 px les rayons cessent d'être empilés : une ligne de
-        // courses est COURTE mais large, et quatre rayons les uns sous les
-        // autres imposent de défiler pour une information qui tient sur un
-        // écran. Rien d'autre ne change : mêmes lignes, mêmes commandes, même
-        // texte — élargir n'ajoute pas une donnée.
-        return this.large ? html`<div class="rayons-colonnes">${rayons}</div>` : rayons;
-      })()}
-
-      ${cochees.length > 0 ? html`
-        <section class="cochees">
-          <h3 class="rayon-nom">Dans le chariot (${cochees.length})</h3>
-          ${cochees.map((ligne) => this.rendreLigne(ligne, true))}
-        </section>
-      ` : nothing}
+          </hs-card>
+        `)}
+        ${cochees.length > 0 ? html`
+          <hs-card class="rayon cochees">
+            <h3 class="rayon-nom">${inCartTitle}</h3>
+            ${cochees.map((ligne) => this.rendreLigne(ligne, true))}
+          </hs-card>
+        ` : nothing}
+      </div>
     `;
   }
 
-  static styles = [tokens, css`
-    :host { display: block; padding: 12px; box-sizing: border-box; color: var(--hs-text); }
+  static styles = [tokens, pageStyles, css`
+    :host { color: var(--hs-text); }
     .bandeau {
       display: flex; flex-wrap: wrap; align-items: baseline; gap: 8px;
       justify-content: space-between; margin-bottom: 8px;
@@ -315,15 +314,27 @@ export class EcranListe extends LitElement {
     .confiance { font-size: 0.8rem; color: var(--hs-text-2); margin: 0; flex-basis: 100%; }
     .en-attente { text-align: center; color: var(--hs-text-2); font-size: 0.85rem; margin: 4px 0 8px; }
     .ajout { display: flex; gap: 8px; margin-bottom: 8px; }
-    .champ-ajout { flex: 1; min-height: var(--hs-touch); box-sizing: border-box; font-size: 1rem; padding: 4px 8px; }
-    .ajouter {
-      min-height: var(--hs-touch); min-width: var(--hs-touch); border-radius: 8px; border: none;
-      background: var(--hs-accent); color: var(--hs-on-accent);
+    /* Same field as the Stock's search: one look for every text entry. */
+    .champ-ajout {
+      flex: 1; min-width: 0; min-height: var(--hs-touch); box-sizing: border-box;
+      padding: 0 var(--hs-space-4);
+      border: 1px solid var(--hs-divider); border-radius: var(--hs-radius-l);
+      background: var(--hs-surface); color: var(--hs-text);
+      font-family: var(--hs-font); font-size: 1rem;
     }
+    .champ-ajout::placeholder { color: var(--hs-text-2); opacity: 1; }
+    .ajouter {
+      min-height: var(--hs-touch); min-width: var(--hs-touch); padding: 0 var(--hs-space-4);
+      border-radius: var(--hs-radius-l); border: none;
+      background: var(--hs-accent); color: var(--hs-on-accent);
+      font-family: var(--hs-font); font-size: 1rem; font-weight: 500; cursor: pointer;
+    }
+    .ajout { margin-bottom: var(--hs-space-3); }
     .vide { color: var(--hs-text-2); text-align: center; }
+    .rayon { display: block; margin-bottom: var(--hs-space-3); }
     .rayon-nom {
-      margin: 16px 0 4px; font-size: 0.9rem; text-transform: uppercase;
-      color: var(--hs-text-2); letter-spacing: 0.04em;
+      margin: 0; padding: var(--hs-space-3) var(--hs-space-4) var(--hs-space-1);
+      font-size: 0.875rem; font-weight: 500; color: var(--hs-text-2);
     }
 
     /* --- la vue dense (lot 6) ---------------------------------------------
@@ -331,15 +342,12 @@ export class EcranListe extends LitElement {
        l'origine d'une ligne se cassent en trois et on perd tout le gain.
        Le remplissage automatique laisse le nombre de colonnes suivre la largeur
        réelle, plutôt que de le figer à trois. */
-    .rayons-colonnes {
-      display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
-      gap: 0 24px; align-items: start;
-    }
-    .rayons-colonnes .rayon { break-inside: avoid; }
     .ligne {
-      display: flex; align-items: center; gap: 8px; padding: 8px 0;
-      border-bottom: 1px solid var(--hs-divider);
+      display: flex; align-items: center; gap: 8px;
+      padding: var(--hs-space-1) var(--hs-space-2) var(--hs-space-1) var(--hs-space-3);
+      border-top: 1px solid var(--hs-divider);
     }
+    .rayon-nom + .ligne { border-top: none; }
     .ligne-cochee .nom { text-decoration: line-through; color: var(--hs-text-2); }
     .cocher, .decocher {
       min-width: var(--hs-touch); min-height: var(--hs-touch); border-radius: 8px; border: none; font-size: 1.3rem;

@@ -26,6 +26,7 @@ import { customElement, property, state } from 'lit/decorators.js';
 import type { Connexion } from '../connexion';
 import type { FileAttente } from '../file-attente';
 import { tokens } from '../shell/ui/tokens';
+import { pageStyles } from '../shell/ui/page-styles';
 import '../shell/ui/hs-card';
 import '../shell/ui/hs-icon';
 import './feuille-lot';
@@ -47,6 +48,8 @@ export class StockScreen extends LitElement {
   /** The person's locale (`hass.locale.language`): dates and quantities.
    *  Unset, `Intl` falls back to the runtime's own, never to a fixed one. */
   @property({ attribute: false }) locale?: string;
+  /** Desktop: the cards flow in two columns (see `pageStyles`). */
+  @property({ type: Boolean, reflect: true }) large = false;
 
   @state() private batches: NameIndex<Lot> = indexByName([]);
   @state() private locations: StockLocation[] = [];
@@ -216,6 +219,7 @@ export class StockScreen extends LitElement {
       && groups.parEmplacement.length === 0;
     return html`
       ${search}${error}
+      <div class="cards">
       ${this.putAway.render(groups.aRanger)}
       ${groups.vite.length > 0 ? html`
         <hs-card class="card card-soon">
@@ -227,6 +231,7 @@ export class StockScreen extends LitElement {
           <h2 class="card-title">${g.emplacement}</h2>
           ${g.lots.map((lot) => this.renderBatch(lot, false))}
         </hs-card>`)}
+      </div>
       ${empty && this.loaded ? html`
         <p class="empty">${this.query.trim() ? 'Rien ne correspond.' : 'Le stock est vide.'}</p>` : nothing}
       ${this.renderSheet(this.settings)}`;
@@ -242,13 +247,7 @@ export class StockScreen extends LitElement {
       </home-stock-feuille-lot>`;
   }
 
-  static styles = [tokens, PutAwayCard.styles, css`
-    :host {
-      display: block; box-sizing: border-box;
-      max-width: 600px; margin: 0 auto;
-      /* Room under the last card for the floating Scan button. */
-      padding: var(--hs-space-3) var(--hs-space-3) calc(var(--hs-touch) + var(--hs-space-6));
-    }
+  static styles = [tokens, pageStyles, PutAwayCard.styles, css`
     .search {
       display: block; width: 100%; box-sizing: border-box;
       min-height: var(--hs-touch); margin-bottom: var(--hs-space-3);

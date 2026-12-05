@@ -23,6 +23,7 @@ import type { Connexion } from '../connexion';
 import type { FileAttente } from '../file-attente';
 import type { ListData, ListLine } from './liste';
 import { tokens } from '../shell/ui/tokens';
+import { pageStyles } from '../shell/ui/page-styles';
 import '../shell/ui/hs-card';
 import './courses-panier';
 import { formatMoney, type MoneyFormat } from '../money';
@@ -66,6 +67,8 @@ export class ShoppingScreen extends LitElement {
   @property({ attribute: false }) file?: FileAttente;
   @property({ attribute: false }) money?: MoneyFormat;
   @property({ attribute: false }) locale?: string;
+  /** Desktop: the basket and the list side by side (see `pageStyles`). */
+  @property({ type: Boolean, reflect: true }) large = false;
   /** Home Assistant's time zone (`hass.config.time_zone`): the last trip's day. */
   @property({ attribute: false }) timeZone?: string;
   /** `session/current`: the open trip, or `null`. */
@@ -254,9 +257,11 @@ export class ShoppingScreen extends LitElement {
 
   private renderShopping(data: SessionData): TemplateResult {
     return html`
+      <div class="split">
+      <div class="basket-column">
       <home-stock-courses-panier .data=${data} .file=${this.file} .money=${this.money}
         .locale=${this.locale}></home-stock-courses-panier>
-      ${this.renderListCard()}
+      ${this.large ? nothing : this.renderListCard()}
       <button class="primary finish" ?disabled=${this.busy} @click=${() => this.finish(data)}>
         ${LABELS.finish}
       </button>
@@ -267,7 +272,10 @@ export class ShoppingScreen extends LitElement {
             ${LABELS.abandonConfirm}</button>
           <button class="quiet" @click=${() => { this.abandonArmed = false; }}>${LABELS.cancel}</button>
         </div>` : html`
-        <button class="quiet abandon" @click=${() => { this.abandonArmed = true; }}>${LABELS.abandon}</button>`}`;
+        <button class="quiet abandon" @click=${() => { this.abandonArmed = true; }}>${LABELS.abandon}</button>`}
+      </div>
+      ${this.large ? html`<div class="list-column">${this.renderListCard()}</div>` : nothing}
+      </div>`;
   }
 
   private renderDone(trip: FinishedTrip): TemplateResult {
@@ -300,18 +308,21 @@ export class ShoppingScreen extends LitElement {
 
   render(): TemplateResult {
     const now = shoppingState(this.session, this.finished);
+    // Before and after a trip there is one card and its buttons: kept at
+    // the narrow width even on desktop, a 1040 px wide button reads as a bar.
     return html`
-      ${now === 'termine' ? this.renderDone(this.finished!)
-        : now === 'en-magasin' ? this.renderShopping(this.session!) : this.renderBefore()}
+      ${now === 'en-magasin' ? this.renderShopping(this.session!) : html`<div class="single">${
+        now === 'termine' ? this.renderDone(this.finished!) : this.renderBefore()}</div>`}
       ${this.message ? html`<p class="message" role="status">${this.message}</p>` : nothing}`;
   }
 
-  static styles = [tokens, css`
-    :host {
-      display: block; box-sizing: border-box; max-width: 600px; margin: 0 auto;
-      /* Room under the last button for the floating Scan button. */
-      padding: var(--hs-space-3) var(--hs-space-3) calc(var(--hs-touch) + var(--hs-space-6));
-      color: var(--hs-text);
+  static styles = [tokens, pageStyles, css`
+    :host { color: var(--hs-text); }
+    .single { max-width: 600px; margin: 0 auto; }
+    home-stock-courses-panier { display: block; margin-bottom: var(--hs-space-3); }
+    :host([large]) .split {
+      display: grid; grid-template-columns: 1fr 1fr;
+      gap: var(--hs-space-4); align-items: start;
     }
     .card { display: block; margin-bottom: var(--hs-space-3); }
     .pad { padding: var(--hs-space-3) var(--hs-space-4); }
