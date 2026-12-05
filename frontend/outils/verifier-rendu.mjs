@@ -2094,6 +2094,23 @@ const NOMS_BALAYAGE = [
   'Bannière de refus (écriture rejetée par le serveur)',
   'Stock (à ranger, à consommer vite, par emplacement, tous les tons)',
   'Stock (feuille de lot ouverte, date estimée, déplacement)',
+  // Task 12: the screens under Plus, the item sheet and the eat screen now
+  // draw their controls with controlStyles (shell/ui/control-styles.ts) in
+  // hs-cards: new text/background pairs, measured under every palette.
+  'Fiche (article inconnu, plusieurs candidats)',
+  'Fiche hors courses (ranger : choix de l’emplacement)',
+  'Catalogue (quelques centaines de produits, édition ouverte)',
+  'Réglages (rayons, emplacements, resynchronisation lancée)',
+  'Réglages / Bascule (un contrôle vide, un écart, un à acquitter)',
+  'Manger (produit au gramme, portion apprise, partage ouvert)',
+  'Journal (journée chargée, barres sur quatorze jours)',
+  'Recettes (liste dense, badges à relire et non appariés)',
+  'Recette (étape avec minuteur, vue cuisine)',
+  'Planning (semaine chargée)',
+  'Validation (un ingrédient manquant, partage ouvert)',
+  'Piles (fiche ouverte, geste destructif armé)',
+  'Équipements (fiche chargée : garantie, notice, trois consommables)',
+  'Ticket (lu, deux lignes non rapprochées, écart au total, application armée)',
 ];
 
 async function executerBalayagePalettes(navigateur, urlsParPalette, cheminParEcran) {
