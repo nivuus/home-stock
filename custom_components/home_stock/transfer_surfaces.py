@@ -1,7 +1,7 @@
 """Move a batch to another location: websocket command and service.
 
 `home_stock/batch/transfer` and `home_stock.transfer_batch` — the stock
-screen's « Déplacer ». Both are thin: the rule is
+screen's move action. Both are thin: the rule is
 `StockManager.transfer_batch`. Both read the same fields, so they refuse and
 accept exactly the same inputs, and an unknown batch or location is the same
 translated refusal on both sides.

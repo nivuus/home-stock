@@ -5,8 +5,8 @@
   answers for that trip and never lands on the one open by then.
 - `home_stock/session/store_line` / `home_stock.store_shopping_line`: one
   line into stock (`ShoppingService.store_line`); `remember_location` also
-  makes the location the product's default — the « À ranger » card's tap.
-- `home_stock/session/unstored`: a read for the « À ranger » card.
+  makes the location the product's default — the put-away card's tap.
+- `home_stock/session/unstored`: a read for the put-away card.
 
 Each pair reads the same fields, so they refuse and accept exactly the
 same inputs. `idempotency_key` is accepted and ignored: both writes are

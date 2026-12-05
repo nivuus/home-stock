@@ -700,7 +700,7 @@ class StockManager:
         # shop: a line scanned in the aisle is not yet "to store" just
         # because it has no batch, or sensor.home_stock_to_store would read
         # 1 while the shopper is still walking the aisles. Past the shop it
-        # counts every trip's leftovers (the « À ranger » card), not only
+        # counts every trip's leftovers (the put-away card), not only
         # the current trip's: a finished trip is no session any more, and
         # what it could not place still waits.
         awaiting_storage = len(repo.unstored_lines(conn))

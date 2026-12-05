@@ -53,7 +53,7 @@ class ShoppingService:
         """Open a trip. Refuses only while another one is still open.
 
         Lines a previous trip left unstored do NOT block a new one: they
-        live outside any session (`repo.unstored_lines`, the « À ranger »
+        live outside any session (`repo.unstored_lines`, the put-away
         card) and `store_line` takes them whatever their trip's state.
         Refusing here would only move the block from « Terminer » to
         « Commencer ». The partial unique index on `state = 'shopping'`
@@ -144,7 +144,7 @@ class ShoppingService:
 
         A trip that has not left the shop yet (`closed_at` unset) leaves it
         here, and its store's route is learned. One that already left it —
-        a finish that kept leftovers « À ranger » — keeps its `closed_at` and
+        a finish that kept leftovers to put away — keeps its `closed_at` and
         is not learned from again: the route was learned at the finish.
         """
         if session["closed_at"] is None:
@@ -162,11 +162,11 @@ class ShoppingService:
         """
         moment = _now()
         repo.set_session_state(conn, session["id"], state, closed_at=moment)
-        # L'apprentissage a lieu ICI, à la sortie du magasin, et pas à
-        # chaque scan : on n'apprend pas d'un parcours en cours.
-        # `_learn_store_route_within` et non la méthode publique —
-        # `Database._lock` n'est pas réentrant, et un second `db.write()`
-        # figerait la clôture d'une session en plein magasin.
+        # Learning happens HERE, when the trip leaves the shop, and not on
+        # every scan: a route still being walked teaches nothing.
+        # `_learn_store_route_within` rather than the public method —
+        # `Database._lock` is not reentrant, and a second `db.write()`
+        # would freeze the closing of a session in the middle of the shop.
         if session["store_id"] is not None:
             # Learning is secondary; closing is not. Under a savepoint, a
             # database refusal half-way through the aisle-by-aisle write
@@ -344,7 +344,7 @@ class ShoppingService:
         """Turn a bought line into a real batch. This is where stock is created.
 
         Any line not yet stored, whatever its trip's state: a finish leaves
-        the lines it could not place in the « À ranger » card, and they are
+        the lines it could not place in the put-away card, and they are
         put away from there. `remember_location` makes `location_id` the
         product's default location, in the same transaction: the next trip
         stocks it there on its own.

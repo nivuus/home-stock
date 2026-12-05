@@ -815,7 +815,7 @@ def unclosed_session(conn) -> dict[str, Any] | None:
 
 def unstored_lines(conn) -> list[dict[str, Any]]:
     """Bought lines that never became a batch, across every `to_store`
-    trip: the « À ranger » card.
+    trip: the put-away card.
 
     A finish leaves its trip `to_store` while lines whose product has no
     default location wait; the trip becomes `done` when the last one is
@@ -1212,15 +1212,15 @@ def store_route(conn, store_id: int) -> list[dict[str, Any]]:
 def recent_session_aisle_sequences(conn, store_id: int,
                                    limit: int = ROUTE_SESSION_WINDOW
                                    ) -> list[list[int]]:
-    """Les rayons parcourus lors des dernières sessions CLOSES de ce magasin.
+    """The aisles walked during this store's most recent CLOSED sessions.
 
-    Triées par `scanned_at`, jamais par `id` : c'est l'ordre du PARCOURS
-    qu'on apprend, et deux lignes peuvent être écrites dans un ordre que le
-    chariot n'a pas suivi (rejeu de la file hors ligne).
+    Sorted by `scanned_at`, never by `id`: it is the order of the WALK that
+    is learned, and two lines may be written in an order the cart did not
+    follow (a replay of the offline queue).
 
-    Seules les sessions sorties du magasin (`closed_at` posé : closes, ou
-    finies avec des lignes encore à ranger) : on n'apprend pas d'un parcours
-    en cours.
+    Only sessions that left the shop (`closed_at` set: closed, or finished
+    with lines still to put away): a route still being walked teaches
+    nothing.
     """
     sessions = _rows(conn.execute(
         "SELECT s.id FROM shopping_session s"
@@ -2017,11 +2017,12 @@ def get_list_item(conn, item_id: int) -> dict[str, Any] | None:
 def list_items(conn, *, store_id: int | None = None,
                include_checked: bool = True,
                include_removed: bool = False) -> list[dict[str, Any]]:
-    """La liste ouverte, dans l'ordre du magasin où l'on est.
+    """The open list, in the order of the shop the shopper is in.
 
-    L'ordre appris de CE magasin d'abord, l'ordre par défaut du rayon en
-    repli, 999 pour un produit sans rayon. Sans `store_id`, c'est l'ordre du
-    lot 1, inchangé. Each item carries `scanned_quantity` (`list_scans`).
+    THIS store's learned order first, the aisle's default order as a
+    fallback, 999 for a product with no aisle. Without `store_id`, it is the
+    phase-1 order, unchanged. Each item carries `scanned_quantity`
+    (`list_scans`).
     """
     where = ["sl.removed_at IS NULL"] if not include_removed else []
     if not include_checked:
