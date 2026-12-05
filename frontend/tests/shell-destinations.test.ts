@@ -4,7 +4,7 @@ import { DESTINATIONS, TABS, destinationOf, isContextual, isTabRoot, parentOf, r
 import type { Ecran } from '../src/panneau';
 
 const TOUS_LES_ECRANS: Ecran[] = ['liste', 'stock', 'courses', 'plus',
-  'scanner', 'fiche', 'rangement', 'catalogue', 'reglages', 'consommation', 'journal',
+  'scanner', 'fiche', 'catalogue', 'reglages', 'consommation', 'journal',
   'recettes', 'recette', 'planning', 'validation', 'piles', 'equipements', 'ticket', 'tickets'];
 
 /** The Plus sub-pages, in the order of the Plus page (spec « Structure »). */
@@ -35,7 +35,7 @@ describe('table des destinations', () => {
 
   it('garde un libellé français pour l’utilisateur', () => {
     expect(destinationOf('liste').label).toBe('Liste de courses');
-    expect(destinationOf('rangement').label).toBe('Rangement');
+    expect(destinationOf('courses').label).toBe('Courses');
   });
 });
 
@@ -54,7 +54,7 @@ describe('les quatre onglets', () => {
   it('rattachent chaque écran à son onglet en remontant ses parents', () => {
     expect(tabOf('liste')).toBe('list');
     expect(tabOf('fiche')).toBe('stock');
-    expect(tabOf('rangement')).toBe('shopping');
+    expect(tabOf('courses')).toBe('shopping');
     expect(tabOf('recette')).toBe('more');
     expect(tabOf('validation')).toBe('more');
     expect(tabOf('reglages')).toBe('more');
@@ -66,7 +66,6 @@ describe('hiérarchie des écrans', () => {
     for (const s of SOUS_PAGES_PLUS) expect(parentOf(s), s).toBe('plus');
     expect(parentOf('recette')).toBe('recettes');
     expect(parentOf('validation')).toBe('planning');
-    expect(parentOf('rangement')).toBe('courses');
   });
 
   it('laisse les détails ouverts de partout sans parent fixe : un défaut, pour une ouverture directe', () => {
@@ -131,7 +130,6 @@ describe('paramètres', () => {
     // actions named here with where they live — never silently skipped.
     const actions: Partial<Record<Ecran, string>> = {
       scanner: 'the floating Scan button of Liste, Stock and Courses',
-      rangement: 'the « Ranger » button of Courses, and the item sheet',
       ticket: '« Photographier le ticket » in Courses (with an id: a row of Tickets)',
     };
     const atteints = new Set<Ecran>([...TABS.map((t) => t.root), ...SOUS_PAGES_PLUS,

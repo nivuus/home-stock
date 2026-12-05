@@ -14,7 +14,8 @@ import { LitElement, html, css, nothing, type PropertyValues } from 'lit';
 import { customElement, property, state } from 'lit/decorators.js';
 import type { Connexion } from '../connexion';
 import type { FileAttente } from '../file-attente';
-import { prixBaseDepuisSaisie, displayedPackPrice, type UniteBase } from './fiche';
+import type { UniteBase } from './fiche';
+import { basePriceFromInput as prixBaseDepuisSaisie, packPriceText as displayedPackPrice } from '../pack-price';
 import { tokens } from '../shell/ui/tokens';
 import { formatMoney, type MoneyFormat } from '../money';
 

@@ -1,3 +1,5 @@
+// policy: allow-long-file -- 697 lines, untouched but for one import here; the plan's Task 12
+// splits it along its settings sections.
 /** L'écran Réglages : l'ordre des rayons, la liste des emplacements, et la
  *  resynchronisation Open Food Facts — un écran de bureau, comme le
  *  Catalogue, jamais consulté au milieu d'un rayon de magasin.
@@ -24,7 +26,7 @@ import { LitElement, html, css, nothing } from 'lit';
 import { customElement, property, state } from 'lit/decorators.js';
 import type { Connexion } from '../connexion';
 import type { FileAttente } from '../file-attente';
-import type { Emplacement } from './rangement';
+import type { Emplacement } from '../stock-groupes';
 import type { Magasin } from './panier';
 import { tokens } from '../shell/ui/tokens';
 

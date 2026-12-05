@@ -13,12 +13,11 @@ import type { ResumeDerniereFiche } from './ecrans/scanner';
 import type { ReadyItem, LookupResult } from './ecrans/fiche';
 import type { SessionData } from './ecrans/panier';
 import type { ReceiptData } from './ecrans/ticket';
-import type { LigneRangement } from './ecrans/rangement';
+import type { PutAwayDone } from './ecrans/fiche-rangement';
 import './ecrans/scanner';
 import './ecrans/fiche';
 import './ecrans/panier';
 import './ecrans/session';
-import './ecrans/rangement';
 import './ecrans/catalogue';
 import './ecrans/stock';
 import './ecrans/reglages';
@@ -47,7 +46,6 @@ export type ScreenContext = {
   session: SessionData | null;
   lookup: LookupResult | null;
   lastSheet: ResumeDerniereFiche | null;
-  linesToStore: LigneRangement[];
   productToEat: number | null;
   /** The batch the batch sheet named, or `null` for FIFO's. */
   batchToEat: number | null;
@@ -61,8 +59,7 @@ export type ScreenContext = {
     codeRead: (e: CustomEvent<{ code: string }>) => void;
     itemReady: (e: CustomEvent<ReadyItem>) => void;
     sessionChanged: () => void;
-    standaloneStored: (e: CustomEvent<{ id: string }>) => void;
-    putAwayDone: () => void;
+    putAway: (e: CustomEvent<PutAwayDone>) => void;
     recipeClosed: () => void;
     navigate: (screen: Ecran) => void;
     receiptChosen: (e: CustomEvent<{ receipt_id: number }>) => void;
@@ -77,17 +74,11 @@ export function renderScreen(c: ScreenContext): TemplateResult | typeof nothing 
       return html`
         <home-stock-fiche .result=${c.lookup}
           .mode=${c.session?.session?.state === 'shopping' ? 'panier' : 'rangement'}
-          .connexion=${c.connexion} .file=${c.file} @article-pret=${c.on.itemReady}>
+          .connexion=${c.connexion} .file=${c.file} @article-pret=${c.on.itemReady}
+          @article-range=${c.on.putAway} @file-changee=${c.on.queueChanged}>
         </home-stock-fiche>`;
     case 'courses':
       return renderShopping(c);
-    case 'rangement':
-      return html`
-        <home-stock-rangement .lignes=${c.linesToStore} .connexion=${c.connexion} .file=${c.file}
-          .enAttente=${c.pending}
-          @ligne-autonome-rangee=${c.on.standaloneStored} @termine=${c.on.putAwayDone}
-          @file-changee=${c.on.queueChanged}>
-        </home-stock-rangement>`;
     case 'stock':
       // The batch sheet is the screen's own; `manger-produit` bubbles out of it.
       return html`
@@ -182,17 +173,11 @@ export function renderScreen(c: ScreenContext): TemplateResult | typeof nothing 
  *  cart under it while shopping, and the put-away entry when lines wait. */
 function renderShopping(c: ScreenContext): TemplateResult {
   const shopping = c.session?.session?.state === 'shopping';
-  const toStore = c.linesToStore.length;
   return html`
     <home-stock-session .data=${c.session} .connexion=${c.connexion}
       .money=${c.connexion?.money()} .file=${c.file} .enAttente=${c.pending}
       @session-changee=${c.on.sessionChanged} @file-changee=${c.on.queueChanged}>
     </home-stock-session>
-    ${toStore > 0 ? html`
-      <hs-button class="ranger" variant="primary" full
-        @click=${() => c.on.navigate('rangement')}>
-        ${`Ranger ${toStore} article${toStore > 1 ? 's' : ''}`}
-      </hs-button>` : nothing}
     ${shopping && c.session ? html`
       <home-stock-panier .data=${c.session} .connexion=${c.connexion}
         .money=${c.connexion?.money()} .file=${c.file} .enAttente=${c.pending}

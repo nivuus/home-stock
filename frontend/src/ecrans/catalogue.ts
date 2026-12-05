@@ -40,7 +40,7 @@ import type { Connexion } from '../connexion';
 import type { FileAttente } from '../file-attente';
 import { analyserNombre } from '../nombres';
 import type { UniteBase } from './fiche';
-import type { Emplacement } from './rangement';
+import type { Emplacement } from '../stock-groupes';
 import { tokens } from '../shell/ui/tokens';
 import '../shell/ui/hs-button';
 import { matchesSearch } from '../fold';

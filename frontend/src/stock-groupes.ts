@@ -29,6 +29,8 @@ export type Lot = {
 
 /** One row of `home_stock/locations/list`, the fields read here. */
 export type StockLocation = { id: number; name: string; position: number };
+/** A location as `home_stock/locations/list` returns it, kind included. */
+export type Emplacement = StockLocation & { kind: string };
 
 /** One row of `home_stock/session/unstored`, the fields read here. */
 export type LigneARanger = {

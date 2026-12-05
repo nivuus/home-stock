@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import '../src/ecrans/fiche';
-import { prixBaseDepuisSaisie, displayedPackPrice } from '../src/ecrans/fiche';
+import { basePriceFromInput as prixBaseDepuisSaisie, packPriceText as displayedPackPrice } from '../src/pack-price';
 import type { Connexion } from '../src/connexion';
 import type { LookupResult } from '../src/ecrans/fiche';
 

@@ -1,17 +1,17 @@
 // policy: allow-long-file -- 713 lines (893 before the shell and the screen switch moved
 // to shell/layout.ts and screens.ts). What is left is one controller: route ⇄ state, the
 // offline queue, the session and the put-away guard; splitting it further is Task 10's job.
-import { LitElement, nothing, type PropertyValues } from 'lit';
+import { LitElement, type PropertyValues } from 'lit';
 import { customElement, property, state } from 'lit/decorators.js';
 import { Connexion, type Hass } from './connexion';
 import { FileAttente } from './file-attente';
 import type { ResumeDerniereFiche } from './ecrans/scanner';
-import type { ReadyItem, LookupResult, UniteBase } from './ecrans/fiche';
+import type { ReadyItem, LookupResult } from './ecrans/fiche'; // policy: allow-fr
 import type { SessionData } from './ecrans/panier';
 import type { ReceiptData } from './ecrans/ticket';
-import type { LigneRangement, LigneRangementAutonome, LigneRangementSession } from './ecrans/rangement';
+import type { PutAwayDone } from './ecrans/fiche-rangement';
 import { renderScreen } from './screens';
-import { renderLeaveConfirmation, renderShell, shellStyles } from './shell/layout';
+import { renderShell, shellStyles } from './shell/layout';
 import { appliquerCouleursDeTexte } from './shell/ui/on-color';
 import { tokens } from './shell/ui/tokens';
 import { TABS, type Ecran, type TabId } from './shell/destinations';
@@ -31,30 +31,6 @@ function resumeDe(result: LookupResult | null, statut: string, ignores: string[]
   return { nom, marque, image, statut, ignores };
 }
 
-/** Un article rapporté seul, hors session : la fiche vient de le créer (ou
- *  de le retrouver) mais aucune ligne serveur n'existe pour lui — c'est le
- *  panneau qui le fabrique, à partir du dernier résultat de `lookup` encore
- *  en main, pour que l'écran de rangement ait un emplacement et une DLC
- *  suggérés comme pour n'importe quelle autre ligne. */
-function ligneAutonomeDepuis(result: LookupResult | null, articleId: number, quantite: number,
-                              prixUnitaire: number | null): LigneRangementAutonome {
-  return {
-    source: 'autonome',
-    id: `autonome-${crypto.randomUUID()}`,
-    article_id: articleId,
-    quantity: quantite,
-    unit_price: prixUnitaire,
-    product_name: result?.product?.name ?? result?.off?.label ?? result?.article?.label
-      ?? result?.off?.generic_name ?? 'Article',
-    base_unit: (result?.product?.base_unit as UniteBase | undefined) ?? 'piece',
-    default_location_id: result?.product?.default_location_id ?? null,
-    default_shelf_life_days: result?.product?.default_shelf_life_days ?? null,
-    brand: result?.off?.brand ?? result?.article?.brand ?? null,
-    image: result?.off?.image ?? result?.article?.image ?? null,
-    net_quantity: result?.article?.net_quantity ?? result?.off?.net_quantity ?? null,
-  };
-}
-
 @customElement('home-stock-panel')
 export class PanneauGardeManger extends LitElement {
   @property({ attribute: false }) hass!: Hass;
@@ -68,10 +44,6 @@ export class PanneauGardeManger extends LitElement {
   @state() private session: SessionData | null = null;
   @state() private currentLookup: LookupResult | null = null;
   @state() private lastSheet: ResumeDerniereFiche | null = null;
-  /** Articles rapportés seuls, hors session, encore à ranger : rien côté
-   *  serveur ne les représente tant qu'ils n'ont pas de lot, donc le panneau
-   *  les garde le temps que l'écran de rangement les traite. */
-  @state() private enAttenteRangement: LigneRangementAutonome[] = [];
   /** Le dernier refus du serveur, en français — jusqu'à ce qu'on l'accuse
    *  réception ou qu'un nouveau le remplace. Deux sources depuis le lot 7 :
    *  une ÉCRITURE en file refusée (c'est alors déjà le message du serveur),
@@ -79,10 +51,6 @@ export class PanneauGardeManger extends LitElement {
    *  `/receipt/<id>` introuvable — voir `chargerTicket`). Le nom garde son
    *  histoire ; la bannière, elle, n'est plus réservée à la file. */
   @state() private queueError: string | null = null;
-  /** La cible de navigation en attente de confirmation, quand on quitte le
-   *  rangement avec des articles autonomes encore en attente — `null` tant
-   *  qu'aucun départ n'est armé (voir `demanderNavigation`). */
-  @state() private navigationArmee: Ecran | null = null;
   /** The product of the « manger » screen, set by the item sheet or the
    *  catalogue through `manger-produit`; `null` until one is named, which
    *  the screen then says. */
@@ -124,46 +92,16 @@ export class PanneauGardeManger extends LitElement {
     if (!changees.has('route')) return;
     const path = this.route?.path ?? '';
     // The pop of an unwind lands on an entry about to be replaced: showing
-    // it would mount a screen (or arm the put-away guard) for nothing.
+    // it would mount a screen for nothing.
     if (this.nav.consumeUnwindEcho(path)) return;
     if (path === this.lastAppliedPath) return;
     this.lastAppliedPath = path;
     this.appliquerChemin(path);
   }
 
-  /** Turns a path handed in by Home Assistant into panel state, through the
-   *  put-away guard. */
+  /** Turns a path handed in by Home Assistant into panel state. */
   private appliquerChemin(chemin: string): void {
     const route = parsePath(chemin);
-    // Une route inconnue vaut la racine — mais elle la vaut EN PASSANT PAR LE
-    // MÊME GARDE-FOU : c'était le second contournement, aussi silencieux que
-    // le premier.
-    const cible: Ecran = route ? route.screen : DEFAULT_SCREEN;
-    if (this.departARisque(cible)) {
-      // On retient le CHEMIN, pas la cible : lui seul porte le paramètre, et
-      // le rejouer tel quel évite d'avoir un second endroit qui sait traduire
-      // un chemin en état. Sans ça, confirmer un départ vers `/item/<code>`
-      // posait l'écran sans jamais faire le `lookup`.
-      this.armer(cible, null, chemin);
-      // L'URL vient de bouger sous nos pieds (bouton Retour du navigateur,
-      // geste système d'Android, URL tapée) et l'écran, lui, ne bouge pas :
-      // on repose donc celle du rangement, pour qu'écran et URL ne divergent
-      // jamais. `replace`, pas `push` — un départ refusé ne mérite aucune
-      // entrée d'historique.
-      // The replaced entry keeps what it knew of the one beneath it, which
-      // has not moved.
-      //
-      // NO LOOP, and `lastAppliedPath` is NOT what prevents it: the path we
-      // re-post is the put-away one, so the echo Home Assistant sends back
-      // parses to `rangement`. The target IS the current screen,
-      // `departARisque` is false, nothing re-arms. This lock holds even if
-      // HA hands the path back in another form (`/put-away/`, an extra
-      // segment); `lastAppliedPath` would only save a render. The test
-      // about a route echo naming the put-away screen differently targets
-      // exactly this lock, by breaking path equality.
-      this.nav.go('rangement', null, { replace: true });
-      return;
-    }
     if (!route) {
       // `replace` : une route inconnue ne mérite pas une entrée d'historique
       // dans laquelle le bouton Retour viendrait retomber.
@@ -370,10 +308,17 @@ export class PanneauGardeManger extends LitElement {
       this.nav.go('scanner');
       return;
     }
-    const ligne = ligneAutonomeDepuis(this.currentLookup, articleId, quantite, prixUnitaire);
-    this.enAttenteRangement = [...this.enAttenteRangement, ligne];
-    this.currentLookup = null;
-    this.nav.go('rangement');
+    // Out of a trip the item sheet puts the item away itself
+    // (`fiche-rangement.ts`) and says so with `article-range`.
+  };
+
+  /** Put away from the item sheet, out of a trip: back to its opener, with
+   *  the summary on the scanner's last-sheet banner. */
+  private onPutAway = (e: CustomEvent<PutAwayDone>): void => {
+    const status = e.detail.queued ? 'Rangement en attente de réseau.' : 'Rangé dans le stock.';
+    this.lastSheet = resumeDe(this.currentLookup, status, e.detail.offDroppedFields); // policy: allow-fr
+    this.currentLookup = null; // policy: allow-fr
+    this.goUp();
   };
 
   /** L'écran « Courses » vient d'ouvrir ou de clore une session côté
@@ -403,18 +348,6 @@ export class PanneauGardeManger extends LitElement {
     this.goUp();
   };
 
-  private surLigneAutonomeRangee = (evenement: CustomEvent<{ id: string }>): void => {
-    this.enAttenteRangement = this.enAttenteRangement.filter((l) => l.id !== evenement.detail.id);
-  };
-
-  private surRangementTermine = (): void => {
-    // La liste s'est vidée d'elle-même (tout a été rangé) : rien à confirmer,
-    // mais un départ resté armé d'un geste précédent ne doit pas survivre à
-    // un écran qui n'existe plus.
-    this.navigationArmee = null;
-    this.nav.go('scanner');
-  };
-
   /** Le panier et le rangement écrivent directement dans la file (chacun
    *  leurs propres actions : quantité, prix, suppression, checkout,
    *  store_line…) : c'est ce signal qui tient le compteur affiché à jour,
@@ -423,32 +356,6 @@ export class PanneauGardeManger extends LitElement {
     this.pendingCount = this.file!.size();
   };
 
-  /** Les lignes de la session encore à ranger — vide tant qu'aucune session
-   *  n'est en `to_store` (rien à ranger tant qu'on n'est pas passé en
-   *  caisse). */
-  private get lignesSessionARanger(): LigneRangementSession[] {
-    if (!this.session?.session || this.session.session.state !== 'to_store') return [];
-    return this.session.lines
-      .filter((l) => l.stored_at === null)
-      .map((l) => ({ ...l, source: 'session' as const }));
-  }
-
-  private get lignesARanger(): LigneRangement[] {
-    return [...this.lignesSessionARanger, ...this.enAttenteRangement];
-  }
-
-  /** Change d'écran, sauf s'il faut d'abord prévenir : quitter le rangement
-   *  alors que des articles autonomes attendent encore les perd pour de bon
-   *  — rien côté serveur ne les représente tant qu'ils n'ont pas de lot,
-   *  contrairement aux lignes de session qui, elles, survivent dans
-   *  `to_store`. Pas de `window.confirm` : ni ses cibles tactiles ni son
-   *  contraste ne sont sous notre main, il bloque le fil, ses libellés
-   *  suivent la langue du navigateur plutôt que le français de l'appli, et
-   *  là où les popups système sont coupées — Fully Kiosk le permet, jsdom
-   *  répond « Not implemented » — il rend `undefined`, donc refuse
-   *  silencieusement de naviguer plutôt que d'avertir. Même geste à deux
-   *  appuis que la suppression d'une ligne : armer, puis confirmer ou
-   *  annuler, en boutons, dans l'écran. */
   /** La recette ouverte en vue cuisine, et le repas en cours de validation.
    *  Retenus ici parce que `recette` et `validation` n'ont pas de bouton de
    *  navigation : on y entre depuis une liste ou depuis le planning, comme
@@ -513,45 +420,10 @@ export class PanneauGardeManger extends LitElement {
     this.demanderNavigation('planning');
   };
 
-  /** Le paramètre de la cible armée, retenu avec elle : sans lui,
-   *  confirmer « Quitter quand même » vers `/recipe/12` produirait un chemin
-   *  sans identifiant, que `pathOf` refuse. */
-  private parametreArme: string | number | null = null;
-
-  /** Le chemin d'URL qui a armé le départ, quand c'est une route qui l'a fait
-   *  — `null` pour un geste de l'application. Voir `armer`. */
-  private cheminArme: string | null = null;
-
-  /** Vrai quand quitter l'écran courant pour cette cible-là perdrait des
-   *  articles rapportés seuls. Partagé par les DEUX portes d'entrée de la
-   *  navigation — les gestes de l'application et les routes d'URL — parce
-   *  qu'un garde-fou posé sur une seule des deux n'en est pas un. */
-  private departARisque(cible: Ecran): boolean {
-    return this.ecran === 'rangement' && cible !== 'rangement'
-      && this.enAttenteRangement.length > 0;
-  }
-
-  /** `chemin` n'est renseigné que pour un départ armé par une ROUTE : c'est
-   *  lui qu'on rejouera, parce qu'une route n'a que son chemin pour dire ce
-   *  qu'elle veut. Un geste de l'application, lui, a déjà posé sa donnée
-   *  (`recetteOuverte`, `ticketOuvert`…) avant d'armer. */
-  private armer(cible: Ecran, param: string | number | null,
-                chemin: string | null = null): void {
-    this.navigationArmee = cible;
-    this.parametreArme = param;
-    this.cheminArme = chemin;
-  }
-
-  /** Changes screen, unless leaving must be confirmed first. The guard arms
-   *  BEFORE any navigation: neither the URL, the history nor `ecran` move
-   *  until the second tap. The parent of the shown screen is reached by
-   *  popping (see `Navigator.go`), so the header back button, closing a
-   *  recipe and a validated meal all go up the same way. */
+  /** Changes screen. The parent of the shown screen is reached by popping
+   *  (see `Navigator.go`), so the header back button, closing a recipe and
+   *  a validated meal all go up the same way. */
   private demanderNavigation(cible: Ecran, param: string | number | null = null): void {
-    if (this.departARisque(cible)) {
-      this.armer(cible, param);
-      return;
-    }
     this.nav.go(cible, param);
   }
 
@@ -561,54 +433,15 @@ export class PanneauGardeManger extends LitElement {
     this.demanderNavigation('ticket', e.detail.receipt_id);
   };
 
-  /** The header ←: one level up (to the opener, for a contextual screen),
-   *  through the same guard. */
+  /** The header ←: one level up (to the opener, for a contextual screen). */
   private goUp = (): void => {
-    const parent = this.nav.parentFor(this.ecran);
-    if (parent === null) return;
-    if (this.departARisque(parent)) this.armer(parent, null);
-    else this.nav.back(this.ecran);
+    this.nav.back(this.ecran);
   };
 
-  private confirmerNavigation = (): void => {
-    const cible = this.navigationArmee;
-    const param = this.parametreArme;
-    const chemin = this.cheminArme;
-    this.navigationArmee = null;
-    this.parametreArme = null;
-    this.cheminArme = null;
-    if (!cible) return;
-    if (chemin !== null) {
-      // Armed by a ROUTE: the browser had already left this entry and we
-      // re-posted the put-away path over it, so the target REPLACES it. The
-      // route's parameter is applied by `applyRouteParam`, the one place
-      // that reads state from a path; a gesture of the app, below, has
-      // already set its own data. No guard here: the second tap lifted it.
-      const route = parsePath(chemin);
-      const screen = route ? route.screen : DEFAULT_SCREEN;
-      this.nav.go(screen, route?.param ?? null, { replace: true });
-      if (route) this.applyRouteParam(route.screen, route.param);
-      return;
-    }
-    // Armé par un geste de l'application : l'appelant a déjà posé sa donnée,
-    // il ne reste que l'URL et l'écran.
-    this.nav.go(cible, param);
-  };
-
-  private annulerNavigation = (): void => {
-    this.navigationArmee = null;
-    this.parametreArme = null;
-    this.cheminArme = null;
-  };
-
-  /** The bar's badges: one count, on « Courses ». What waits for a gesture
-   *  is what was brought back and not put away yet — failing that, the cart
-   *  in progress. Never both added: they are different things. */
+  /** The bar's badge on « Courses »: the cart in progress. What a trip left
+   *  to put away is on the Stock tab's « À ranger » card. */
   private get pastilles(): Partial<Record<TabId, number>> {
-    const aRanger = this.lignesARanger.length;
-    const enPanier = this.session?.session?.state === 'shopping'
-      ? this.session.totals.lines : 0;
-    return { shopping: aRanger || enPanier };
+    return { shopping: this.session?.session?.state === 'shopping' ? this.session.totals.lines : 0 };
   }
 
   /** The floating Scan button, on the three working tabs (the spec's
@@ -645,7 +478,7 @@ export class PanneauGardeManger extends LitElement {
         screen: this.ecran, hass: this.hass, connexion: this.connexion, file: this.file,
         pending: this.pendingCount, large: this.large, session: this.session,
         lookup: this.currentLookup, lastSheet: this.lastSheet,
-        linesToStore: this.lignesARanger, productToEat: this.produitAManger,
+        productToEat: this.produitAManger,
         batchToEat: this.batchToEat,
         recipe: this.recetteOuverte, recipeMeal: this.repasDeLaRecette,
         mealToValidate: this.repasAValider,
@@ -653,13 +486,11 @@ export class PanneauGardeManger extends LitElement {
         on: {
           queueChanged: this.surFileChangee, codeRead: this.surCodeLu,
           itemReady: this.surArticlePret, sessionChanged: this.surSessionChangee,
-          standaloneStored: this.surLigneAutonomeRangee, putAwayDone: this.surRangementTermine,
+          putAway: this.onPutAway,
           recipeClosed: this.goUp, navigate: (screen) => this.demanderNavigation(screen),
           receiptChosen: this.surTicketChoisi,
         },
       }),
-      overlay: this.navigationArmee
-        ? renderLeaveConfirmation(this.confirmerNavigation, this.annulerNavigation) : nothing,
       on: {
         tab: this.surOngletChoisi,
         action: () => this.demanderNavigation('scanner'),

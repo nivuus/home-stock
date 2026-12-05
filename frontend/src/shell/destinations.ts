@@ -8,7 +8,7 @@ import type { IconName } from './ui/icons';
 
 export type Ecran =
   | 'liste' | 'stock' | 'courses' | 'plus'
-  | 'scanner' | 'fiche' | 'rangement'
+  | 'scanner' | 'fiche'
   | 'catalogue' | 'reglages' | 'consommation' | 'journal'
   | 'recettes' | 'recette' | 'planning' | 'validation'
   | 'piles' | 'equipements' | 'ticket' | 'tickets';
@@ -62,9 +62,6 @@ export const DESTINATIONS: ReadonlyArray<Destination> = [
     parent: 'stock', contextual: true },
   { screen: 'ticket', label: 'Ticket', segment: 'more/receipt', param: 'id', paramOptional: true,
     root: false, parent: 'tickets', contextual: true },
-
-  // Details of a tab.
-  { screen: 'rangement', label: 'Rangement', segment: 'put-away', root: false, parent: 'courses' },
 
   // The Plus sub-pages.
   { screen: 'planning', label: 'Planning', segment: 'more/planner', root: false, parent: 'plus' },

@@ -21,8 +21,8 @@ async function rendu(el: Element): Promise<ShadowRoot> {
 
 describe('en-tête', () => {
   it('porte le titre de l’écran, en français', async () => {
-    const el = await monter({ current: 'rangement' });
-    expect(el.shadowRoot!.querySelector('.titre')!.textContent!.trim()).toBe('Rangement');
+    const el = await monter({ current: 'equipements' });
+    expect(el.shadowRoot!.querySelector('.titre')!.textContent!.trim()).toBe('Équipements');
   });
 
   it('montre le bouton de menu à la racine d’un onglet, et pas de ←', async () => {

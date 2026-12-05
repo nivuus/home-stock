@@ -4,7 +4,7 @@ import { brouillonDepuis, champsModifies, filtrerProduits, CHAMPS_CATALOGUE_MODI
          type Brouillon, type Produit, type Rayon } from '../src/ecrans/catalogue';
 import { analyserNombre } from '../src/nombres';
 import type { Connexion } from '../src/connexion';
-import type { Emplacement } from '../src/ecrans/rangement';
+import type { Emplacement } from '../src/stock-groupes';
 
 function produit(partiel: Partial<Produit> & { id: number }): Produit {
   return {
