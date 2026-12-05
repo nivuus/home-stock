@@ -219,6 +219,16 @@
           "description": "The new best-before date. Required: to remove the date, pass \"best_before: null\" in YAML mode."
         }
       }
+    },
+    "finish_shopping": {
+      "name": "Finish shopping",
+      "description": "Puts every line of the open shopping session into stock, each at its product's default location, with an estimated best-before date (today plus the learned shelf life, or no date). Lines whose product has no default location stay \"to put away\" without blocking anything. Ticked items leave the list; an item ticked without being scanned creates no stock. The session is then closed.",
+      "fields": {
+        "idempotency_key": {
+          "name": "Idempotency key",
+          "description": "Optional. Replayed once the session is closed, the same request answers what was done without creating anything again."
+        }
+      }
     }
   },
   "exceptions": {

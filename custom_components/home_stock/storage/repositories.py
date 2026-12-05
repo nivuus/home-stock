@@ -770,14 +770,23 @@ def last_closed_session_at(conn) -> str | None:
 
 
 def current_session(conn) -> dict[str, Any] | None:
-    """The session the panel should show: the open one, else the oldest one
-    still waiting to be put away.
+    """The trip in progress: the one open `shopping` session, or None.
 
-    Among several `to_store` sessions, the earliest started (not the most
-    recently started, and not the most recently closed) is the one to surface:
-    when two shops are queued unstored, the older one is the one whose
-    chilled items have been sitting out of a fridge the longest, so it is the
-    backlog to clear first.
+    A trip that has left the shop is no longer anyone's current session:
+    what it did not put away is listed by `unstored_lines`, across trips,
+    and never stands in the way of the next one.
+    """
+    return _row(conn.execute(
+        "SELECT * FROM shopping_session WHERE state = 'shopping' LIMIT 1"
+    ).fetchone())
+
+
+def unclosed_session(conn) -> dict[str, Any] | None:
+    """The session a close or a finish applies to: the open one, else the
+    oldest one checked out (`to_store`) and never closed.
+
+    `to_store` is what `session/checkout` leaves behind. Among several, the
+    earliest started is the backlog to clear first.
     """
     return _row(conn.execute(
         """
@@ -787,6 +796,35 @@ def current_session(conn) -> dict[str, Any] | None:
         LIMIT 1
         """
     ).fetchone())
+
+
+def last_closed_session(conn) -> dict[str, Any] | None:
+    """The trip closed most recently, or None."""
+    return _row(conn.execute(
+        "SELECT * FROM shopping_session WHERE state = 'done'"
+        " ORDER BY closed_at DESC, id DESC LIMIT 1").fetchone())
+
+
+def unstored_lines(conn) -> list[dict[str, Any]]:
+    """Bought lines that never became a batch, across every trip that has
+    left the shop (`to_store` or `done`): the « À ranger » card.
+
+    A finished trip leaves here the lines whose product has no default
+    location. They wait without blocking anything; `store_line` takes them
+    whatever the state of their session.
+    """
+    return _rows(conn.execute(
+        """
+        SELECT l.*, a.product_id, p.name AS product_name, p.base_unit,
+               p.default_location_id, p.default_shelf_life_days,
+               a.label AS article_label, a.brand, a.image
+        FROM shopping_line l
+        JOIN shopping_session s ON s.id = l.session_id
+        JOIN article a ON a.id = l.article_id
+        JOIN product p ON p.id = a.product_id
+        WHERE l.stored_at IS NULL AND s.state <> 'shopping'
+        ORDER BY l.scanned_at, l.id
+        """))
 
 
 def get_session(conn, session_id: int) -> dict[str, Any] | None:
@@ -1898,6 +1936,30 @@ def uncheck_list_item(conn, item_id: int) -> None:
     conn.execute(
         "UPDATE shopping_list_item SET checked_at = NULL, session_id = NULL,"
         " line_id = NULL WHERE id = ?", (item_id,))
+
+
+def remove_checked_items(conn, session_id: int, *, at: str) -> None:
+    """At the end of a trip, every ticked item leaves the list.
+
+    Those ticked by a scan of this trip, and those ticked by hand (no
+    `line_id`): ticking is only a mark, and a hand-ticked item creates no
+    stock. A hand-ticked item is stamped with the trip that removed it, so
+    the finish can be told again from the data alone.
+    """
+    conn.execute(
+        "UPDATE shopping_list_item SET removed_at = ?,"
+        " session_id = COALESCE(session_id, ?)"
+        " WHERE checked_at IS NOT NULL AND removed_at IS NULL"
+        "   AND (session_id = ? OR (line_id IS NULL AND session_id IS NULL))",
+        (at, session_id, session_id))
+
+
+def count_hand_ticked_removed(conn, session_id: int) -> int:
+    """How many items ticked by hand, never scanned, this trip removed."""
+    return int(conn.execute(
+        "SELECT COUNT(*) AS n FROM shopping_list_item"
+        " WHERE session_id = ? AND line_id IS NULL AND removed_at IS NOT NULL",
+        (session_id,)).fetchone()["n"])
 
 
 def remove_list_item(conn, item_id: int, *, at: str) -> None:

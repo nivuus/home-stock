@@ -219,6 +219,16 @@
           "description": "La nouvelle date limite. Obligatoire : pour retirer la date, passer « best_before: null » en mode YAML."
         }
       }
+    },
+    "finish_shopping": {
+      "name": "Terminer les courses",
+      "description": "Met en stock toutes les lignes de la session de courses ouverte, chacune à l'emplacement par défaut de son produit, avec une date limite estimée (aujourd'hui plus la durée de conservation apprise, ou sans date). Les lignes dont le produit n'a pas d'emplacement par défaut restent « à ranger » sans rien bloquer. Les articles cochés quittent la liste ; un article coché sans avoir été scanné ne crée aucun stock. La session est ensuite close.",
+      "fields": {
+        "idempotency_key": {
+          "name": "Clé d'idempotence",
+          "description": "Facultative. Rejouée une fois la session close, la même demande rend ce qui a été fait sans rien recréer."
+        }
+      }
     }
   },
   "exceptions": {

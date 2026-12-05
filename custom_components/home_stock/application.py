@@ -698,11 +698,11 @@ class StockManager:
         # "Awaiting put-away" only starts once the trolley has left the
         # shop: a line scanned in the aisle is not yet "to store" just
         # because it has no batch, or sensor.home_stock_to_store would read
-        # 1 while the shopper is still walking the aisles, which is not
-        # what that name promises.
-        awaiting_storage = (
-            cart_totals["pending"] if session and session["state"] != "shopping" else 0
-        )
+        # 1 while the shopper is still walking the aisles. Past the shop it
+        # counts every trip's leftovers (the « À ranger » card), not only
+        # the current trip's: a finished trip is no session any more, and
+        # what it could not place still waits.
+        awaiting_storage = len(repo.unstored_lines(conn))
 
         return {
             "stock_value": round(value, 2),
@@ -2029,7 +2029,7 @@ class StockManager:
         conn = self.db.read()
         existing = repo.list_items(conn, include_removed=True)
         session = repo.current_session(conn)
-        session_open = session is not None and session["state"] != "done"
+        session_open = session is not None  # current_session: open trips only
         # « Une session a-t-elle été close DEPUIS que cette ligne a été
         # cochée ? » — la question de la règle 4, posée ligne par ligne.
         # Sans elle, cocher depuis une carte hors de tout voyage ferait

@@ -96,9 +96,12 @@ def test_checkout_moves_the_session_to_put_away(service):
     service.start(store="Leclerc")
     service.add_line(article_id=10, quantity=500, unit_price=0.002, idempotency_key="a")
 
-    service.checkout()
+    session = service.checkout()
 
-    assert service.current()["session"]["state"] == "to_store"
+    # Out of the shop, the trip is no longer the current one: its unstored
+    # lines are listed across trips (repo.unstored_lines) instead.
+    assert session["state"] == "to_store"
+    assert service.current() is None
 
 
 def test_storing_a_line_creates_the_batch_and_writes_the_purchase(service):
@@ -162,11 +165,14 @@ def test_storing_the_last_line_closes_the_session(service):
     service.start(store="Leclerc")
     line = service.add_line(article_id=10, quantity=500, unit_price=None,
                             idempotency_key="a")
-    service.checkout()
+    session = service.checkout()
 
     service.store_line(line["id"], location_id=1, best_before=None)
 
-    assert service.current() is None
+    from custom_components.home_stock.storage import repositories as repo
+    closed = repo.get_session(service.manager.db.read(), session["id"])
+    assert closed["state"] == "done"
+    assert closed["closed_at"] is not None
 
 
 def test_a_shelf_life_is_learned_from_what_was_actually_posed(service, monkeypatch):
@@ -751,4 +757,5 @@ def test_a_bug_in_route_learning_is_not_hidden(service, monkeypatch):
     service.checkout()
     with pytest.raises(TypeError):
         service.close()
-    assert service.current()["session"]["state"] == "to_store"
+    from custom_components.home_stock.storage import repositories as repo
+    assert repo.unclosed_session(service.manager.db.read())["state"] == "to_store"

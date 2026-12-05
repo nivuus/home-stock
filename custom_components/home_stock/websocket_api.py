@@ -970,11 +970,11 @@ def _shopping_error(connection: websocket_api.ActiveConnection, msg: dict[str, A
     #
     # Ignored, not honoured, and that is a real (small) hole: a replayed
     # start is a SECOND start, refused in French rather than answering the
-    # session the first call opened. The partial unique index is no help
-    # here either — it only covers `state = 'shopping'`, so it never
-    # blocked a second session opened over a `to_store` trip. What does
-    # block both is ShoppingService.start, which refuses any session that
-    # is not `done`; see its docstring.
+    # session the first call opened. ShoppingService.start refuses only
+    # while a trip is still open (`shopping`); lines a previous trip left
+    # unstored no longer block a new one — see its docstring and
+    # session/finish (finish_shopping_surfaces.py), which does honour
+    # its key.
     vol.Optional("idempotency_key"): _bounded_text,
     # Depuis le lot 4 le magasin est une LIGNE (amendement A4) : le panneau
     # envoie une pastille, pas une chaîne. Le nom reste accepté — il crée le

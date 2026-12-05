@@ -82,6 +82,13 @@ CAS_LIMITES = [
      {"batch_id": 1, "best_before": "21/08/2026"}, "refusé"),
     ("home_stock/batch/set_best_before", "set_best_before",
      {"batch_id": 1, "best_before": "2026-02-30"}, "refusé"),
+    # Finir les courses : aucune session ouverte ici, donc refus des deux
+    # côtés, avec ou sans clé (une clé ne rejoue que ce qui a déjà été fini).
+    ("home_stock/session/finish", "finish_shopping", {}, "refusé"),
+    ("home_stock/session/finish", "finish_shopping",
+     {"idempotency_key": "finish-1"}, "refusé"),
+    ("home_stock/session/finish", "finish_shopping",
+     {"idempotency_key": "x" * 300}, "refusé"),
 ]
 
 
