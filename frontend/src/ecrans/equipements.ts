@@ -15,6 +15,8 @@ import { customElement, property, state } from 'lit/decorators.js';
 import type { Connexion } from '../connexion';
 import type { FileAttente } from '../file-attente';
 import { tokens } from '../shell/ui/tokens';
+import { controlStyles } from '../shell/ui/control-styles';
+import '../shell/ui/hs-card';
 
 export type Equipement = {
   id: number;
@@ -151,56 +153,62 @@ export class EcranEquipements extends LitElement {
     });
   }
 
-  static styles = [tokens, css`
-    :host { display: block; padding: 12px; color: var(--hs-text); box-sizing: border-box; }
+  static styles = [tokens, controlStyles, css`
+    :host {
+      display: block; max-width: 1200px; margin: 0 auto;
+      padding: var(--hs-space-3); color: var(--hs-text); box-sizing: border-box;
+    }
     * { box-sizing: border-box; max-width: 100%; }
-    /* Un entity_id est long et sans espace (sensor.browser_mod_606bfd06_
-       browser_battery) : sans coupure, il pousse la page au-delà des 412 px
-       de la dalle du téléphone, et le vérificateur de rendu le refuse — à
-       juste titre. Pas de backtick dans ce commentaire : il est DANS un
-       littéral de gabarit, et il le terminerait. */
+    /* A serial number or a manual URL is long and has no space: unbroken, it
+       pushes the page past the phone's 412 px and the render checker rightly
+       refuses it. No backtick in this comment: it sits INSIDE a template
+       literal and would end it. */
     .libelle, .detail, .verbe, .lien { overflow-wrap: anywhere; }
-    h2 { font-size: 1rem; margin: 12px 0 8px; }
+    h2 {
+      margin: var(--hs-space-4) var(--hs-space-2) var(--hs-space-2);
+      color: var(--hs-text-2); font-size: 0.875rem; font-weight: 500;
+    }
+    hs-card { margin-block-end: var(--hs-space-3); }
+    /* In the list, a row of a card as in HA's lists; in the sheet, a
+       consumable's block. */
     .equipement {
-      display: block; width: 100%; min-height: var(--hs-touch); text-align: left;
-      margin-bottom: 8px; padding: 10px 12px; border: none; border-radius: 8px;
-      background: var(--hs-surface-2); color: var(--hs-text);
+      display: block; width: 100%; min-height: var(--hs-touch); text-align: start;
+      border: none; border-radius: 0; background: none; font-weight: 400;
       font-size: 0.95rem;
     }
-    .libelle { display: block; font-weight: 600; }
-    .detail { display: block; font-size: 0.85rem; }
-    button.action {
-      min-height: var(--hs-touch); width: 100%; border-radius: 8px; border: none;
-      margin-bottom: 8px; font-size: 0.95rem;
-      background: var(--hs-accent); color: var(--hs-on-accent);
-    }
-    button.delier { background: var(--hs-surface-2); color: var(--hs-text); }
+    button.equipement:hover { background: var(--hs-surface-2); }
+    div.equipement { min-height: 0; margin-block: var(--hs-space-2); }
+    .libelle { display: block; font-weight: 500; }
+    .detail { display: block; font-size: 0.875rem; color: var(--hs-text-2); }
+    button.action { min-height: var(--hs-touch); width: 100%; margin-block-end: var(--hs-space-2); }
     .lien { word-break: break-all; }
 
-    /* --- la vue dense (lot 6), au-delà de 1000 px ------------------------- */
+    /* --- the dense view, above 1000 px ------------------------------------ */
     .tableau { width: 100%; border-collapse: collapse; table-layout: fixed; }
     .tableau th, .tableau td {
-      text-align: left; padding: 4px 8px; border-bottom: 1px solid var(--hs-divider);
+      text-align: start; padding: var(--hs-space-1) var(--hs-space-3);
+      border-block-end: 1px solid var(--hs-divider);
       overflow-wrap: anywhere; font-size: 0.9rem;
     }
-    .tableau th { font-size: 0.85rem; color: var(--hs-text-2); font-weight: 600; }
+    .tableau tr:last-child td { border-block-end: none; }
+    .tableau th { font-size: 0.875rem; color: var(--hs-text-2); font-weight: 500; }
     .tableau .ligne { height: var(--hs-touch); }
-    /* Le bouton d'ouverture garde la classe de la carte étroite : c'est le
-       MÊME geste, et un seul sélecteur le désigne dans les deux mises en page
-       — y compris pour le vérificateur de rendu, qui n'a pas à connaître deux
-       noms pour une seule action. */
+    /* The open button keeps the narrow row's class: it is the SAME gesture,
+       and one selector names it in both layouts, for the render checker
+       too. */
     .tableau .ouvrir {
-      display: block; width: 100%; min-height: var(--hs-touch); text-align: left; border: none;
-      border-radius: 8px; padding: 8px; margin-bottom: 0; font-size: 0.95rem;
-      font-weight: 600;
-      background: var(--hs-surface-2); color: var(--hs-text);
+      display: block; width: 100%; min-height: var(--hs-touch); text-align: start;
+      padding: var(--hs-space-2); font-weight: 500;
+      border: none; background: none; color: var(--hs-text);
     }
+    .tableau .ouvrir:hover { background: var(--hs-surface-2); }
   `];
 
   private rendreFiche(fiche: FicheEquipement) {
     return html`
       <section class="section">
         <h2>${fiche.name}</h2>
+        <hs-card><div class="hs-card-content">
         <span class="detail">${fiche.location_name ?? SANS_EMPLACEMENT}</span>
         ${fiche.brand || fiche.model ? html`
           <span class="detail">${[fiche.brand, fiche.model].filter(Boolean).join(' ')}</span>` : nothing}
@@ -214,8 +222,10 @@ export class EcranEquipements extends LitElement {
             Notice : ${fiche.manual_url ?? fiche.manual_media_id}
             ${fiche.manual_introuvable ? ' — fichier introuvable' : ''}
           </span>` : html`<span class="detail">Notice non renseignée</span>`}
+        </div></hs-card>
 
         <h2>Consommables</h2>
+        <hs-card><div class="hs-card-content">
         ${fiche.consumables.length === 0
           ? html`<span class="detail">Aucun consommable rattaché.</span>`
           : fiche.consumables.map((consommable) => html`
@@ -230,14 +240,16 @@ export class EcranEquipements extends LitElement {
                     ${consommable.unit === 'percent' ? '%' : consommable.unit ?? ''}
                   </span>` : nothing}
               </div>
-              <button class="action delier" @click=${() => this.delier(consommable)}>
+              <button class="action delier hs-neutral" @click=${() => this.delier(consommable)}>
                 ${this.armee === consommable.id
                   ? 'Confirmer : délier ce consommable'
                   : 'Délier ce consommable'}
               </button>
             `)}
+        </div></hs-card>
 
         <h2>Piles</h2>
+        <hs-card><div class="hs-card-content">
         ${fiche.batteries.length === 0
           ? html`<span class="detail">Aucune pile rattachée.</span>`
           : fiche.batteries.map((pile) => html`
@@ -245,8 +257,9 @@ export class EcranEquipements extends LitElement {
                 ${pile.label} — ${pile.verb}${pile.last_percent !== null
                   ? ` — ${Math.trunc(pile.last_percent)} %` : ' — jamais relevée'}
               </span>`)}
+        </div></hs-card>
 
-        <button class="action" @click=${() => { this.fiche = null; this.armee = null; }}>
+        <button class="action retour hs-neutral" @click=${() => { this.fiche = null; this.armee = null; }}>
           Retour à la liste
         </button>
       </section>
@@ -261,6 +274,7 @@ export class EcranEquipements extends LitElement {
    *  consommables sont les mêmes phrases qu'en étroit. */
   private rendreTableau() {
     return html`
+      <hs-card>
       <table class="tableau">
         <thead>
           <tr><th>Appareil</th><th>Emplacement</th><th>Garantie</th><th>Consommables</th></tr>
@@ -280,6 +294,7 @@ export class EcranEquipements extends LitElement {
           `)}
         </tbody>
       </table>
+      </hs-card>
     `;
   }
 
@@ -290,8 +305,9 @@ export class EcranEquipements extends LitElement {
       ${this.groupes().map(([emplacement, equipements]) => html`
         <section class="section">
           <h2 class="emplacement">${emplacement}</h2>
+          <hs-card>
           ${equipements.map((equipement) => html`
-            <button class="equipement" @click=${() => this.ouvrir(equipement)}>
+            <button class="equipement hs-row" @click=${() => this.ouvrir(equipement)}>
               <span class="libelle">${equipement.name}</span>
               <span class="detail">${garantieLisible(equipement)}</span>
               ${equipement.consumable_count
@@ -299,6 +315,7 @@ export class EcranEquipements extends LitElement {
                 : nothing}
             </button>
           `)}
+          </hs-card>
         </section>
       `)}
     `;
