@@ -132,3 +132,51 @@ describe('panel: the batch sheet and the system back', () => {
     expect(window.location.pathname).toBe('/lovelace/0');
   });
 });
+
+describe('panel: an overlay entry with no sheet over it', () => {
+  afterEach(() => { document.body.innerHTML = ''; });
+
+  const STOCK_STATE = { hs: 1, screen: 'stock', parentPath: null, depth: 0, parents: [] };
+
+  it('a reload on the sheet’s entry lands on Stock, the camera stays closed, the entry goes', async () => {
+    window.history.replaceState(null, '', '/lovelace/0');
+    window.history.pushState(STOCK_STATE, '', '/home-stock/stock');
+    window.history.pushState({ ...STOCK_STATE, overlay: true }, '', '/home-stock/stock');
+    const panel = document.createElement('home-stock-panel') as Panel;
+    panel.hass = hass();
+    panel.route = { prefix: '/home-stock', path: '/stock' };
+    const landed = popped();
+    document.body.appendChild(panel);
+    await landed;
+    await settle(panel);
+
+    expect(panel.ecran).toBe('stock');
+    expect(panel.shadowRoot!.querySelector('home-stock-scanner')).toBeNull();
+    expect(window.history.state).toEqual(STOCK_STATE);
+
+    const left = popped();
+    window.history.back();
+    await left;
+    expect(window.location.pathname).toBe('/lovelace/0');
+  });
+
+  it('Forward back onto a closed sheet’s entry takes it away, with no route passed', async () => {
+    const panel = await openOnStock();
+    await openSheet(panel);
+    const closed = popped();
+    window.history.back();
+    await closed;
+    await settle(panel);
+
+    // Home Assistant passes no route: the URL did not change.
+    const forward = popped();
+    window.history.forward();
+    await forward;
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    await settle(panel);
+
+    expect((window.history.state as { overlay?: true } | null)?.overlay).toBeUndefined();
+    expect(panel.ecran).toBe('stock');
+    expect(sheetOf(panel)).toBeNull();
+  });
+});

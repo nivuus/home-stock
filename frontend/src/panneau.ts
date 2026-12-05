@@ -98,14 +98,16 @@ export class HomeStockPanel extends LitElement {
   willUpdate(changed: PropertyValues): void {
     if (!changed.has('route')) return;
     const path = this.route?.path ?? '';
-    // Reloaded (or Forward) onto the entry of a sheet that is not open.
-    this.nav.dropStaleOverlay();
     // The pop of an unwind lands on an entry about to be replaced: showing
     // it would mount a screen for nothing.
     if (this.nav.consumeUnwindEcho(path)) return;
-    if (path === this.lastAppliedPath) return;
-    this.lastAppliedPath = path;
-    this.applyPath(path);
+    if (path !== this.lastAppliedPath) {
+      this.lastAppliedPath = path;
+      this.applyPath(path);
+    }
+    // Reloaded onto the entry of a sheet that is not open: the route is
+    // applied first, since the drop changes no URL and no route follows it.
+    this.nav.dropStaleOverlay();
   }
 
   /** Turns a path handed in by Home Assistant into panel state. */
@@ -133,6 +135,7 @@ export class HomeStockPanel extends LitElement {
     super.connectedCallback();
     window.addEventListener('resize', this.onResize);
     this.addEventListener('hs-overlay-open', this.onOverlayOpen as EventListener);
+    this.nav.attach();
     void this.connexion.abonner(() => {
       // The cart can change on another device while this one shows it.
       void this.shopping.refresh();
@@ -151,6 +154,7 @@ export class HomeStockPanel extends LitElement {
     this.unsubscribe = undefined;
     window.removeEventListener('resize', this.onResize);
     this.removeEventListener('hs-overlay-open', this.onOverlayOpen as EventListener);
+    this.nav.detach();
   }
 
   /** A sheet opened somewhere below: it gets a history entry of its own. */

@@ -185,4 +185,36 @@ describe('Navigator: a sheet is a history entry', () => {
     expect(window.history.state).toEqual(STOCK);
     expect(shown).toEqual([]);
   });
+
+  it('a route passed while a sheet’s entry is taken away is a real one, never an echo', () => {
+    openPanelOn('/stock', STOCK);
+    window.history.pushState({ ...STOCK, overlay: true }, '', `${PREFIX}/stock`);
+    const { nav } = newNavigator('stock');
+
+    nav.dropStaleOverlay();
+
+    // The drop changes no URL: nothing it does can come back as a route.
+    expect(nav.consumeUnwindEcho('/stock')).toBe(false);
+  });
+
+  it('attached, Forward onto a closed sheet’s entry takes it away with no route', async () => {
+    openPanelOn('/stock', STOCK);
+    const { nav } = newNavigator('stock');
+    nav.attach();
+    const handle = nav.pushOverlay(() => {});
+    const closed = popped();
+    handle.close();
+    await closed;
+
+    let pops = 0;
+    const count = (): void => { pops += 1; };
+    window.addEventListener('popstate', count);
+    window.history.forward();
+    // Forward onto the marked entry, then the drop's own pop back off it.
+    await vi.waitFor(() => expect(pops).toBe(2), { timeout: 1000 });
+    window.removeEventListener('popstate', count);
+    nav.detach();
+
+    expect(window.history.state).toEqual(STOCK);
+  });
 });

@@ -92,6 +92,11 @@ export class Navigator {
   /** Where to go once that traversal lands; null to stay where it lands. */
   private pending: Target | null = null;
 
+  /** True while the running traversal only takes a sheet's entry away (the
+   *  URL does not change): a route passed meanwhile is a real one, never the
+   *  echo of an unwind. */
+  private quiet = false;
+
   /** The sheet whose entry is on top of the history, if any. */
   private overlay: { dismiss: () => void } | null = null;
 
@@ -138,7 +143,7 @@ export class Navigator {
    *  (or arrives while a traversal is running): the panel ignores it.
    *  Consumes the remembered path, so a later real visit is not swallowed. */
   consumeUnwindEcho(path: string): boolean {
-    if (this.moving) return true;
+    if (this.moving && !this.quiet) return true;
     const echo = path === this.transientPath;
     this.transientPath = null;
     return echo;
@@ -149,8 +154,10 @@ export class Navigator {
   go(to: Ecran, param: string | number | null = null,
      options: { replace?: boolean } = {}): void {
     if (this.moving) {
-      // A second request during the pop: the latest one wins.
+      // A second request during the pop: the latest one wins; from then on
+      // the pop is an unwind of its own, whose landing echoes.
       this.pending = { to, param, replace: options.replace ?? false };
+      this.quiet = false;
       return;
     }
     if (this.overlay || isOverlayEntry(window.history.state)) {
@@ -219,20 +226,22 @@ export class Navigator {
   private traverse(delta: number, target: Target | null): void {
     this.moving = true;
     this.pending = target;
+    this.quiet = target === null;
     const landed = (): void => {
       window.removeEventListener('popstate', landed);
       const next = this.pending;
       this.moving = false;
       this.pending = null;
+      this.quiet = false;
+      if (next === null) {
+        // A sheet's entry taken away: the screen beneath is the one on
+        // display (applied from the route, or shown all along), and the URL
+        // did not change. Nothing to show, nothing to record.
+        return;
+      }
       const landedPath = this.currentPath();
       const landedScreen = navState(window.history.state)?.screen
         ?? (landedPath !== null ? parsePath(landedPath)?.screen : null) ?? null;
-      if (next === null) {
-        // A sheet's entry taken away: the screen beneath was on display all
-        // along, and the URL did not change.
-        if (landedScreen !== null) this.shown = landedScreen;
-        return;
-      }
       const { to, param, replace } = next;
       this.shown = landedScreen;
       const wanted = requiresParam(to) && param === null ? null : pathOf(to, param);
@@ -305,11 +314,27 @@ export class Navigator {
 
   /** A marked entry with no sheet over it (the page was reloaded with a
    *  sheet open, or Forward came back onto it): a back would do nothing
-   *  visible, so it is taken away now. */
+   *  visible, so it is taken away now. Call it once the route is applied:
+   *  the drop changes no URL, so no route follows it. */
   dropStaleOverlay(): void {
     if (this.overlay || this.moving || !isOverlayEntry(window.history.state)) return;
     this.traverse(-1, null);
   }
+
+  /** Watches every arrival on an entry while the panel is mounted: Forward
+   *  onto a closed sheet's entry passes no route (same URL), so the drop
+   *  cannot wait for one. */
+  attach(): void {
+    window.addEventListener('popstate', this.onArrival);
+  }
+
+  detach(): void {
+    window.removeEventListener('popstate', this.onArrival);
+  }
+
+  private onArrival = (): void => {
+    this.dropStaleOverlay();
+  };
 
   /** The system back popped the sheet's entry. */
   private onOverlayPopped = (): void => {
