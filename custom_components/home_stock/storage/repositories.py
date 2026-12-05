@@ -1016,14 +1016,18 @@ def session_totals(conn, session_id: int) -> dict[str, Any]:
                COALESCE(SUM(CASE WHEN NOT EXISTS (
                    -- On the list by its PRODUCT, never by `line_id`: every
                    -- scan of a listed product, the partial ones (2/8) and
-                   -- the repeats included. Listed = an open item, or one
-                   -- this trip ticked or cleared.
+                   -- the repeats included. Listed = a non-removed item that
+                   -- is open, ticked by this trip, or ticked by hand since
+                   -- this trip started (« Lait » ticked, then scanned).
                    SELECT 1 FROM shopping_list_item sl
-                   WHERE sl.product_id = a.product_id
-                     AND (sl.session_id = l.session_id
-                          OR (sl.checked_at IS NULL AND sl.removed_at IS NULL))
+                   WHERE sl.product_id = a.product_id AND sl.removed_at IS NULL
+                     AND (sl.checked_at IS NULL
+                          OR sl.session_id = l.session_id
+                          OR (sl.session_id IS NULL
+                              AND sl.checked_at >= s.started_at))
                ) THEN 1 END), 0) AS off_list_lines
         FROM shopping_line l JOIN article a ON a.id = l.article_id
+        JOIN shopping_session s ON s.id = l.session_id
         WHERE l.session_id = ?
         """,
         (session_id,),

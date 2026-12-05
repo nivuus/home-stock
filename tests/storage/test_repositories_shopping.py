@@ -472,12 +472,35 @@ def test_a_partly_scanned_item_is_on_the_list(conn):
 
 
 def test_an_item_ticked_by_another_trip_does_not_list_this_one(conn):
-    """Only an open item, or one this trip ticked, puts a line on the list."""
-    item_id = repo.insert_list_item(conn, added_at="2026-08-21T09:00:00",
+    """An item an earlier trip ticked is that trip's: this scan invited itself."""
+    item_id = repo.insert_list_item(conn, added_at="2026-08-20T09:00:00",
                                     product_id=1)
+    earlier = repo.open_session(conn, started_at="2026-08-20T10:00:00", store=None)
+    repo.check_list_item(conn, item_id, at="2026-08-20T10:05:00",
+                         session_id=earlier, line_id=None)
+    repo.set_session_state(conn, earlier, "done", closed_at="2026-08-20T10:30:00")
+    session_id = _cart(conn, lines=[(1, 500, 0.004, "manual")])
+
+    assert repo.session_totals(conn, session_id)["off_list_lines"] == 1
+
+
+def test_an_item_ticked_by_hand_during_the_trip_lists_its_scan(conn):
+    """« Lait » ticked by hand in the aisle, then a carton scanned: on the list."""
+    item_id = repo.insert_list_item(conn, added_at="2026-08-21T08:00:00",
+                                    product_id=1)
+    session_id = _cart(conn, lines=[(1, 500, 0.004, "manual")])   # started 09:00
     repo.check_list_item(conn, item_id, at="2026-08-21T09:30:00",
                          session_id=None, line_id=None)
-    session_id = _cart(conn, lines=[(1, 500, 0.004, "manual")])
+
+    assert repo.session_totals(conn, session_id)["off_list_lines"] == 0
+
+
+def test_an_item_ticked_by_hand_before_the_trip_does_not_list_its_scan(conn):
+    item_id = repo.insert_list_item(conn, added_at="2026-08-21T08:00:00",
+                                    product_id=1)
+    repo.check_list_item(conn, item_id, at="2026-08-21T08:30:00",
+                         session_id=None, line_id=None)
+    session_id = _cart(conn, lines=[(1, 500, 0.004, "manual")])   # started 09:00
 
     assert repo.session_totals(conn, session_id)["off_list_lines"] == 1
 
