@@ -566,6 +566,34 @@ const LOTS_CATALOGUE = PRODUITS_CATALOGUE
   .filter((_, i) => i % 2 === 0)
   .map((p, i) => ({ product_id: p.id, remaining: (i % 9) * 37.5 + 12 }));
 
+// The Stock tab (Task 8): one row per pill tone (expired, near, estimated,
+// far, undated), a very long name, and two lines to put away. Today's date is
+// FIXED by view_settings, never read from the clock.
+const AUJOURDHUI_STOCK = '2026-12-05';
+function lotStock(id, nom, emplacement, bestBefore, estime, quantite, unite) {
+  return {
+    id, remaining: quantite, best_before: bestBefore, best_before_estimated: estime ? 1 : 0,
+    product_id: id, product_name: nom, base_unit: unite,
+    location_id: emplacement.id, location_name: emplacement.name,
+  };
+}
+const LOTS_STOCK = [
+  lotStock(1, 'Crème fraîche épaisse', EMPLACEMENTS[1], '2026-12-04', false, 200, 'g'),
+  lotStock(2, 'Jambon blanc', EMPLACEMENTS[1], '2026-12-07', false, 4, 'piece'),
+  lotStock(3, 'Yaourts nature', EMPLACEMENTS[1], '2026-12-08', true, 6, 'piece'),
+  lotStock(4, 'Beurre doux', EMPLACEMENTS[1], '2026-12-26', false, 250, 'g'),
+  lotStock(5, 'Lait demi-écrémé', EMPLACEMENTS[1], '2026-12-15', true, 2000, 'ml'),
+  lotStock(6, 'Petits pois extra-fins surgelés en sachet refermable format familial économique',
+           EMPLACEMENTS[2], '2027-06-01', false, 1000, 'g'),
+  lotStock(7, 'Sel de Guérande', EMPLACEMENTS[0], null, false, 1, 'piece'),
+];
+const LIGNES_A_RANGER_STOCK = [
+  { id: 901, product_name: 'Riz basmati', quantity: 1000, base_unit: 'g',
+    default_location_id: null, default_shelf_life_days: 365 },
+  { id: 902, product_name: 'Bougies chauffe-plat', quantity: 1, base_unit: 'piece',
+    default_location_id: null, default_shelf_life_days: null },
+];
+
 const RESULTAT_LOOKUP_INCONNU = {
   code: '3229820129488', known: false, article: null, product: null,
   off: {
@@ -1027,6 +1055,26 @@ const SCENARIOS = [
     // d'édition — sans quoi son propre débordement (le bug réel trouvé
     // pendant le développement de ce script) ne serait jamais mesuré.
     elementAttendu: { enfant: 'home-stock-catalogue', selector: '.edition' },
+  },
+  {
+    // The location choice of a line to put away is OPEN: its buttons are
+    // touch targets to measure like any other.
+    nom: 'Stock (à ranger, à consommer vite, par emplacement, tous les tons)',
+    fixture: {
+      reponses: {
+        'home_stock/session/current': null,
+        'home_stock/batches/list': { batches: LOTS_STOCK },
+        'home_stock/locations/list': { locations: EMPLACEMENTS },
+        'home_stock/session/unstored': { lines: LIGNES_A_RANGER_STOCK },
+        'home_stock/stock/view_settings': { expiration_alert_days: 3, today: AUJOURDHUI_STOCK },
+      },
+    },
+    actions: [
+      { type: 'click-nav', ecran: 'stock' },
+      { type: 'click-in-child', enfant: 'home-stock-stock', selector: '[data-line="901"]' },
+    ],
+    ecranAttendu: 'home-stock-stock',
+    elementAttendu: { enfant: 'home-stock-stock', selector: '.location-choice' },
   },
   {
     nom: 'Réglages (rayons, emplacements, resynchronisation lancée)',
@@ -2010,10 +2058,13 @@ async function executerScenariosLarges(navigateur, urlHarnais, cheminParEcran) {
 // aplat --hs-accent (le bouton de scan pour deux d'entre eux, la ligne active
 // de l'en-tête et les actions de la liste pour le troisième), sans quoi la
 // palette à primaire foncée ne prouverait rien.
+// Stock joins them (Task 8): its pills put text on --hs-accent (estimated
+// date) and on --hs-warning (near date), the two pairs Graphite tests.
 const NOMS_BALAYAGE = [
   'Scanner (écran par défaut)',
   'Liste (quatre rayons, deux origines, trois cochées repliées)',
   'Bannière de refus (écriture rejetée par le serveur)',
+  'Stock (à ranger, à consommer vite, par emplacement, tous les tons)',
 ];
 
 async function executerBalayagePalettes(navigateur, urlsParPalette, cheminParEcran) {

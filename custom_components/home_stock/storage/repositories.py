@@ -585,7 +585,8 @@ def stock_rows(conn) -> list[dict[str, Any]]:
     with the three aisle fields NULL.
     """
     return _rows(conn.execute(
-        "SELECT b.id, b.remaining, b.best_before, b.entered_at, b.opened_at,"
+        "SELECT b.id, b.remaining, b.best_before, b.best_before_estimated,"
+        "       b.entered_at, b.opened_at,"
         "       b.price_per_base_unit, p.id AS product_id, p.name AS product_name,"
         "       p.base_unit, p.min_quantity, a.id AS article_id, a.label AS article_label,"
         f"       {KCAL_RATE_SQL} AS kcal_per_base_unit,"
