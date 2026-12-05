@@ -40,10 +40,10 @@ export type Recurrente = {
  *  a sort, so the order of everything else stays put. `null` when the move
  *  makes no sense (already at the top or bottom), so the caller knows to
  *  send nothing. */
-export function deplacer<T>(liste: T[], index: number, sens: -1 | 1): T[] | null {
-  const cible = index + sens;
-  if (cible < 0 || cible >= liste.length) return null;
-  const copie = [...liste];
-  [copie[index], copie[cible]] = [copie[cible], copie[index]];
-  return copie;
+export function moveItem<T>(list: T[], index: number, step: -1 | 1): T[] | null {
+  const target = index + step;
+  if (target < 0 || target >= list.length) return null;
+  const copy = [...list];
+  [copy[index], copy[target]] = [copy[target], copy[index]];
+  return copy;
 }

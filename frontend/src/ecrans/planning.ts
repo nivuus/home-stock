@@ -150,7 +150,7 @@ export class EcranPlanning extends LitElement {
 
   async poser(jour: string, creneau: CleCreneau): Promise<void> {
     if (!this.file) return;
-    this.file.ajouter('home_stock/meal/plan', {
+    this.file.add('home_stock/meal/plan', {
       day: jour, slot_key: creneau, note: 'Repas', servings: 1,
     });
     void this.file.rejouer?.();
@@ -168,7 +168,7 @@ export class EcranPlanning extends LitElement {
       return;
     }
     this.message = null;
-    this.file.ajouter('home_stock/meal/move', {
+    this.file.add('home_stock/meal/move', {
       meal_id: repas.id, day: jour, slot_key: creneau,
     });
     void this.file.rejouer?.();
@@ -183,7 +183,7 @@ export class EcranPlanning extends LitElement {
     }
     if (!this.file) return;
     this.armeAnnulation = null;
-    this.file.ajouter('home_stock/meal/cancel', { meal_id: repas.id });
+    this.file.add('home_stock/meal/cancel', { meal_id: repas.id });
     void this.file.rejouer?.();
     await this.charger();
   }

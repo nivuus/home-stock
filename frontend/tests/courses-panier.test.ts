@@ -61,10 +61,10 @@ describe('shopping tab: the cart card', () => {
     const el = mount(session([line({ id: 1, quantity: 1000, net_quantity: 500 })], 5), file);
     await openLine(el, 1);
     ($(el, '.more') as HTMLButtonElement).click();
-    expect(file.ajouter).toHaveBeenLastCalledWith('home_stock/session/update_line', { line_id: 1, quantity: 1500 });
+    expect(file.add).toHaveBeenLastCalledWith('home_stock/session/update_line', { line_id: 1, quantity: 1500 });
     await el.updateComplete;
     ($(el, '.less') as HTMLButtonElement).click();
-    expect(file.ajouter).toHaveBeenLastCalledWith('home_stock/session/update_line', { line_id: 1, quantity: 1000 });
+    expect(file.add).toHaveBeenLastCalledWith('home_stock/session/update_line', { line_id: 1, quantity: 1000 });
   });
 
   it('adds up offline taps: three + ask for three packs, and the figure moves each time', async () => {
@@ -76,7 +76,7 @@ describe('shopping tab: the cart card', () => {
       await el.updateComplete;
       expect($(el, '.quantity-value').textContent!.replace(/\s/g, '')).toContain(expected);
     }
-    expect(file.ajouter).toHaveBeenNthCalledWith(3, 'home_stock/session/update_line', { line_id: 1, quantity: 2500 });
+    expect(file.add).toHaveBeenNthCalledWith(3, 'home_stock/session/update_line', { line_id: 1, quantity: 2500 });
   });
 
   it('prices the line from the quantity it shows, offline taps included', async () => {
@@ -108,7 +108,7 @@ describe('shopping tab: the cart card', () => {
     price.dispatchEvent(new Event('input'));
     price.dispatchEvent(new Event('change'));
     // 3.00 for 500 g → 0.006 per gram.
-    expect(file.ajouter).toHaveBeenCalledWith('home_stock/session/update_line', { line_id: 1, unit_price: 0.006 });
+    expect(file.add).toHaveBeenCalledWith('home_stock/session/update_line', { line_id: 1, unit_price: 0.006 });
   });
 
   it('shows the pack price and the currency in the person locale (en, USD)', async () => {
@@ -129,7 +129,7 @@ describe('shopping tab: the cart card', () => {
     price.dispatchEvent(new Event('input'));
     price.dispatchEvent(new Event('change'));
     await el.updateComplete;
-    expect(file.ajouter).not.toHaveBeenCalled();
+    expect(file.add).not.toHaveBeenCalled();
     expect($(el, '.error').textContent).toContain('poids du paquet inconnu');
     expect(($(el, '.price') as HTMLInputElement).value).toBe('3,00');
   });
@@ -140,14 +140,14 @@ describe('shopping tab: the cart card', () => {
     await openLine(el, 1);
     ($(el, '.remove') as HTMLButtonElement).click();
     await el.updateComplete;
-    expect(file.ajouter).not.toHaveBeenCalled();
+    expect(file.add).not.toHaveBeenCalled();
     ($(el, '.cancel') as HTMLButtonElement).click();
     await el.updateComplete;
     ($(el, '.remove') as HTMLButtonElement).click();
     await el.updateComplete;
     ($(el, '.confirm') as HTMLButtonElement).click();
-    expect(file.ajouter).toHaveBeenCalledTimes(1);
-    expect(file.ajouter).toHaveBeenCalledWith('home_stock/session/remove_line', { line_id: 1 });
+    expect(file.add).toHaveBeenCalledTimes(1);
+    expect(file.add).toHaveBeenCalledWith('home_stock/session/remove_line', { line_id: 1 });
   });
 
   it('disarms a pending removal on a data refresh', async () => {

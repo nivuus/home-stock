@@ -63,6 +63,8 @@ export type EvenementPile = {
   note: string | null;
 };
 
+const REASON_LABEL = 'Motif — pourquoi cette pile n’est pas suivie';
+
 const LIBELLE_EVENEMENT: Record<string, string> = {
   install: 'posée',
   charge: 'rechargée',
@@ -119,7 +121,7 @@ export class EcranPiles extends LitElement {
   @state() private refus: string | null = null;
   @state() private ignoree: PileADeclarer | null = null;
   @state() private motif = '';
-  @state() private erreurMotif: string | null = null;
+  @state() private reasonError: string | null = null;
 
   connectedCallback(): void {
     super.connectedCallback();
@@ -145,7 +147,7 @@ export class EcranPiles extends LitElement {
    *  aujourd'hui, et la perdre laisserait croire qu'il reste une CR2032. */
   private async ecrire(type: string, charge: Record<string, unknown>): Promise<unknown> {
     if (!this.file) return undefined;
-    const suivi = this.file.ajouter(type, charge);
+    const suivi = this.file.add(type, charge);
     this.dispatchEvent(new CustomEvent('file-changee', { bubbles: true, composed: true }));
     void this.file.rejouer().then(() => {
       this.dispatchEvent(new CustomEvent('file-changee', { bubbles: true, composed: true }));
@@ -198,10 +200,10 @@ export class EcranPiles extends LitElement {
     // La colonne exige un motif, donc le panneau en demande un, donc le
     // serveur refuse sans : les trois disent la même chose.
     if (!this.motif.trim()) {
-      this.erreurMotif = 'Un motif est nécessaire pour ignorer une pile.';
+      this.reasonError = 'Un motif est nécessaire pour ignorer une pile.';
       return;
     }
-    this.erreurMotif = null;
+    this.reasonError = null;
     await this.ecrire('home_stock/battery/declare', {
       label: capteur.device_name || capteur.entity_id,
       kind: 'primary',
@@ -244,7 +246,7 @@ export class EcranPiles extends LitElement {
     .verbe { color: var(--hs-text); }
     button.action { min-height: var(--hs-touch); width: 100%; margin-block-end: var(--hs-space-2); }
     .motif { width: 100%; min-height: var(--hs-touch); margin-block: var(--hs-space-1) var(--hs-space-2); }
-    .refus, .erreur { margin-block: var(--hs-space-2); font-size: 0.9rem; }
+    .refus, .error { margin-block: var(--hs-space-2); font-size: 0.9rem; }
     .evenement-passe { display: block; font-size: 0.875rem; margin-block-end: var(--hs-space-1); }
 
     /* --- the dense view, above 1000 px ------------------------------------
@@ -280,15 +282,15 @@ export class EcranPiles extends LitElement {
    *  pas visible n'est pas un geste à deux appuis, c'est un bouton mort. */
   private rendreMotif() {
     return html`
-      <label class="detail hs-field" for="motif">Motif — pourquoi cette pile n’est pas suivie</label>
+      <label class="detail hs-field" for="motif">${REASON_LABEL}</label>
       <input id="motif" class="motif" .value=${this.motif}
         @input=${(e: Event) => { this.motif = (e.target as HTMLInputElement).value; }}>
-      ${this.erreurMotif ? html`<p class="erreur hs-error">${this.erreurMotif}</p>` : nothing}
+      ${this.reasonError ? html`<p class="error hs-error">${this.reasonError}</p>` : nothing}
       <button class="action confirmer-ignorer hs-primary" @click=${() => this.confirmerIgnorer()}>
         Confirmer et ignorer
       </button>
       <button class="action ignorer annuler-ignorer hs-neutral" @click=${() => {
-        this.ignoree = null; this.erreurMotif = null;
+        this.ignoree = null; this.reasonError = null;
       }}>Annuler</button>
     `;
   }
@@ -307,7 +309,7 @@ export class EcranPiles extends LitElement {
           </div>
           <button class="action suivre hs-primary" @click=${() => this.suivre(capteur)}>Suivre</button>
           <button class="action ignorer hs-neutral" @click=${() => {
-            this.ignoree = capteur; this.erreurMotif = null;
+            this.ignoree = capteur; this.reasonError = null;
           }}>Ignorer</button>
           ${this.ignoree?.entity_id === capteur.entity_id ? this.rendreMotif() : nothing}
           </div></hs-card>

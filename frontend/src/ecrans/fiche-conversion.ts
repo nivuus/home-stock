@@ -7,7 +7,23 @@
  *  DOM as before the split. It owns its state and nothing else of the sheet. */
 import { html, nothing, type ReactiveController, type ReactiveControllerHost } from 'lit';
 import type { Connexion } from '../connexion';
-import { messageErreur, type OffreConversion, type RapportConversion } from './fiche-model';
+import { errorMessage, type OffreConversion, type RapportConversion } from './fiche-model';
+
+/** The offer's French texts, one single-line string each. */
+function offerText(offer: OffreConversion): string {
+  return `Passer de pièce à ${offer.to_unit} — 1 unité = ${offer.reference_quantity} ${offer.to_unit}`;
+}
+
+function reportText(report: RapportConversion): string {
+  const touched = `${report.articles} article(s), ${report.batches} lot(s), ${report.movements} mouvement(s) concernés`;
+  const reweighed = report.articles_using_reference.length;
+  const tail = reweighed
+    ? `— dont ${reweighed} article(s) qui seront re-pesé(s) avec un poids de référence estimé, faute de poids propre.`
+    : '.';
+  return `${touched} ${tail}`;
+}
+
+const SHOW_EFFECT_LABEL = "Voir l'effet du changement d'unité";
 
 export class UnitConversionOffer implements ReactiveController {
   private report: RapportConversion | null = null;
@@ -38,7 +54,7 @@ export class UnitConversionOffer implements ReactiveController {
           reference_quantity: offer.reference_quantity, dry_run: dryRun,
         });
     } catch (err) {
-      this.error = messageErreur(err);
+      this.error = errorMessage(err);
     }
     this.host.requestUpdate();
   }
@@ -48,15 +64,9 @@ export class UnitConversionOffer implements ReactiveController {
     const report = this.report;
     return html`
       <section class="conversion-offre">
-        <p>Passer de pièce à ${offer.to_unit} — 1 unité = ${offer.reference_quantity} ${offer.to_unit}</p>
+        <p>${offerText(offer)}</p>
         ${report ? html`
-          <p class="rapport-conversion">
-            ${report.articles} article(s), ${report.batches} lot(s),
-            ${report.movements} mouvement(s) concernés
-            ${report.articles_using_reference.length ? html`
-              — dont ${report.articles_using_reference.length} article(s) qui seront
-              re-pesé(s) avec un poids de référence estimé, faute de poids propre.` : '.'}
-          </p>
+          <p class="rapport-conversion">${reportText(report)}</p>
           ${report.applied
             ? html`<p class="conversion-appliquee">Conversion appliquée.</p>`
             : html`<button class="appliquer-conversion hs-primary hs-full"
@@ -64,7 +74,7 @@ export class UnitConversionOffer implements ReactiveController {
                 Appliquer la conversion
               </button>`}
         ` : html`<button class="voir-effet hs-primary hs-full" @click=${() => this.convert(offer, true)}>
-            Voir l'effet du changement d'unité
+            ${SHOW_EFFECT_LABEL}
           </button>`}
         ${this.error ? html`<p class="erreur-conversion hs-error">${this.error}</p>` : nothing}
       </section>

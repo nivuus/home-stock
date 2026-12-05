@@ -280,7 +280,7 @@ export class EcranRecette extends LitElement {
    */
   async apparier(ligne: LigneIngredient, produitId: number): Promise<void> {
     if (!this.file) return;
-    this.file.ajouter('home_stock/recipe/ingredient/match', {
+    this.file.add('home_stock/recipe/ingredient/match', {
       ingredient_id: ligne.id, product_id: produitId,
       state: 'confirmed', create_alias: true,
     });

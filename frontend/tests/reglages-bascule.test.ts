@@ -52,7 +52,7 @@ function monter(options: { rapport?: unknown; erreur?: unknown } = {}) {
   });
   const element = document.createElement('home-stock-reglages') as any;
   element.connexion = { appeler, appelerService: vi.fn(async () => {}) };
-  element.file = { ajouter: vi.fn(), rejouer: vi.fn(async () => {}) };
+  element.file = { add: vi.fn(), rejouer: vi.fn(async () => {}) };
   document.body.append(element);
   return { element, appeler };
 }
@@ -158,7 +158,7 @@ describe('le bloc Bascule', () => {
     });
     const element = document.createElement('home-stock-reglages') as any;
     element.connexion = { appeler, appelerService: vi.fn(async () => {}) };
-    element.file = { ajouter: vi.fn(), rejouer: vi.fn(async () => {}) };
+    element.file = { add: vi.fn(), rejouer: vi.fn(async () => {}) };
     document.body.append(element);
     await attendre(element);
     (element.shadowRoot.querySelector('.controler') as HTMLElement).click();

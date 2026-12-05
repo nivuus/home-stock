@@ -27,7 +27,7 @@ import { controlStyles } from '../shell/ui/control-styles';
 import { basePriceFromInput, packPriceText, positiveFromInput } from '../pack-price';
 import { currencySymbol, formatMoney, type MoneyFormat } from '../money';
 import {
-  kcalPour100g, messageErreur, poidsDejaConnu, texteProvenancePrix,
+  kcalPour100g, errorMessage, poidsDejaConnu, texteProvenancePrix,
   type ArticleCree, type ReadyItem, type LookupResult, type UniteBase,
 } from './fiche-model';
 import { UnitConversionOffer } from './fiche-conversion';
@@ -59,8 +59,8 @@ export class FicheArticle extends LitElement {
   @state() private poidsPaquet = '';
   @state() private quantitePaquets = 1;
   @state() private produitsBaseUnit: Record<number, UniteBase> = {};
-  @state() private erreurAction: string | null = null;
-  @state() private erreurUnites: string | null = null;
+  @state() private actionError: string | null = null;
+  @state() private unitsError: string | null = null;
   @state() private enCours = false;
   private readonly conversion = new UnitConversionOffer(this, () => this.connexion);
   /** Resolved out of a trip: the put-away step replaces the main button. */
@@ -76,8 +76,8 @@ export class FicheArticle extends LitElement {
       this.prixSaisi = null;
       this.quantitePaquets = 1;
       this.conversion.reset();
-      this.erreurAction = null;
-      this.erreurUnites = null;
+      this.actionError = null;
+      this.unitsError = null;
       this.produitsBaseUnit = {};
       this.toPutAway = null;
     }
@@ -97,7 +97,7 @@ export class FicheArticle extends LitElement {
   }
 
   private async chargerUnitesProduits(): Promise<void> {
-    this.erreurUnites = null;
+    this.unitsError = null;
     try {
       const reponse = await this.connexion!.appeler<{ products: { id: number; base_unit: UniteBase }[] }>(
         'home_stock/products/list');
@@ -110,7 +110,7 @@ export class FicheArticle extends LitElement {
       // candidat déjà au catalogue) et le réseau y est justement le moins
       // fiable — un rayon de magasin. Le bouton « Réessayer » du template
       // relance le même appel.
-      this.erreurUnites = 'Impossible de récupérer les informations du produit. Vérifiez la connexion.';
+      this.unitsError = 'Impossible de récupérer les informations du produit. Vérifiez la connexion.';
     }
   }
 
@@ -134,7 +134,7 @@ export class FicheArticle extends LitElement {
     if (this.prixSaisi !== null) return this.prixSaisi;
     const unite = this.uniteConnue();
     const poids = unite === 'piece' ? null : this.poidsEffectif;
-    return this.money ? packPriceText(this.result.price?.price_per_base_unit, unite, poids, this.money) : ''; // policy: allow-fr
+    return this.money ? packPriceText(this.result.price?.price_per_base_unit, unite, poids, this.money) : '';
   }
 
   private get raisonBlocage(): string | null {
@@ -147,14 +147,14 @@ export class FicheArticle extends LitElement {
       }
     }
     const unite = this.uniteConnue();
-    if (unite === null) return this.erreurUnites ?? 'Chargement des informations du produit…';
+    if (unite === null) return this.unitsError ?? 'Chargement des informations du produit…';
     if ((unite === 'g' || unite === 'ml') && this.poidsEffectif === null) {
       return 'Indiquez le poids du paquet pour calculer le prix.';
     }
     return null;
   }
 
-  private get peutValider(): boolean {
+  private get canConfirm(): boolean {
     return !this.enCours && this.raisonBlocage === null;
   }
 
@@ -167,16 +167,16 @@ export class FicheArticle extends LitElement {
   private enregistrerPoidsCorrige(articleId: number, poids: number): void {
     const charge = { article_id: articleId, fields: { net_quantity: poids } };
     if (this.file) {
-      this.file.ajouter('home_stock/article/update', charge);
+      this.file.add('home_stock/article/update', charge);
     } else if (this.connexion) {
       void this.connexion.appeler('home_stock/article/update', charge).catch(() => {});
     }
   }
 
   private async valider(): Promise<void> {
-    if (!this.peutValider) return;
+    if (!this.canConfirm) return;
     this.enCours = true;
-    this.erreurAction = null;
+    this.actionError = null;
     try {
       const unite = this.uniteConnue()!;
       const poids = unite === 'piece' ? null : this.poidsEffectif!;
@@ -219,7 +219,7 @@ export class FicheArticle extends LitElement {
       this.dispatchEvent(new CustomEvent('article-pret', { detail, bubbles: true, composed: true }));
       if (this.mode === 'rangement') this.toPutAway = detail;
     } catch (err) {
-      this.erreurAction = messageErreur(err);
+      this.actionError = errorMessage(err);
     } finally {
       this.enCours = false;
     }
@@ -252,10 +252,10 @@ export class FicheArticle extends LitElement {
           <span>Nouveau produit</span>
         </label>
         ${this.productChoisi === 'new' ? html`
-          <div class="nouveau-produit">
-            <input class="nom-nouveau" placeholder="Nom du produit" .value=${this.newProductName}
+          <div class="new-product">
+            <input class="new-product-name" placeholder="Nom du produit" .value=${this.newProductName}
               @input=${(e: InputEvent) => { this.newProductName = (e.target as HTMLInputElement).value; }} />
-            <select class="unite-nouveau" .value=${this.newProductUnit}
+            <select class="new-product-unit" .value=${this.newProductUnit}
               @change=${(e: Event) => {
                 this.newProductUnit = (e.target as HTMLSelectElement).value as UniteBase;
               }}>
@@ -264,8 +264,8 @@ export class FicheArticle extends LitElement {
               <option value="piece">à la pièce</option>
             </select>
           </div>` : nothing}
-        ${this.erreurUnites ? html`
-          <p class="erreur-unite hs-error">${this.erreurUnites}</p>
+        ${this.unitsError ? html`
+          <p class="unit-error hs-error">${this.unitsError}</p>
           <button class="reessayer-unite hs-primary hs-full" @click=${() => { void this.chargerUnitesProduits(); }}>
             Réessayer
           </button>` : nothing}
@@ -353,13 +353,13 @@ export class FicheArticle extends LitElement {
       ${this.conversion.render(r.conversion_offer)}
 
       ${this.raisonBlocage ? html`<p class="motif-blocage hs-error">${this.raisonBlocage}</p>` : nothing}
-      ${this.erreurAction ? html`<p class="erreur-action hs-error">${this.erreurAction}</p>` : nothing}
+      ${this.actionError ? html`<p class="action-error hs-error">${this.actionError}</p>` : nothing}
 
       ${this.toPutAway ? html`
         <home-stock-fiche-rangement .item=${this.toPutAway} .connexion=${this.connexion}
           .file=${this.file} .defaultLocationId=${r.known ? r.product?.default_location_id ?? null : null}>
         </home-stock-fiche-rangement>` : html`
-      <button class="action-principale hs-primary hs-full" ?disabled=${!this.peutValider} @click=${this.valider}>
+      <button class="action-principale hs-primary hs-full" ?disabled=${!this.canConfirm} @click=${this.valider}>
         ${this.mode === 'panier' ? 'Au panier' : 'Ranger'}
       </button>`}
       ${r.product?.id != null ? html`
@@ -387,8 +387,8 @@ export class FicheArticle extends LitElement {
       margin-block: var(--hs-space-2);
     }
     .candidat { display: flex; align-items: center; gap: var(--hs-space-3); min-height: var(--hs-touch); }
-    .nouveau-produit { display: flex; flex-direction: column; gap: var(--hs-space-2); }
-    .nom-nouveau, .prix-champ, .unite-nouveau { width: 100%; }
+    .new-product { display: flex; flex-direction: column; gap: var(--hs-space-2); }
+    .new-product-name, .prix-champ, .new-product-unit { width: 100%; }
     .champ-unite { display: flex; align-items: center; gap: var(--hs-space-2); color: var(--hs-text); }
     .poids-champ { flex: 1; min-width: 0; }
     .prix-provenance { color: var(--hs-text-2); margin: 0 0 var(--hs-space-1); }

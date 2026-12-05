@@ -1,36 +1,36 @@
-/** L'écran Catalogue : consultation et correction des produits.
+/** The catalogue screen: browsing and correcting products.
  *
- *  Pensé pour le PC — un champ de recherche, une liste dense, l'édition
- *  d'un produit — pas pour le rayon d'un magasin : la souris et les listes
- *  longues sont ici tolérées, contrairement au scanner ou au panier.
+ *  Designed for the PC — a search field, a dense list, a product's edit
+ *  form — not for a shop aisle: the mouse and long lists are tolerated
+ *  here, unlike in the scanner or the cart.
  *
- *  Toute écriture passe quand même par la file hors-ligne (`FileAttente`),
- *  comme le panier et le rangement : aucun deuxième chemin d'écriture par
- *  `connexion` directe.
+ *  Every write still goes through the offline queue (`FileAttente`), like
+ *  the cart and the put-away: no second write path through `connexion`
+ *  directly.
  *
- *  `home_stock/product/update` ne connaît que la liste blanche du serveur
- *  (`PRODUCT_EDITABLE`) et refuse tout le reste — `base_unit` y compris : un
- *  changement d'unité réécrirait le sens de chaque quantité déjà enregistrée
- *  (lots, prix, nutrition), ce que seul `home_stock/product/convert_unit`
- *  fait, atomiquement. Cet écran n'offre donc **jamais** de champ pour
- *  `base_unit` — juste sa valeur, en lecture seule.
+ *  `home_stock/product/update` only knows the server's allow-list
+ *  (`PRODUCT_EDITABLE`) and refuses everything else — `base_unit` included:
+ *  a unit change would rewrite the meaning of every quantity already
+ *  recorded (batches, prices, nutrition), which only
+ *  `home_stock/product/convert_unit` does, atomically. So this screen
+ *  **never** offers a field for `base_unit` — only its value, read-only.
  *
- *  La catégorie est, de la même façon, en lecture seule : aucun
- *  `home_stock/categories/list` n'existe côté serveur (seul
- *  `insert_category` est utilisé, par l'import Grocy), donc aucun nom n'est
- *  disponible pour vérifier une saisie — un mauvais identifiant, mais
- *  valide, filerait un produit sous la catégorie de quelqu'un d'autre sans
- *  le moindre avertissement, une donnée que les lots recettes et liste de
- *  courses liront un jour. Plutôt qu'inventer une commande hors périmètre,
- *  cet écran affiche l'identifiant tel quel et n'en propose pas l'édition.
+ *  The category is read-only in the same way: no
+ *  `home_stock/categories/list` exists on the server (only
+ *  `insert_category` is used, by the Grocy import), so no name is available
+ *  to check an entry — a wrong but valid id would file a product under
+ *  someone else's category without the slightest warning, data that the
+ *  recipes and shopping-list batches will read one day. Rather than invent
+ *  an out-of-scope command, this screen shows the id as is and does not
+ *  offer to edit it.
  *
- *  Un champ numérique saisi à la main (seuil, durée de conservation) peut
- *  contenir une virgule décimale — celle qu'un clavier français produit, et
- *  que `inputmode="decimal"` encourage. `Number('1,5')` vaut `NaN`, et
- *  `NaN` sérialisé en JSON vaut `null` : sans précaution, une simple
- *  virgule effacerait silencieusement un seuil tout en laissant croire à un
- *  enregistrement réussi — voir `analyserNombre` et `champsModifies`, qui
- *  refusent explicitement l'envoi plutôt que de deviner.
+ *  A numeric field typed by hand (threshold, shelf life) can hold a decimal
+ *  comma — the one a French keyboard produces, and that
+ *  `inputmode="decimal"` encourages. `Number('1,5')` is `NaN`, and `NaN`
+ *  serialised to JSON is `null`: without care, a plain comma would silently
+ *  erase a threshold while letting the user believe the save had succeeded
+ *  — see `parseNumber` and `changedFields`, which refuse the send
+ *  explicitly rather than guess.
  */
 import { LitElement, html, css, nothing } from 'lit';
 import { customElement, property, state } from 'lit/decorators.js';
@@ -40,13 +40,16 @@ import type { Emplacement } from '../stock-groupes';
 import { tokens } from '../shell/ui/tokens';
 import '../shell/ui/hs-button';
 import { controlStyles } from '../shell/ui/control-styles';
-import { filtrerProduits, type Produit, type Rayon } from './catalogue-model';
+import { filterProducts, type Produit, type Rayon } from './catalogue-model';
 import { ProductEditor } from './catalogue-edition';
 import '../shell/ui/hs-card';
+import { pendingSendsText } from '../pending-sends';
+
+const RETRY_LABEL = 'Réessayer';
 
 export {
-  CHAMPS_CATALOGUE_MODIFIABLES, brouillonDepuis, champsModifies, filtrerProduits,
-  type Brouillon, type Produit, type Rayon, type ResultatChampsModifies,
+  CHAMPS_CATALOGUE_MODIFIABLES, draftFrom, changedFields, filterProducts,
+  type Brouillon, type Produit, type Rayon, type ChangedFieldsResult,
 } from './catalogue-model';
 
 @customElement('home-stock-catalogue')
@@ -67,8 +70,8 @@ export class EcranCatalogue extends LitElement {
   @state() private rayons: Rayon[] = [];
   @state() private emplacements: Emplacement[] = [];
   @state() private quantitesParProduit: Record<number, number> = {};
-  @state() private erreurChargement: string | null = null;
-  @state() private recherche = '';
+  @state() private loadError: string | null = null;
+  @state() private query = '';
 
   /** Le nombre de lignes rendues à la fois. Trois cents lignes en produisaient
    *  25 949 px sur 412 px de large : le navigateur les met toutes en page à
@@ -88,7 +91,7 @@ export class EcranCatalogue extends LitElement {
 
   async charger(): Promise<void> {
     if (!this.connexion) return;
-    this.erreurChargement = null;
+    this.loadError = null;
     try {
       const [produits, rayons, emplacements, lots] = await Promise.all([
         this.connexion.appeler<{ products: Produit[] }>('home_stock/products/list'),
@@ -105,7 +108,7 @@ export class EcranCatalogue extends LitElement {
       }
       this.quantitesParProduit = quantites;
     } catch {
-      this.erreurChargement = 'Impossible de récupérer le catalogue. Vérifiez la connexion.';
+      this.loadError = 'Impossible de récupérer le catalogue. Vérifiez la connexion.';
     }
   }
 
@@ -120,7 +123,7 @@ export class EcranCatalogue extends LitElement {
   }
 
   private get produitsFiltres(): Produit[] {
-    return filtrerProduits(this.produits, this.recherche, this.nomRayon);
+    return filterProducts(this.produits, this.query, this.nomRayon);
   }
 
   /** La recherche filtre AVANT la fenêtre : un produit cherché doit se
@@ -133,9 +136,9 @@ export class EcranCatalogue extends LitElement {
    *  sheet: `file-changee` keeps the panel's count current, before the send
    *  and after. Without `file`, no write: there is no second path through
    *  `connexion` any more. */
-  ecrire(type: string, charge: Record<string, unknown>): Promise<boolean> {
+  write(type: string, charge: Record<string, unknown>): Promise<boolean> {
     if (!this.file) return Promise.resolve(false);
-    const suivi = this.file.ajouter(type, charge);
+    const suivi = this.file.add(type, charge);
     this.avertirFile();
     void this.file.rejouer().then(() => this.avertirFile());
     return suivi.sort.then((sort) => sort === 'envoyee');
@@ -204,10 +207,10 @@ export class EcranCatalogue extends LitElement {
    *  les données ni les commandes. */
   private rendreEntete() {
     return html`
-      <input class="recherche" type="search" placeholder="Rechercher un produit ou un rayon…"
-        .value=${this.recherche}
+      <input class="search" type="search" placeholder="Rechercher un produit ou un rayon…"
+        .value=${this.query}
         @input=${(e: InputEvent) => {
-          this.recherche = (e.target as HTMLInputElement).value;
+          this.query = (e.target as HTMLInputElement).value;
           // Une recherche change l'ensemble filtré : repartir de la première
           // fenêtre, sinon un « voir plus » d'avant la frappe resterait
           // affiché sur une liste devenue plus courte.
@@ -215,15 +218,15 @@ export class EcranCatalogue extends LitElement {
         }} />
 
       ${this.enAttente > 0 ? html`
-        <p class="en-attente hs-secondary">${this.enAttente} envoi${this.enAttente > 1 ? 's' : ''} en attente de réseau</p>
+        <p class="en-attente hs-secondary">${pendingSendsText(this.enAttente)}</p>
       ` : nothing}
 
-      ${this.erreurChargement ? html`
-        <p class="erreur hs-error">${this.erreurChargement}</p>
-        <button class="reessayer hs-primary hs-full" @click=${() => { void this.charger(); }}>Réessayer</button>
+      ${this.loadError ? html`
+        <p class="error hs-error">${this.loadError}</p>
+        <button class="reessayer hs-primary hs-full" @click=${() => { void this.charger(); }}>${RETRY_LABEL}</button>
       ` : nothing}
 
-      ${!this.erreurChargement && this.produitsFiltres.length === 0 ? html`
+      ${!this.loadError && this.produitsFiltres.length === 0 ? html`
         <p class="vide hs-empty">Aucun produit.</p>
       ` : nothing}
     `;
@@ -244,7 +247,7 @@ export class EcranCatalogue extends LitElement {
           <thead>
             <tr>
               <th>Nom</th><th>Unité</th><th>Seuil</th><th>Catégorie</th>
-              <th>Conservation</th><th class="colonne-actions"></th>
+              <th>Conservation</th><th class="actions-column"></th>
             </tr>
           </thead>
           <tbody>${this.produitsVisibles.map((p) => this.rendreLigneTableau(p))}</tbody>
@@ -262,7 +265,7 @@ export class EcranCatalogue extends LitElement {
     if (this.large) return this.rendreDense();
     return html`
       ${this.rendreEntete()}
-      <hs-card class="liste">
+      <hs-card class="list">
         ${this.produitsVisibles.map((p) => this.rendreLigne(p))}
       </hs-card>
       ${this.rendreVoirPlus()}
@@ -286,7 +289,7 @@ export class EcranCatalogue extends LitElement {
       display: block; max-width: 1400px; margin: 0 auto;
       padding: var(--hs-space-3); box-sizing: border-box; color: var(--hs-text);
     }
-    .recherche {
+    .search {
       display: block; width: 100%; min-height: var(--hs-touch);
       margin-block-end: var(--hs-space-3);
       /* Sticky: over three hundred products, typing one more letter must not
@@ -294,9 +297,9 @@ export class EcranCatalogue extends LitElement {
       position: sticky; top: 0; z-index: 1;
     }
     .en-attente { text-align: center; margin: 0 0 var(--hs-space-2); }
-    .erreur { font-size: 0.9rem; }
+    .error { font-size: 0.9rem; }
     .reessayer { min-height: var(--hs-touch); }
-    .liste { display: block; margin-block-end: var(--hs-space-3); }
+    .list { display: block; margin-block-end: var(--hs-space-3); }
     .ligne { flex-wrap: wrap; }
     .infos { flex: 1; min-width: 0; }
     .nom { margin: 0 0 var(--hs-space-1); font-weight: 500; }
@@ -315,7 +318,7 @@ export class EcranCatalogue extends LitElement {
     .champ-lecture-seule { color: var(--hs-text-2); font-size: 0.875rem; margin: 0; }
     .etat-envoi { color: var(--hs-text-2); font-size: 0.875rem; }
     .actions-edition { display: flex; flex-wrap: wrap; gap: var(--hs-space-2); }
-    .enregistrer, .annuler { min-height: var(--hs-touch); flex: 1; }
+    .save, .annuler { min-height: var(--hs-touch); flex: 1; }
 
     /* --- the dense view, above 1000 px -------------------------------------
        The list stays ENTIRELY visible while editing: the pane sits beside it,
@@ -336,7 +339,7 @@ export class EcranCatalogue extends LitElement {
     /* With a fixed layout the header row sets the column widths: the
        actions column must hold its two buttons side by side, sized in em so
        it follows the text size, or they spill out of the card. */
-    .colonne-actions { width: 13em; }
+    .actions-column { width: 13em; }
     .cellule-actions { white-space: nowrap; }
     .cellule-actions .manger, .cellule-actions .modifier { padding: 0 var(--hs-space-3); }
     .volet-edition {

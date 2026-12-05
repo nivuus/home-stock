@@ -7,11 +7,11 @@
  *  guessed.
  *
  *  Shown in the person's locale with the currency's decimals
- *  (`formatAmountForInput`); read back with `analyserNombre`, which takes a
+ *  (`formatAmountForInput`); read back with `parseNumber`, which takes a
  *  decimal comma or point and refuses anything else. */
 import type { BaseUnit } from './stock-groupes';
 import { formatAmountForInput, type MoneyFormat } from './money';
-import { analyserNombre } from './nombres'; // policy: allow-fr (existing name)
+import { parseNumber } from './nombres';
 
 /** The pack price to show for a price per base unit; empty when unknown. */
 export function packPriceText(perBase: number | null | undefined, unit: BaseUnit | null,
@@ -27,8 +27,8 @@ export function packPriceText(perBase: number | null | undefined, unit: BaseUnit
 
 /** A number typed by hand, or `null` when empty or not a number. */
 function typedNumber(input: string): number | null {
-  const read = analyserNombre(input); // policy: allow-fr
-  return read.ok ? read.valeur : null; // policy: allow-fr (existing field)
+  const read = parseNumber(input);
+  return read.ok ? read.value : null;
 }
 
 /** What was typed for the pack, as a price per base unit. `null` when the

@@ -41,7 +41,7 @@ export function listItem(part: Partial<ListLine> & { id: number }): ListLine {
 /** A queue whose writes all end the same way. */
 export function fakeQueue(outcome: 'envoyee' | 'refusee' | 'en-attente' = 'envoyee') {
   return {
-    ajouter: vi.fn().mockReturnValue({
+    add: vi.fn().mockReturnValue({
       cle: 'k', sort: Promise.resolve(outcome), refusal: Promise.resolve(null),
       reponse: new Promise(() => {}), settled: new Promise(() => {}),
     }),

@@ -8,7 +8,7 @@
  *  pavé numérique mais n'a rien à faire dans un raccourci qui prétend dire
  *  « tout le reste ».
  */
-import { formaterNombre } from './nombres';
+import { formatNumber } from './nombres';
 import type { UniteBase } from './ecrans/fiche';
 
 export type Raccourci = { libelle: string; quantite: number };
@@ -19,11 +19,11 @@ export type Raccourci = { libelle: string; quantite: number };
 export type SourcePortion = 'manual' | 'learned' | 'serving' | null;
 
 function afficher(quantite: number, unite: UniteBase): string {
-  if (unite === 'piece') return `${formaterNombre(quantite)} pièce${quantite >= 2 ? 's' : ''}`;
+  if (unite === 'piece') return `${formatNumber(quantite)} pièce${quantite >= 2 ? 's' : ''}`;
   if (unite === 'g') {
-    return quantite >= 1000 ? `${formaterNombre(quantite / 1000)} kg` : `${formaterNombre(quantite)} g`;
+    return quantite >= 1000 ? `${formatNumber(quantite / 1000)} kg` : `${formatNumber(quantite)} g`;
   }
-  return quantite >= 1000 ? `${formaterNombre(quantite / 1000)} l` : `${formaterNombre(quantite)} ml`;
+  return quantite >= 1000 ? `${formatNumber(quantite / 1000)} l` : `${formatNumber(quantite)} ml`;
 }
 
 export function raccourcisQuantite(restant: number, unite: UniteBase,

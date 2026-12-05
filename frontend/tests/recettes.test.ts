@@ -35,7 +35,7 @@ function monter(options: { recettes?: unknown[]; hits?: unknown[];
     return {};
   });
   element.connexion = { appeler };
-  element.file = { ajouter: vi.fn(() => ({ cle: 'k', sort: Promise.resolve('envoyee') })) };
+  element.file = { add: vi.fn(() => ({ cle: 'k', sort: Promise.resolve('envoyee') })) };
   document.body.append(element);
   return element;
 }
@@ -83,7 +83,7 @@ describe('<home-stock-recettes>', () => {
     await stabiliser(element);
     const avant = element.connexion.appeler.mock.calls.length;
 
-    const champ = element.shadowRoot.querySelector('.recherche');
+    const champ = element.shadowRoot.querySelector('.search');
     champ.value = 'tarti';
     champ.dispatchEvent(new Event('input'));
     await stabiliser(element);
@@ -95,7 +95,7 @@ describe('<home-stock-recettes>', () => {
   it('replie les accents et les ligatures dans le filtre', async () => {
     const element = monter();
     await stabiliser(element);
-    const champ = element.shadowRoot.querySelector('.recherche');
+    const champ = element.shadowRoot.querySelector('.search');
     champ.value = 'boeuf';
     champ.dispatchEvent(new Event('input'));
     await stabiliser(element);
@@ -146,7 +146,7 @@ describe('<home-stock-recettes>', () => {
     element.enAttente = true;
     await stabiliser(element);
     expect(element.shadowRoot.querySelector('.ailleurs').disabled).toBe(true);
-    expect(element.shadowRoot.querySelector('.recherche').disabled).toBeFalsy();
+    expect(element.shadowRoot.querySelector('.search').disabled).toBeFalsy();
     expect(element.shadowRoot.querySelectorAll('.recette')).toHaveLength(3);
   });
 
@@ -186,7 +186,7 @@ describe('<home-stock-recettes>', () => {
     await stabiliser(element);
     await element.marquerRelue(RECETTES[1]);
     await stabiliser(element);
-    expect(element.file.ajouter).toHaveBeenCalledWith(
+    expect(element.file.add).toHaveBeenCalledWith(
       'home_stock/recipe/update', { recipe_id: 2, fields: { needs_review: 0 } });
     expect(textes(element, '.badge.relire')).toEqual([]);
   });
@@ -202,7 +202,7 @@ describe('<home-stock-recettes>', () => {
     // généralisée aux listes de sélecteurs.
     const feuille = feuilleDe(element.constructor);
     for (const selecteur of [
-      '.recherche',
+      '.search',
       '.ailleurs',
       '.recette',
       '.fiche',

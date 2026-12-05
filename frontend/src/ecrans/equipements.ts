@@ -130,7 +130,7 @@ export class EcranEquipements extends LitElement {
     }
     this.armee = null;
     if (!this.file) return;
-    this.file.ajouter('home_stock/equipment/consumable/unlink',
+    this.file.add('home_stock/equipment/consumable/unlink',
       { consumable_id: consommable.id });
     this.dispatchEvent(new CustomEvent('file-changee', { bubbles: true, composed: true }));
     await this.file.rejouer();

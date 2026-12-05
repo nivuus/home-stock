@@ -20,7 +20,7 @@ function monter(options: { large?: boolean; repas?: unknown[] } = {}) {
     appeler: vi.fn(async () => ({ meals: options.repas ?? REPAS })),
   };
   element.file = {
-    ajouter: vi.fn(() => ({ cle: 'k', sort: Promise.resolve('envoyee') })),
+    add: vi.fn(() => ({ cle: 'k', sort: Promise.resolve('envoyee') })),
     rejouer: vi.fn(async () => {}),
   };
   element.large = options.large ?? false;
@@ -88,7 +88,7 @@ describe('<home-stock-planning>', () => {
     await stabiliser(element);
     element.shadowRoot.querySelectorAll('.poser')[2].click();
     await stabiliser(element);
-    expect(element.file.ajouter).toHaveBeenCalledWith('home_stock/meal/plan', {
+    expect(element.file.add).toHaveBeenCalledWith('home_stock/meal/plan', {
       day: '2026-08-21', slot_key: 'dinner', note: 'Repas', servings: 1,
     });
   });
@@ -97,7 +97,7 @@ describe('<home-stock-planning>', () => {
     const element = monter();
     await stabiliser(element);
     await element.deplacer(REPAS[0], '2026-08-23', 'lunch');
-    expect(element.file.ajouter).toHaveBeenCalledWith('home_stock/meal/move', {
+    expect(element.file.add).toHaveBeenCalledWith('home_stock/meal/move', {
       meal_id: 1, day: '2026-08-23', slot_key: 'lunch',
     });
   });
@@ -107,7 +107,7 @@ describe('<home-stock-planning>', () => {
     await stabiliser(element);
     await element.deplacer(REPAS[2], '2026-08-23', 'lunch');
     await stabiliser(element);
-    expect(element.file.ajouter).not.toHaveBeenCalled();
+    expect(element.file.add).not.toHaveBeenCalled();
     expect(element.shadowRoot.querySelector('.message').textContent)
       .toContain('date figée');
   });
@@ -121,13 +121,13 @@ describe('<home-stock-planning>', () => {
     const bouton = element.shadowRoot.querySelector('.annuler-repas');
     bouton.click();
     await stabiliser(element);
-    expect(element.file.ajouter).not.toHaveBeenCalled();
+    expect(element.file.add).not.toHaveBeenCalled();
     expect(element.shadowRoot.querySelector('.annuler-repas').getAttribute('label'))
       .toMatch(/^Confirmer /);
 
     element.shadowRoot.querySelector('.annuler-repas').click();
     await stabiliser(element);
-    expect(element.file.ajouter).toHaveBeenCalledWith(
+    expect(element.file.add).toHaveBeenCalledWith(
       'home_stock/meal/cancel', expect.objectContaining({ meal_id: expect.any(Number) }));
   });
 

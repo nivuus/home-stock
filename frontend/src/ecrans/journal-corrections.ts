@@ -4,9 +4,9 @@
  *  a negative value.
  *
  *  Correcting takes TWO taps, and the detail says BEFORE, in plain words,
- *  what the correction will do: « Annule 200 g de Pâtes — 310 kcal, 0,42 € —
- *  et remet 200 g dans le lot du 2026-08-14 ». An irreversible operation that
- *  does not announce itself is one triggered by mistake.
+ *  what the correction will do: that it cancels 200 g of pasta (310 kcal,
+ *  €0.42) and puts 200 g back into the batch of 2026-08-14. An irreversible
+ *  operation that does not announce itself is one triggered by mistake.
  *
  *  A Lit reactive controller rather than a child element: it renders inside
  *  the journal's own shadow root, under the line it corrects, with the
@@ -14,7 +14,7 @@
 import { html, nothing, type ReactiveController, type ReactiveControllerHost } from 'lit';
 import type { Connexion } from '../connexion';
 import type { FileAttente } from '../file-attente';
-import { formaterNombre } from '../nombres';
+import { formatNumber } from '../nombres';
 import { formatMoney, type MoneyFormat } from '../money';
 import type { ApercuCorrection, EntreeJournal } from './journal-model';
 import '../shell/ui/hs-spinner';
@@ -75,10 +75,10 @@ export class MovementCorrections implements ReactiveController {
     this.host.requestUpdate();
   }
 
-  private ecrire(type: string, payload: Record<string, unknown>): void {
+  private write(type: string, payload: Record<string, unknown>): void {
     const file = this.host.file;
     if (!file) return;
-    file.ajouter(type, payload);
+    file.add(type, payload);
     this.host.dispatchEvent(new CustomEvent('file-changee', { bubbles: true, composed: true }));
     void file.rejouer();
   }
@@ -87,9 +87,9 @@ export class MovementCorrections implements ReactiveController {
     const armed = this.armed;
     if (!armed) return;
     if (armed.cible === 'mouvement') {
-      this.ecrire('home_stock/movement/correct', { movement_id: armed.id });
+      this.write('home_stock/movement/correct', { movement_id: armed.id });
     } else {
-      this.ecrire('home_stock/meal/correct', { meal_id: armed.id });
+      this.write('home_stock/meal/correct', { meal_id: armed.id });
     }
     this.armed = null;
     this.openId = null;
@@ -108,7 +108,7 @@ export class MovementCorrections implements ReactiveController {
     }
     const money = this.host.money!;
     const batch = preview.batch_entered_at
-      ? ` et remet ${formaterNombre(preview.quantity)} ${preview.base_unit ?? ''} `
+      ? ` et remet ${formatNumber(preview.quantity)} ${preview.base_unit ?? ''} `
         + `dans le lot du ${preview.batch_entered_at.slice(0, 10)}`
       : '';
     const figures = [
@@ -118,7 +118,7 @@ export class MovementCorrections implements ReactiveController {
     return html`
       <div class="detail">
         <p class="annonce">${
-          `Annule ${formaterNombre(preview.quantity)} ${preview.base_unit ?? ''} `
+          `Annule ${formatNumber(preview.quantity)} ${preview.base_unit ?? ''} `
           + `de ${preview.product_name ?? ''}`
           + (figures ? ` — ${figures}` : '') + batch + '.'
         }</p>

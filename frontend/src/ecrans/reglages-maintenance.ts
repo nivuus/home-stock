@@ -8,6 +8,9 @@ import { css, html, nothing, type ReactiveController, type ReactiveControllerHos
 import type { Connexion } from '../connexion';
 import '../shell/ui/hs-spinner';
 
+const CHECK_LABEL = 'Contrôler';
+const CHECKING_LABEL = 'Contrôle en cours…';
+
 /** One migration check, as `home_stock/migration/check` returns it. */
 export type ControleBascule = {
   code: string;
@@ -123,23 +126,23 @@ export class MaintenanceSections implements ReactiveController {
         ${this.resyncing ? 'Lancement…' : 'Resynchroniser Open Food Facts'}
       </button>
       ${this.resyncMessage ? html`<p class="message-resync">${this.resyncMessage}</p>` : nothing}
-      ${this.resyncError ? html`<p class="erreur hs-error">${this.resyncError}</p>` : nothing}
+      ${this.resyncError ? html`<p class="error hs-error">${this.resyncError}</p>` : nothing}
     `;
   }
 
   renderCheck() {
     return html`
       <button class="controler hs-primary hs-full" ?disabled=${this.checking}
-        @click=${() => this.check()}>Contrôler</button>
+        @click=${() => this.check()}>${CHECK_LABEL}</button>
       ${this.renderReport()}
-      ${this.checkError ? html`<p class="erreur hs-error">${this.checkError}</p>` : nothing}
+      ${this.checkError ? html`<p class="error hs-error">${this.checkError}</p>` : nothing}
     `;
   }
 
   private renderReport() {
     if (this.checking) {
       return html`<p class="explication controle-en-cours">
-        <hs-spinner label="Contrôle en cours…"></hs-spinner> Contrôle en cours…</p>`;
+        <hs-spinner label=${CHECKING_LABEL}></hs-spinner> ${CHECKING_LABEL}</p>`;
     }
     const report = this.report;
     if (!report) return nothing;
@@ -150,7 +153,7 @@ export class MaintenanceSections implements ReactiveController {
           ? 'Aucun contrôle bloquant : la bascule peut continuer.'
           : `${blocking} contrôles bloquants : ne pas continuer.`}
       </p>
-      <ul class="liste-controles">
+      <ul class="check-list">
         ${report.checks.map((check) => html`
           <li class="controle ${check.blocking ? 'bloquant' : ''}" data-code=${check.code}>
             <span class="controle-code">${check.code}</span>
@@ -176,7 +179,7 @@ export const maintenanceStyles = css`
   .message-resync { color: var(--hs-text-2); font-size: 0.875rem; margin: var(--hs-space-2) 0 0; }
   .controle-en-cours { display: flex; align-items: center; gap: var(--hs-space-2); margin-block-start: var(--hs-space-2); }
   .verdict-bascule { margin: var(--hs-space-3) 0 var(--hs-space-1); font-weight: 500; }
-  .liste-controles { list-style: none; margin: 0; padding: 0; }
+  .check-list { list-style: none; margin: 0; padding: 0; }
   .controle {
     display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--hs-space-2);
     padding-block: 6px; border-block-end: 1px solid var(--hs-divider);

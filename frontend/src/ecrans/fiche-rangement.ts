@@ -78,7 +78,7 @@ export class PutAwayStep extends LitElement {
     };
     if (this.item.prixUnitaire !== null) payload.price_per_base_unit = this.item.prixUnitaire; // policy: allow-fr
     if (picked) payload.remember_location = true;
-    const tracked = this.file.ajouter('home_stock/stock/add', payload); // policy: allow-fr
+    const tracked = this.file.add('home_stock/stock/add', payload);
     this.notifyQueue();
     void this.file.rejouer().then(() => this.notifyQueue()); // policy: allow-fr
     const outcome = await tracked.sort;

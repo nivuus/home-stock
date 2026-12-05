@@ -18,6 +18,8 @@ import { controlStyles } from '../shell/ui/control-styles';
 import '../shell/ui/hs-card';
 import { matchesSearch } from '../fold';
 
+const FOUND_AT_SOURCE = 'Trouvées à la source';
+
 /** Une recette telle que `home_stock/recipes/list` la rend. */
 export type LigneRecette = {
   id: number;
@@ -49,7 +51,7 @@ export class EcranRecettes extends LitElement {
   @state() recettes: LigneRecette[] = [];
   @state() filtre = '';
   @state() fiches: FicheExterne[] | null = null;
-  @state() chercheEnLigne = false;
+  @state() searchingOnline = false;
   @state() message = '';
 
   connectedCallback(): void {
@@ -76,9 +78,9 @@ export class EcranRecettes extends LitElement {
     }));
   }
 
-  async chercherAilleurs(): Promise<void> {
+  async searchElsewhere(): Promise<void> {
     if (!this.connexion || this.enAttente) return;
-    this.chercheEnLigne = true;
+    this.searchingOnline = true;
     this.message = '';
     try {
       const reponse = await this.connexion.appeler<{
@@ -93,7 +95,7 @@ export class EcranRecettes extends LitElement {
           : 'Aucune recette trouvée à la source.';
       }
     } finally {
-      this.chercheEnLigne = false;
+      this.searchingOnline = false;
     }
   }
 
@@ -113,7 +115,7 @@ export class EcranRecettes extends LitElement {
    *  elle doit survivre à une coupure comme toutes les autres. */
   async marquerRelue(recette: LigneRecette): Promise<void> {
     if (!this.file) return;
-    this.file.ajouter('home_stock/recipe/update', {
+    this.file.add('home_stock/recipe/update', {
       recipe_id: recette.id, fields: { needs_review: 0 },
     });
     this.recettes = this.recettes.map((r) =>
@@ -151,14 +153,14 @@ export class EcranRecettes extends LitElement {
     const recettes = this.recettesFiltrees;
     return html`
       <div class="entete">
-        <input class="recherche" type="search" placeholder="Chercher une recette"
+        <input class="search" type="search" placeholder="Chercher une recette"
                .value=${this.filtre}
                @input=${(e: Event) => {
                  this.filtre = (e.target as HTMLInputElement).value;
                }} />
-        <button class="ailleurs hs-neutral" ?disabled=${this.enAttente || this.chercheEnLigne}
-                @click=${() => this.chercherAilleurs()}>
-          ${this.chercheEnLigne ? 'Recherche…' : 'Chercher ailleurs'}
+        <button class="ailleurs hs-neutral" ?disabled=${this.enAttente || this.searchingOnline}
+                @click=${() => this.searchElsewhere()}>
+          ${this.searchingOnline ? 'Recherche…' : 'Chercher ailleurs'}
         </button>
       </div>
 
@@ -166,7 +168,7 @@ export class EcranRecettes extends LitElement {
 
       ${this.fiches
         ? html`<section class="fiches">
-            <h2 class="hs-section-title">Trouvées à la source</h2>
+            <h2 class="hs-section-title">${FOUND_AT_SOURCE}</h2>
             <hs-card>${this.fiches.map((f) => this.rendreFiche(f))}</hs-card>
           </section>`
         : nothing}
@@ -187,7 +189,7 @@ export class EcranRecettes extends LitElement {
       padding: var(--hs-space-3); color: var(--hs-text);
     }
     .entete { display: flex; gap: var(--hs-space-2); margin-block-end: var(--hs-space-3); }
-    .recherche { flex: 1; min-height: var(--hs-touch); }
+    .search { flex: 1; min-height: var(--hs-touch); }
     .ailleurs { min-height: var(--hs-touch); }
     .message { margin-block: var(--hs-space-2); }
     .fiches { margin-block-end: var(--hs-space-4); }

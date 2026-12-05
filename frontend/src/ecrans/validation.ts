@@ -17,7 +17,7 @@ import { LitElement, html, css, nothing } from 'lit';
 import { customElement, property, state } from 'lit/decorators.js';
 import type { Connexion } from '../connexion';
 import type { FileAttente } from '../file-attente';
-import { analyserNombre, formaterNombre } from '../nombres';
+import { parseNumber, formatNumber } from '../nombres';
 import { tokens } from '../shell/ui/tokens';
 import { controlStyles } from '../shell/ui/control-styles';
 import '../shell/ui/hs-card';
@@ -100,7 +100,7 @@ export class EcranValidation extends LitElement {
   @state() arme = false;
   @state() enCours = false;
   @state() enAttenteEnvoi = false;
-  @state() erreur: string | null = null;
+  @state() error: string | null = null;
 
   connectedCallback(): void {
     super.connectedCallback();
@@ -149,22 +149,22 @@ export class EcranValidation extends LitElement {
     if (!this.file || this.mealId === undefined || this.enCours) return;
     const parts = this.partsMangees;
     if (parts === null || parts < 0) {
-      this.erreur = 'Parts mangées : donne un nombre positif ou zéro.';
+      this.error = 'Parts mangées : donne un nombre positif ou zéro.';
       return;
     }
     if (this.preview?.dish && parts > this.preview.dish.parts) {
-      this.erreur = 'On ne mange pas plus de parts que le plat n’en fait.';
+      this.error = 'On ne mange pas plus de parts que le plat n’en fait.';
       return;
     }
     if (this.partage && !(this.partsTotal >= 1 && this.partsTotal <= PARTS_MAX
                           && this.partsMoi >= 0 && this.partsMoi <= this.partsTotal)) {
-      this.erreur = this.partsTotal > PARTS_MAX
+      this.error = this.partsTotal > PARTS_MAX
         ? `On ne sert pas plus de ${PARTS_MAX} parts.`
         : 'On ne mange pas plus de parts qu’il n’en a été servi.';
       return;
     }
 
-    this.erreur = null;
+    this.error = null;
     this.enCours = true;
     this.arme = false;
     const charge: Record<string, unknown> = {
@@ -175,13 +175,13 @@ export class EcranValidation extends LitElement {
       charge.parts_total = this.partsTotal;
       charge.parts_mine = this.partsMoi;
     }
-    const suivi = this.file.ajouter('home_stock/meal/validate', charge);
+    const suivi = this.file.add('home_stock/meal/validate', charge);
     void this.file.rejouer?.();
     const sort = await suivi.sort;
     this.enCours = false;
     this.enAttenteEnvoi = sort === 'en-attente';
     if (sort === 'refusee') {
-      this.erreur = 'La validation a été refusée.';
+      this.error = 'La validation a été refusée.';
       return;
     }
     this.dispatchEvent(new CustomEvent('repas-valide', {
@@ -210,7 +210,7 @@ export class EcranValidation extends LitElement {
     // Un tiret, jamais « 0 » : `null` veut dire inconnu, et zéro affirmerait
     // une mesure que personne n'a faite.
     if (typeof valeur !== 'number') return '—';
-    return `${formaterNombre(valeur)}${suffixe}`;
+    return `${formatNumber(valeur)}${suffixe}`;
   }
 
   private rendrePlat() {
@@ -221,7 +221,7 @@ export class EcranValidation extends LitElement {
         <h2>${plat.product_name}</h2>
         <hs-card><div class="hs-card-content">
         <dl>
-          <div><dt>Parts</dt><dd class="plat-parts">${formaterNombre(plat.parts)}</dd></div>
+          <div><dt>Parts</dt><dd class="plat-parts">${formatNumber(plat.parts)}</dd></div>
           <div><dt>À consommer avant</dt>
                <dd class="plat-dlc">${plat.best_before}</dd></div>
           <div><dt>Coût</dt>
@@ -295,14 +295,14 @@ export class EcranValidation extends LitElement {
       <label class="mangees hs-field">
         Parts mangées
         <input class="parts-mangees" type="text" inputmode="decimal"
-          .value=${this.partsMangees === null ? '' : formaterNombre(this.partsMangees)}
+          .value=${this.partsMangees === null ? '' : formatNumber(this.partsMangees)}
           @input=${(e: Event) => {
-            const lu = analyserNombre((e.target as HTMLInputElement).value);
+            const lu = parseNumber((e.target as HTMLInputElement).value);
             this.partsTouchees = true;
-            // `analyserNombre` gère déjà la virgule ET le point : réécrire un
-            // parseur ici referait l'incident du lot 1, où une virgule effaçait
-            // un seuil en silence.
-            if (lu.ok) this.partsMangees = lu.valeur;
+            // `parseNumber` already handles the comma AND the point: writing
+            // another parser here would repeat the phase-1 incident, where a
+            // comma silently erased a threshold.
+            if (lu.ok) this.partsMangees = lu.value;
           }} />
       </label>
 
@@ -315,7 +315,7 @@ export class EcranValidation extends LitElement {
           </p>`
         : nothing}
 
-      ${this.erreur ? html`<p class="erreur hs-error">${this.erreur}</p>` : nothing}
+      ${this.error ? html`<p class="error hs-error">${this.error}</p>` : nothing}
       ${this.enAttenteEnvoi
         ? html`<p class="en-attente hs-secondary">Enregistré, en attente de réseau.</p>`
         : nothing}

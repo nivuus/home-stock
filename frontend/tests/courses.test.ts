@@ -135,7 +135,7 @@ describe('shopping tab: avant', () => {
     await ready(el);
     ($(el, '.start') as HTMLButtonElement).click();
     await ready(el);
-    expect(file.ajouter).toHaveBeenCalledWith('home_stock/session/start', { store_id: 2 });
+    expect(file.add).toHaveBeenCalledWith('home_stock/session/start', { store_id: 2 });
     expect(changed).toHaveLength(1);
   });
 
@@ -149,7 +149,7 @@ describe('shopping tab: avant', () => {
     await el.updateComplete;
     expect($(el, '.pill.on')).toBeNull();
     ($(el, '.start') as HTMLButtonElement).click();
-    expect(file.ajouter).toHaveBeenCalledWith('home_stock/session/start', { store: 'Biocoop' });
+    expect(file.add).toHaveBeenCalledWith('home_stock/session/start', { store: 'Biocoop' });
   });
 
   it('starts with no store when none is known nor typed', async () => {
@@ -157,7 +157,7 @@ describe('shopping tab: avant', () => {
     const el = mount({ connexion: connexion({ stores: [] }), file });
     await ready(el);
     ($(el, '.start') as HTMLButtonElement).click();
-    expect(file.ajouter).toHaveBeenCalledWith('home_stock/session/start', {});
+    expect(file.add).toHaveBeenCalledWith('home_stock/session/start', {});
   });
 
   it('says so when the start waits for the network, rather than pretending', async () => {
@@ -242,11 +242,11 @@ describe('shopping tab: en-magasin', () => {
     expect($(el, '.warning').textContent).toContain('Rien de ce panier');
     ($(el, '.quiet') as HTMLButtonElement).click();
     await el.updateComplete;
-    expect(file.ajouter).not.toHaveBeenCalled();
+    expect(file.add).not.toHaveBeenCalled();
     ($(el, '.abandon') as HTMLButtonElement).click();
     await el.updateComplete;
     ($(el, '.confirm-abandon') as HTMLButtonElement).click();
-    expect(file.ajouter).toHaveBeenCalledWith('home_stock/session/close', {});
+    expect(file.add).toHaveBeenCalledWith('home_stock/session/close', {});
   });
 
   it('an armed abandon does not survive a refresh of the trip', async () => {

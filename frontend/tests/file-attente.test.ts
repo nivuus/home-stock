@@ -14,14 +14,14 @@ class StockageFactice implements Storage {
 describe('file d’attente hors ligne', () => {
   it('rend une clé d’idempotence différente à chaque ajout', () => {
     const file = new FileAttente(new StockageFactice(), async () => {});
-    const a = file.ajouter('home_stock/session/add_line', { article_id: 1 });
-    const b = file.ajouter('home_stock/session/add_line', { article_id: 1 });
+    const a = file.add('home_stock/session/add_line', { article_id: 1 });
+    const b = file.add('home_stock/session/add_line', { article_id: 1 });
     expect(a.cle).not.toBe(b.cle);
   });
 
   it('survit à un rechargement de la page', () => {
     const stockage = new StockageFactice();
-    new FileAttente(stockage, async () => {}).ajouter('t', { a: 1 });
+    new FileAttente(stockage, async () => {}).add('t', { a: 1 });
     expect(new FileAttente(stockage, async () => {}).size()).toBe(1);
   });
 
@@ -30,9 +30,9 @@ describe('file d’attente hors ligne', () => {
     const file = new FileAttente(new StockageFactice(), async (_t, charge) => {
       vus.push((charge as { n: number }).n);
     });
-    file.ajouter('t', { n: 1 });
-    file.ajouter('t', { n: 2 });
-    file.ajouter('t', { n: 3 });
+    file.add('t', { n: 1 });
+    file.add('t', { n: 2 });
+    file.add('t', { n: 3 });
 
     await file.rejouer();
 
@@ -45,9 +45,9 @@ describe('file d’attente hors ligne', () => {
     const file = new FileAttente(new StockageFactice(), async (_t, charge) => {
       if ((charge as { n: number }).n === 2) throw new Error('hors ligne');
     });
-    file.ajouter('t', { n: 1 });
-    file.ajouter('t', { n: 2 });
-    file.ajouter('t', { n: 3 });
+    file.add('t', { n: 1 });
+    file.add('t', { n: 2 });
+    file.add('t', { n: 3 });
 
     await file.rejouer();
 
@@ -60,7 +60,7 @@ describe('file d’attente hors ligne', () => {
       cles.push((charge as { idempotency_key: string }).idempotency_key);
       throw new Error('hors ligne');
     });
-    file.ajouter('t', { article_id: 1 });
+    file.add('t', { article_id: 1 });
 
     await file.rejouer();
     await file.rejouer();
@@ -70,7 +70,7 @@ describe('file d’attente hors ligne', () => {
 
   it('n’écrase pas une clé fournie par l’appelant', () => {
     const file = new FileAttente(new StockageFactice(), async () => {});
-    const { cle } = file.ajouter('t', { idempotency_key: 'imposée' });
+    const { cle } = file.add('t', { idempotency_key: 'imposée' });
     expect(cle).toBe('imposée');
   });
 
@@ -94,8 +94,8 @@ describe('file d’attente hors ligne : refus du serveur contre panne réseau', 
       if (n === 1) throw { code: 'shopping_refused', message: 'Cette ligne est déjà rangée.' };
       vus.push(n);
     });
-    file.ajouter('t', { n: 1 });
-    file.ajouter('t', { n: 2 });
+    file.add('t', { n: 1 });
+    file.add('t', { n: 2 });
 
     await file.rejouer();
 
@@ -108,7 +108,7 @@ describe('file d’attente hors ligne : refus du serveur contre panne réseau', 
     const file = new FileAttente(new StockageFactice(), async () => {
       throw { code: 'invalid_field', message: 'Écriture refusée : donnée invalide.' };
     }, surRefus);
-    file.ajouter('home_stock/session/update_line', { line_id: 1, quantity: -5 });
+    file.add('home_stock/session/update_line', { line_id: 1, quantity: -5 });
 
     await file.rejouer();
 
@@ -122,7 +122,7 @@ describe('file d’attente hors ligne : refus du serveur contre panne réseau', 
     const file = new FileAttente(new StockageFactice(), async () => {
       throw new Error('hors ligne');
     });
-    file.ajouter('t', { n: 1 });
+    file.add('t', { n: 1 });
 
     await file.rejouer();
 
@@ -138,7 +138,7 @@ describe('file d’attente hors ligne : refus du serveur contre panne réseau', 
         message: "extra keys not allowed @ data['idempotency_key']. Got {'id': 5, 'type': 'home_stock/session/checkout'}",
       };
     }, surRefus);
-    file.ajouter('home_stock/session/checkout', {});
+    file.add('home_stock/session/checkout', {});
 
     await file.rejouer();
 
@@ -154,7 +154,7 @@ describe('file d’attente hors ligne : refus du serveur contre panne réseau', 
     const file = new FileAttente(new StockageFactice(), async () => {
       throw { code: 'shopping_refused', message: 'Cette ligne est déjà rangée : corrigez le lot, pas la liste.' };
     }, surRefus);
-    file.ajouter('home_stock/session/remove_line', { line_id: 1 });
+    file.add('home_stock/session/remove_line', { line_id: 1 });
 
     await file.rejouer();
 
@@ -171,7 +171,7 @@ describe('file d’attente hors ligne : refus du serveur contre panne réseau', 
     const file = new FileAttente(new StockageFactice(), async () => {
       throw { code: 'insufficient_stock', message: 'Stock insuffisant : 200 g demandé, 120 g disponible.' };
     }, surRefus);
-    file.ajouter('home_stock/stock/consume', { product_id: 1, quantity: 200 });
+    file.add('home_stock/stock/consume', { product_id: 1, quantity: 200 });
 
     await file.rejouer();
 
@@ -201,11 +201,11 @@ describe('file d’attente : un seul rejeu à la fois', () => {
       if (type === 'lent') await premiereEnVol;
     });
 
-    file.ajouter('lent', {});
+    file.add('lent', {});
     const premier = file.rejouer();            // bloqué dans l'envoi de « lent »
     await Promise.resolve();
 
-    file.ajouter('home_stock/article/update', { article_id: 1 });
+    file.add('home_stock/article/update', { article_id: 1 });
     const second = file.rejouer();             // arrive pendant que « lent » est en vol
 
     debloquerLaPremiere();
@@ -223,11 +223,11 @@ describe('file d’attente : un seul rejeu à la fois', () => {
       if (type === 'lent') await bloquee;
     });
 
-    file.ajouter('lent', {});
+    file.add('lent', {});
     const premier = file.rejouer();
     await Promise.resolve();
 
-    const suivi = file.ajouter('t', {});
+    const suivi = file.add('t', {});
     const second = file.rejouer();
 
     debloquer();
@@ -240,8 +240,8 @@ describe('file d’attente : un seul rejeu à la fois', () => {
 describe('file d’attente : le passage de relais par clé', () => {
   it('rend un sort par action, sans table partagée', async () => {
     const file = new FileAttente(new StockageFactice(), async () => undefined);
-    const premier = file.ajouter('home_stock/stock/consume', { product_id: 1 });
-    const second = file.ajouter('home_stock/stock/consume', { product_id: 2 });
+    const premier = file.add('home_stock/stock/consume', { product_id: 1 });
+    const second = file.add('home_stock/stock/consume', { product_id: 2 });
     await file.rejouer();
     expect(await premier.sort).toBe('envoyee');
     expect(await second.sort).toBe('envoyee');
@@ -253,14 +253,14 @@ describe('file d’attente : le passage de relais par clé', () => {
     // partagée avant que l'écran n'ait lu SON résultat.
     const file = new FileAttente(new StockageFactice(), async () => undefined);
     const generique = file.rejouer();
-    const suivi = file.ajouter('home_stock/stock/consume', { product_id: 1 });
+    const suivi = file.add('home_stock/stock/consume', { product_id: 1 });
     await Promise.all([generique, file.rejouer()]);
     expect(await suivi.sort).toBe('envoyee');
   });
 
   it('résout « en-attente » quand le transport est tombé, sans vider la file', async () => {
     const file = new FileAttente(new StockageFactice(), async () => { throw new Error('hors ligne'); });
-    const suivi = file.ajouter('home_stock/stock/consume', { product_id: 1 });
+    const suivi = file.add('home_stock/stock/consume', { product_id: 1 });
     await file.rejouer();
     expect(await suivi.sort).toBe('en-attente');
     expect(file.size()).toBe(1);
@@ -270,7 +270,7 @@ describe('file d’attente : le passage de relais par clé', () => {
     const file = new FileAttente(new StockageFactice(), async () => {
       throw { code: 'invalid_field', message: 'Les parts sont incohérentes.' };
     });
-    const suivi = file.ajouter('home_stock/stock/consume', { product_id: 1 });
+    const suivi = file.add('home_stock/stock/consume', { product_id: 1 });
     await file.rejouer();
     expect(await suivi.sort).toBe('refusee');
     expect(file.size()).toBe(0);
@@ -290,7 +290,7 @@ describe('la réponse du serveur, action par action', () => {
   it('rend la réponse de CETTE action à son appelant', async () => {
     const envoyer = vi.fn(async () => ({ event_id: 7, spare_refused: 'Stock insuffisant.' }));
     const file = new FileAttente(new StockageFactice(), envoyer);
-    const suivi = file.ajouter('home_stock/battery/event', { battery_id: 1, kind: 'replacement' });
+    const suivi = file.add('home_stock/battery/event', { battery_id: 1, kind: 'replacement' });
     await file.rejouer();
     await expect(suivi.sort).resolves.toBe('envoyee');
     await expect(suivi.reponse).resolves.toEqual({ event_id: 7, spare_refused: 'Stock insuffisant.' });
@@ -299,7 +299,7 @@ describe('la réponse du serveur, action par action', () => {
   it('rend undefined quand le serveur refuse, sans laisser l’appelant en attente', async () => {
     const envoyer = vi.fn(async () => { throw { code: 'invalid_value', message: 'non' }; });
     const file = new FileAttente(new StockageFactice(), envoyer);
-    const suivi = file.ajouter('home_stock/battery/event', { battery_id: 1, kind: 'charge' });
+    const suivi = file.add('home_stock/battery/event', { battery_id: 1, kind: 'charge' });
     await file.rejouer();
     await expect(suivi.sort).resolves.toBe('refusee');
     await expect(suivi.reponse).resolves.toBeUndefined();
@@ -308,7 +308,7 @@ describe('la réponse du serveur, action par action', () => {
   it('rend undefined quand le réseau est coupé', async () => {
     const envoyer = vi.fn(async () => { throw new Error('offline'); });
     const file = new FileAttente(new StockageFactice(), envoyer);
-    const suivi = file.ajouter('home_stock/battery/event', { battery_id: 1, kind: 'charge' });
+    const suivi = file.add('home_stock/battery/event', { battery_id: 1, kind: 'charge' });
     await file.rejouer();
     await expect(suivi.sort).resolves.toBe('en-attente');
     await expect(suivi.reponse).resolves.toBeUndefined();
@@ -329,7 +329,7 @@ describe('offline queue: a transient server answer is retried, never dropped', (
         .mockResolvedValueOnce({ ok: true });
       const stockage = new StockageFactice();
       const file = new FileAttente(stockage, envoyer, surRefus);
-      const suivi = file.ajouter('home_stock/session/add_line', { article_id: 1 });
+      const suivi = file.add('home_stock/session/add_line', { article_id: 1 });
 
       await file.rejouer();
 
@@ -354,8 +354,8 @@ describe('offline queue: a transient server answer is retried, never dropped', (
       if (!chargee) throw { code: 'not_loaded', message: 'transient' };
       vus.push((charge as { n: number }).n);
     });
-    file.ajouter('t', { n: 1 });
-    file.ajouter('t', { n: 2 });
+    file.add('t', { n: 1 });
+    file.add('t', { n: 2 });
 
     await file.rejouer();
     expect(file.size()).toBe(2);
@@ -370,7 +370,7 @@ describe('offline queue: a transient server answer is retried, never dropped', (
     const file = new FileAttente(new StockageFactice(), async () => {
       throw { code: 'unknown_error', message: 'Unknown error' };
     }, surRefus);
-    file.ajouter('t', { n: 1 });
+    file.add('t', { n: 1 });
 
     await file.rejouer();
 
@@ -386,7 +386,7 @@ describe('offline queue: the final outcome survives network failures', () => {
       if (!online) throw new Error('offline');
       return { session_id: 7 };
     });
-    const tracked = file.ajouter('home_stock/session/finish', { session_id: 7 });
+    const tracked = file.add('home_stock/session/finish', { session_id: 7 });
     let settled: unknown = null;
     void tracked.settled.then((s) => { settled = s; });
 
@@ -406,7 +406,7 @@ describe('offline queue: the final outcome survives network failures', () => {
       if (!online) throw new Error('offline');
       throw { code: 'shopping_refused', message: 'Ces courses sont introuvables.' };
     });
-    const tracked = file.ajouter('home_stock/session/finish', { session_id: 7 });
+    const tracked = file.add('home_stock/session/finish', { session_id: 7 });
     await file.rejouer();
     online = true;
     await file.rejouer();
@@ -416,7 +416,7 @@ describe('offline queue: the final outcome survives network failures', () => {
 
   it('settles at once when the first send goes through', async () => {
     const file = new FileAttente(new StockageFactice(), async () => ({ ok: 1 }));
-    const tracked = file.ajouter('t', {});
+    const tracked = file.add('t', {});
     await file.rejouer();
     expect(await tracked.settled).toEqual({ sent: true, response: { ok: 1 } });
   });

@@ -22,7 +22,7 @@ function monter(reponse: unknown) {
   const element = document.createElement('home-stock-consommation') as any;
   element.connexion = { appeler: vi.fn(async () => reponse) };
   element.file = {
-    ajouter: () => ({ cle: 'k', sort: Promise.resolve('envoyee') }),
+    add: () => ({ cle: 'k', sort: Promise.resolve('envoyee') }),
     rejouer: async () => undefined,
   };
   element.productId = 1;
@@ -34,7 +34,7 @@ function monter(reponse: unknown) {
  *  `envoi`, et répond toujours « envoyée ». */
 function fileEspionne(envoi: Mock<(type: string, charge: unknown) => unknown>) {
   return {
-    ajouter: (type: string, charge: any) => {
+    add: (type: string, charge: any) => {
       envoi(type, charge);
       return { cle: 'k', sort: Promise.resolve('envoyee') };
     },
@@ -75,7 +75,7 @@ describe('<home-stock-consommation>', () => {
     expect(element.connexion.appeler).toHaveBeenCalledWith('home_stock/product/get',
                                                            { product_id: 1, batch_id: 9 });
     element.quantite = 80;
-    await element.enregistrer();
+    await element.save();
     expect(envoi).toHaveBeenCalledWith('home_stock/stock/consume', expect.objectContaining({
       product_id: 1, batch_id: 9, quantity: 80,
     }));
@@ -94,7 +94,7 @@ describe('<home-stock-consommation>', () => {
     await element.updateComplete;
     await element.updateComplete;
     element.quantite = 80;
-    await element.enregistrer();
+    await element.save();
     expect(envoi).toHaveBeenCalledWith('home_stock/stock/consume', expect.objectContaining({
       product_id: 1, batch_id: 7, quantity: 80, reason: 'consumption',
     }));
@@ -114,7 +114,7 @@ describe('<home-stock-consommation>', () => {
     await element.updateComplete;
     await element.updateComplete;
     element.quantite = 200;
-    await element.enregistrer();
+    await element.save();
     expect(envoi.mock.calls[0][1]).not.toHaveProperty('batch_id');
   });
 
@@ -125,7 +125,7 @@ describe('<home-stock-consommation>', () => {
     await element.updateComplete;
     await element.updateComplete;
     element.quantite = 100;
-    await element.enregistrer();
+    await element.save();
     expect(envoi.mock.calls[0][1]).toMatchObject({ batch_id: 7 });
   });
 
@@ -139,7 +139,7 @@ describe('<home-stock-consommation>', () => {
     element.partage = true;
     element.partsTotal = 4;
     element.partsMoi = 1;
-    await element.enregistrer();
+    await element.save();
     expect(envoi.mock.calls[0][1]).toMatchObject({ parts_total: 4, parts_mine: 1 });
   });
 
@@ -164,7 +164,7 @@ describe('<home-stock-consommation>', () => {
     element.partsTotal = 4;
     element.partsMoi = 1;
     element.motif = 'waste';
-    await element.enregistrer();
+    await element.save();
     expect(envoi.mock.calls[0][1]).not.toHaveProperty('parts_total');
   });
 
@@ -174,7 +174,7 @@ describe('<home-stock-consommation>', () => {
     await element.updateComplete;
     element.saisirQuantite('12,5');
     expect(element.quantite).toBe(12.5);
-    expect(element.erreur).toBeNull();
+    expect(element.error).toBeNull();
   });
 
   it('refuse un texte qui n’est pas un nombre plutôt que d’envoyer NaN', async () => {
@@ -184,9 +184,9 @@ describe('<home-stock-consommation>', () => {
     await element.updateComplete;
     await element.updateComplete;
     element.saisirQuantite('deux cuillères');
-    await element.enregistrer();
+    await element.save();
     expect(envoi).not.toHaveBeenCalled();
-    expect(element.erreur).toContain('nombre');
+    expect(element.error).toContain('nombre');
   });
 
   it('refuse une quantité nulle ou négative', async () => {
@@ -194,8 +194,8 @@ describe('<home-stock-consommation>', () => {
     await element.updateComplete;
     await element.updateComplete;
     element.saisirQuantite('0');
-    await element.enregistrer();
-    expect(element.erreur).not.toBeNull();
+    await element.save();
+    expect(element.error).not.toBeNull();
   });
 
   it('refuse de manger plus de parts qu’il n’en a été servi, sans aller au serveur', async () => {
@@ -208,7 +208,7 @@ describe('<home-stock-consommation>', () => {
     element.partage = true;
     element.partsTotal = 2;
     element.partsMoi = 3;
-    await element.enregistrer();
+    await element.save();
     expect(envoi).not.toHaveBeenCalled();
   });
 
@@ -222,9 +222,9 @@ describe('<home-stock-consommation>', () => {
     element.partage = true;
     element.partsTotal = 25;
     element.partsMoi = 1;
-    await element.enregistrer();
+    await element.save();
     expect(envoi).not.toHaveBeenCalled();
-    expect(element.erreur).not.toBeNull();
+    expect(element.error).not.toBeNull();
   });
 
   it('dit qu’il ne reste rien plutôt que de proposer une quantité', async () => {
@@ -238,7 +238,7 @@ describe('<home-stock-consommation>', () => {
   it('émet « consommation-enregistree » — et donc se referme — quand l’envoi part', async () => {
     const element = monter(PRODUIT_G);
     element.file = {
-      ajouter: () => ({ cle: 'k', sort: Promise.resolve('envoyee') }),
+      add: () => ({ cle: 'k', sort: Promise.resolve('envoyee') }),
       rejouer: async () => undefined,
     };
     const fermeture = vi.fn();
@@ -246,14 +246,14 @@ describe('<home-stock-consommation>', () => {
     await element.updateComplete;
     await element.updateComplete;
     element.quantite = 80;
-    await element.enregistrer();
+    await element.save();
     expect(fermeture).toHaveBeenCalledTimes(1);
   });
 
   it('reste ouvert — n’émet PAS « consommation-enregistree » — quand l’envoi n’est pas parti', async () => {
     const element = monter(PRODUIT_G);
     element.file = {
-      ajouter: () => ({ cle: 'k', sort: Promise.resolve('en-attente') }),
+      add: () => ({ cle: 'k', sort: Promise.resolve('en-attente') }),
       rejouer: async () => undefined,
     };
     const fermeture = vi.fn();
@@ -261,7 +261,7 @@ describe('<home-stock-consommation>', () => {
     await element.updateComplete;
     await element.updateComplete;
     element.quantite = 80;
-    await element.enregistrer();
+    await element.save();
     expect(element.enAttenteEnvoi).toBe(true);
     expect(fermeture).not.toHaveBeenCalled();
   });
@@ -271,7 +271,7 @@ describe('<home-stock-consommation>', () => {
      + 'bannière du panneau, voir panneau.ts)', async () => {
     const element = monter(PRODUIT_G);
     element.file = {
-      ajouter: () => ({ cle: 'k', sort: Promise.resolve('refusee') }),
+      add: () => ({ cle: 'k', sort: Promise.resolve('refusee') }),
       rejouer: async () => undefined,
     };
     const fermeture = vi.fn();
@@ -279,7 +279,7 @@ describe('<home-stock-consommation>', () => {
     await element.updateComplete;
     await element.updateComplete;
     element.quantite = 80;
-    await element.enregistrer();
+    await element.save();
     await element.updateComplete;
     expect(fermeture).not.toHaveBeenCalled();
     expect(element.enAttenteEnvoi).toBe(false);
@@ -289,13 +289,13 @@ describe('<home-stock-consommation>', () => {
   it('montre « ça repartira » seulement pour une vraie attente réseau', async () => {
     const element = monter(PRODUIT_G);
     element.file = {
-      ajouter: () => ({ cle: 'k', sort: Promise.resolve('en-attente') }),
+      add: () => ({ cle: 'k', sort: Promise.resolve('en-attente') }),
       rejouer: async () => undefined,
     };
     await element.updateComplete;
     await element.updateComplete;
     element.quantite = 80;
-    await element.enregistrer();
+    await element.save();
     await element.updateComplete;
     expect(element.shadowRoot.textContent).toContain('repartira');
   });

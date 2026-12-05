@@ -416,7 +416,7 @@ describe('<home-stock-recette> — apparier depuis la cuisine', () => {
     const element = document.createElement('home-stock-recette') as any;
     element.connexion = { appeler: vi.fn(async () => recette) };
     element.file = {
-      ajouter: vi.fn(() => ({ cle: 'k', sort: Promise.resolve('envoyee') })),
+      add: vi.fn(() => ({ cle: 'k', sort: Promise.resolve('envoyee') })),
       rejouer: vi.fn(async () => {}),
     };
     element.recipeId = 4;
@@ -452,7 +452,7 @@ describe('<home-stock-recette> — apparier depuis la cuisine', () => {
     element.shadowRoot.querySelector('.candidat').click();
     await stabiliser(element);
 
-    expect(element.file.ajouter).toHaveBeenCalledWith(
+    expect(element.file.add).toHaveBeenCalledWith(
       'home_stock/recipe/ingredient/match',
       { ingredient_id: 42, product_id: 12, state: 'confirmed', create_alias: true });
   });

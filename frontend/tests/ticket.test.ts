@@ -30,7 +30,7 @@ function ticket(partiel: Partial<ReceiptData> = {}): ReceiptData {
 }
 
 function fausseFile() {
-  return { ajouter: vi.fn().mockReturnValue({ cle: 'k', sort: Promise.resolve('envoyee') }),
+  return { add: vi.fn().mockReturnValue({ cle: 'k', sort: Promise.resolve('envoyee') }),
            rejouer: vi.fn().mockResolvedValue(undefined) };
 }
 
@@ -92,7 +92,7 @@ describe('<home-stock-ticket>', () => {
     await deposer(element);
 
     expect(televerser).toHaveBeenCalled();
-    expect(file.ajouter).toHaveBeenCalledWith('home_stock/receipt/submit', {
+    expect(file.add).toHaveBeenCalledWith('home_stock/receipt/submit', {
       media_content_id: 'media-source://media_source/local/home_stock/receipts/a.jpg',
       session_id: 12,
     });
@@ -105,7 +105,7 @@ describe('<home-stock-ticket>', () => {
 
     expect(element.shadowRoot!.querySelector('.photo')).toBeNull();
     expect(element.shadowRoot!.textContent).toContain('Aucun ticket ouvert');
-    expect(file.ajouter).not.toHaveBeenCalled();
+    expect(file.add).not.toHaveBeenCalled();
   });
 
   it('affiche un 403 en français et n’envoie rien', async () => {
@@ -116,9 +116,9 @@ describe('<home-stock-ticket>', () => {
 
     await deposer(element);
 
-    expect(element.shadowRoot!.querySelector('.erreur')!.textContent)
+    expect(element.shadowRoot!.querySelector('.error')!.textContent)
       .toContain('administrateur');
-    expect(file.ajouter).not.toHaveBeenCalled();
+    expect(file.add).not.toHaveBeenCalled();
   });
 
   it('traduit un refus de taille ou de type', async () => {
@@ -126,7 +126,7 @@ describe('<home-stock-ticket>', () => {
     const element = monter({ ticket: null, sessionId: 12, file: fausseFile(), televerser });
     await element.updateComplete;
     await deposer(element);
-    expect(element.shadowRoot!.querySelector('.erreur')!.textContent).toContain('20 Mo');
+    expect(element.shadowRoot!.querySelector('.error')!.textContent).toContain('20 Mo');
   });
 
   it('affiche l’état de lecture : en attente, lu, échoué', async () => {
@@ -144,7 +144,7 @@ describe('<home-stock-ticket>', () => {
     const element = monter({ ticket: ticket({ state: 'failed',
                                               error: 'Le délai a été dépassé.' }) });
     await element.updateComplete;
-    expect(element.shadowRoot!.querySelector('.erreur')!.textContent)
+    expect(element.shadowRoot!.querySelector('.error')!.textContent)
       .toContain('Le délai a été dépassé.');
   });
 
@@ -169,11 +169,11 @@ describe('<home-stock-ticket>', () => {
     await element.updateComplete;
 
     (element.shadowRoot!.querySelector('.rapprocher') as HTMLButtonElement).click();
-    expect(file.ajouter).toHaveBeenCalledWith('home_stock/receipt/line/match',
+    expect(file.add).toHaveBeenCalledWith('home_stock/receipt/line/match',
       { line_id: 1, shopping_line_id: 10, state: 'confirmed' });
 
     (element.shadowRoot!.querySelector('.ignorer') as HTMLButtonElement).click();
-    expect(file.ajouter).toHaveBeenCalledWith('home_stock/receipt/line/match',
+    expect(file.add).toHaveBeenCalledWith('home_stock/receipt/line/match',
       { line_id: 1, shopping_line_id: null, state: 'ignored' });
   });
 
@@ -197,10 +197,10 @@ describe('<home-stock-ticket>', () => {
 
     (element.shadowRoot!.querySelector('.appliquer') as HTMLButtonElement).click();
     await element.updateComplete;
-    expect(file.ajouter).not.toHaveBeenCalled();
+    expect(file.add).not.toHaveBeenCalled();
 
     (element.shadowRoot!.querySelector('.confirmer-application') as HTMLButtonElement).click();
-    expect(file.ajouter).toHaveBeenCalledWith('home_stock/receipt/apply', { receipt_id: 1 });
+    expect(file.add).toHaveBeenCalledWith('home_stock/receipt/apply', { receipt_id: 1 });
   });
 
   it('annonce le nombre de contrepassations avant d’appliquer', async () => {
@@ -254,7 +254,7 @@ describe('<home-stock-ticket>', () => {
 
     (element.shadowRoot!.querySelector('.reessayer') as HTMLButtonElement).click();
 
-    expect(file.ajouter).toHaveBeenCalledWith('home_stock/receipt/retry',
+    expect(file.add).toHaveBeenCalledWith('home_stock/receipt/retry',
       { receipt_id: 1 });
   });
 
@@ -335,7 +335,7 @@ describe('<home-stock-ticket> : la vue dense (lot 6)', () => {
     (e.shadowRoot!.querySelector('.rapprocher') as HTMLButtonElement).click();
     await e.updateComplete;
 
-    expect(file.ajouter).toHaveBeenCalled();
+    expect(file.add).toHaveBeenCalled();
     expect(e.shadowRoot!.querySelector('.volet-ticket')!.textContent).toBe(avant);
   });
 

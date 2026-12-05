@@ -161,7 +161,7 @@ export class ShoppingScreen extends LitElement {
    *  after this element is gone. */
   private async write(type: string, payload: Record<string, unknown>): Promise<'sent' | 'queued' | 'refused'> {
     if (!this.file) return 'refused';
-    const tracked = this.file.ajouter(type, payload); // policy: allow-fr (existing queue API)
+    const tracked = this.file.add(type, payload);
     this.emit('file-changee');
     void this.file.rejouer().then(() => this.emit('file-changee')); // policy: allow-fr
     const outcome = await tracked.sort;

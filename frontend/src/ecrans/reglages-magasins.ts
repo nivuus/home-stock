@@ -8,9 +8,11 @@
 import { css, html, nothing, type ReactiveController, type ReactiveControllerHost } from 'lit';
 import type { Connexion } from '../connexion';
 import type { Store as Magasin } from '../courses-etat';
-import { deplacer, type ParcoursMagasin } from './reglages-model';
+import { moveItem, type ParcoursMagasin } from './reglages-model';
 import '../shell/ui/hs-icon-button';
 import '../shell/ui/hs-spinner';
+
+const PINNED = 'épinglé';
 
 export type StoresHost = ReactiveControllerHost & { connexion?: Connexion };
 
@@ -61,7 +63,7 @@ export class StoresSection implements ReactiveController {
     const route = this.route;
     const connexion = this.host.connexion;
     if (!route || !connexion) return;
-    const order = deplacer(route.aisles, index, step);
+    const order = moveItem(route.aisles, index, step);
     if (order === null) return;
     const moved = await connexion.appeler<ParcoursMagasin>(
       'home_stock/store/reorder_aisles',
@@ -101,7 +103,7 @@ export class StoresSection implements ReactiveController {
   render() {
     if (this.stores.length === 0) return html`<p class="vide">Aucun magasin connu.</p>`;
     return html`
-      <ul class="liste-magasins">
+      <ul class="store-list">
         ${this.stores.map((store) => html`
           <li class="magasin">
             <button class="magasin-onglet ${this.openId === store.id ? 'hs-primary' : 'hs-neutral'}"
@@ -124,7 +126,7 @@ export class StoresSection implements ReactiveController {
           </li>
         `)}
       </ul>
-      ${this.mergeError ? html`<p class="erreur-fusion hs-error">${this.mergeError}</p>` : nothing}
+      ${this.mergeError ? html`<p class="merge-error hs-error">${this.mergeError}</p>` : nothing}
     `;
   }
 
@@ -141,12 +143,12 @@ export class StoresSection implements ReactiveController {
           : `${route.observed_sessions} session${route.observed_sessions > 1 ? 's' : ''}`
             + ` sur ${route.required_sessions} : l’ordre par défaut est encore utilisé.`
       }</p>
-      <ul class="liste-rayons-magasin">
+      <ul class="store-aisle-list">
         ${route.aisles.map((aisle, index) => html`
           <li class="rayon-magasin ${aisle.source === 'manual' ? 'epingle' : ''}">
             <span class="rayon-magasin-nom">${aisle.aisle_name}</span>
             ${aisle.source === 'manual' ? html`
-              <span class="marque-epingle">épinglé</span>
+              <span class="marque-epingle">${PINNED}</span>
               <button class="reprendre-apprentissage hs-plain"
                 @click=${() => { void this.unpin(aisle.aisle_id); }}>
                 Reprendre l’apprentissage
@@ -166,13 +168,13 @@ export class StoresSection implements ReactiveController {
 }
 
 export const storesStyles = css`
-  .liste-magasins, .liste-rayons-magasin { list-style: none; margin: 0; padding: 0; }
+  .store-list, .store-aisle-list { list-style: none; margin: 0; padding: 0; }
   .magasin, .rayon-magasin {
     display: flex; flex-wrap: wrap; align-items: center; gap: var(--hs-space-2);
     padding-block: var(--hs-space-2); border-block-end: 1px solid var(--hs-divider);
   }
   .magasin:last-child, .rayon-magasin:last-child { border-block-end: none; }
-  .liste-rayons-magasin { flex-basis: 100%; padding-inline-start: var(--hs-space-3); }
+  .store-aisle-list { flex-basis: 100%; padding-inline-start: var(--hs-space-3); }
   .magasin-onglet, .fusionner, .confirmer-fusion, .annuler-fusion, .reprendre-apprentissage {
     min-height: var(--hs-touch); min-width: var(--hs-touch); font-size: 0.9rem;
   }
@@ -181,5 +183,5 @@ export const storesStyles = css`
   .marque-epingle { font-size: 0.8rem; color: var(--hs-text-2); }
   .fiabilite { flex-basis: 100%; margin: var(--hs-space-1) 0; font-size: 0.875rem; color: var(--hs-text-2); }
   .chargement-parcours { flex-basis: 100%; display: flex; justify-content: center; }
-  .erreur-fusion { font-size: 0.9rem; margin: var(--hs-space-2) 0 0; }
+  .merge-error { font-size: 0.9rem; margin: var(--hs-space-2) 0 0; }
 `;

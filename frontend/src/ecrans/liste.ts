@@ -157,7 +157,7 @@ export class EcranListe extends LitElement {
 
   private ecrire(type: string, charge: Record<string, unknown>): void {
     if (!this.file) return;
-    this.file.ajouter(type, charge);
+    this.file.add(type, charge);
     this.avertirFile();
     void this.file.rejouer().then(() => {
       this.avertirFile();

@@ -42,7 +42,7 @@ function monter(options: { fiche?: unknown; notice?: boolean } = {}) {
                                  reponse: Promise.resolve(undefined) }));
   const element = document.createElement('home-stock-equipements') as any;
   element.connexion = { appeler };
-  element.file = { ajouter, rejouer: vi.fn(async () => {}) };
+  element.file = { add: ajouter, rejouer: vi.fn(async () => {}) };
   document.body.append(element);
   return { element, appeler, ajouter };
 }

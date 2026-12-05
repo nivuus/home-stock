@@ -44,7 +44,7 @@ export type RapportConversion = {
   articles_using_reference: unknown[];
 };
 
-export type ResultatLookup = {
+export type LookupResult = {
   code: string;
   known: boolean;
   article: Record<string, any> | null;
@@ -62,7 +62,7 @@ export type ResultatLookup = {
 
 export type ArticleCree = { article_id: number; product_id: number; created: boolean; off_dropped_fields: string[] };
 
-export type ArticlePret = {
+export type ReadyItem = {
   articleId: number;
   quantite: number;
   prixUnitaire: number | null;
@@ -84,15 +84,15 @@ export const LIBELLES_CHAMPS: Record<string, string> = {
   off_labels: 'labels', off_raw: 'réponse Open Food Facts',
 };
 
-export function libellesChamps(colonnes: string[]): string {
-  return colonnes.map((c) => LIBELLES_CHAMPS[c] ?? c).join(', ');
+export function libellesChamps(columns: string[]): string {
+  return columns.map((c) => LIBELLES_CHAMPS[c] ?? c).join(', ');
 }
 
 /** The weight already on record, never a guessed one: the article's when it
  *  exists, else the one Open Food Facts gives for the scanned pack (the same
  *  whatever product is chosen: it is the pack's weight, not the product's). */
-export function poidsDejaConnu(resultat: ResultatLookup): number | null {
-  return resultat.known ? (resultat.article?.net_quantity ?? null) : (resultat.off?.net_quantity ?? null);
+export function poidsDejaConnu(result: LookupResult): number | null {
+  return result.known ? (result.article?.net_quantity ?? null) : (result.off?.net_quantity ?? null);
 }
 
 export function texteProvenancePrix(prix: Prix | null): string {
@@ -102,17 +102,17 @@ export function texteProvenancePrix(prix: Prix | null): string {
   return 'dernier prix connu';
 }
 
-export function kcalPour100g(resultat: ResultatLookup): number | null {
-  const direct = resultat.off?.nutrition_per_100?.kcal;
+export function kcalPour100g(result: LookupResult): number | null {
+  const direct = result.off?.nutrition_per_100?.kcal;
   if (direct != null) return direct;
-  const parBase = resultat.article?.kcal_per_base_unit;
-  const unite = resultat.product?.base_unit;
+  const parBase = result.article?.kcal_per_base_unit;
+  const unite = result.product?.base_unit;
   if (parBase != null && (unite === 'g' || unite === 'ml')) return parBase * 100;
   return null;
 }
 
 /** The message of a websocket error, or a generic French sentence. */
-export function messageErreur(err: unknown): string {
+export function errorMessage(err: unknown): string {
   if (err && typeof err === 'object' && 'message' in err
       && typeof (err as { message: unknown }).message === 'string') {
     return (err as { message: string }).message;

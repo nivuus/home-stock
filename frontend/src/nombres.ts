@@ -1,31 +1,31 @@
 /** Lecture des nombres saisis à la main, et leur affichage en français. */
 
-export type ResultatNombre = { ok: true; valeur: number | null } | { ok: false };
+export type ParsedNumber = { ok: true; value: number | null } | { ok: false };
 
-/** Un champ numérique saisi à la main peut être vide (effacé exprès →
- *  `null`), un nombre valide, ou du texte qui n'en est pas — jamais un
- *  `NaN` silencieux : `Number('1,5')` vaut `NaN`, `NaN !== ancienneValeur`
- *  est toujours vrai, et `JSON.stringify(NaN)` vaut `'null'`. Un incident
- *  réel a montré qu'une simple virgule décimale suffisait ainsi à effacer
- *  un seuil de réapprovisionnement en silence tout en laissant croire à un
- *  enregistrement réussi. Accepte donc la virgule comme le point ; refuse
- *  explicitement (`{ok:false}`) tout le reste plutôt que de deviner un
- *  nombre dans du texte (« 7 jours » n'est pas 7). */
-export function analyserNombre(saisie: string): ResultatNombre {
-  const texte = saisie.trim();
-  if (texte === '') return { ok: true, valeur: null };
-  const nombre = Number(texte.replace(',', '.'));
-  if (!Number.isFinite(nombre)) return { ok: false };
-  return { ok: true, valeur: nombre };
+/** A numeric field typed by hand can be empty (erased on purpose →
+ *  `null`), a valid number, or text that is not one — never a silent
+ *  `NaN`: `Number('1,5')` is `NaN`, `NaN !== previousValue` is always true,
+ *  and `JSON.stringify(NaN)` is `'null'`. A real incident showed that a
+ *  plain decimal comma was enough to erase a restocking threshold silently
+ *  while letting the user believe the save had succeeded. So the comma is
+ *  accepted like the point; everything else is refused explicitly
+ *  (`{ok:false}`) rather than guessing a number inside text ("7 jours" is
+ *  not 7). */
+export function parseNumber(input: string): ParsedNumber {
+  const text = input.trim();
+  if (text === '') return { ok: true, value: null };
+  const parsed = Number(text.replace(',', '.'));
+  if (!Number.isFinite(parsed)) return { ok: false };
+  return { ok: true, value: parsed };
 }
 
-/** Un nombre tel qu'on l'écrit en français, sans zéro décimal inutile. */
-export function formaterNombre(valeur: number): string {
-  return (Math.round(valeur * 100) / 100).toString().replace('.', ',');
+/** A number written the French way, without a useless trailing zero. */
+export function formatNumber(value: number): string {
+  return (Math.round(value * 100) / 100).toString().replace('.', ',');
 }
 
 /** A number written the way the person's locale writes it (« 0,5 » in French,
- *  « 0.5 » in English), at most two decimals. `formaterNombre` above is
+ *  « 0.5 » in English), at most two decimals. `formatNumber` above is
  *  French only; screens that know the Home Assistant locale use this one. */
 export function formatLocalNumber(value: number, locale: string): string {
   return new Intl.NumberFormat(locale, { maximumFractionDigits: 2 }).format(value);
@@ -50,16 +50,16 @@ const TOLERANCE = 0.005;
  *  Grocy affichait « ½ » et le stockait tel quel. Ici `amount` vaut `0.5` en
  *  base et c'est le RENDU qui écrit la fraction : un seul nombre stocké,
  *  plusieurs façons de le lire. */
-export function formaterFraction(valeur: number): string {
-  const entier = Math.floor(valeur);
-  const reste = valeur - entier;
+export function formaterFraction(value: number): string {
+  const entier = Math.floor(value);
+  const reste = value - entier;
   if (reste < TOLERANCE) return String(entier);
   for (const [fraction, glyphe] of FRACTIONS) {
     if (Math.abs(reste - fraction) < TOLERANCE) {
       return entier === 0 ? glyphe : `${entier} ${glyphe}`;
     }
   }
-  return formaterNombre(valeur);
+  return formatNumber(value);
 }
 
 /** Le pluriel français d'une mesure ou d'un conditionnement, à partir de deux.
@@ -91,7 +91,7 @@ export function formaterQuantiteRecette(
 ): string {
   if (quantite === null) return '';
   const nom = conditionnement ?? mesure;
-  if (nom) return `${formaterNombre(quantite)} ${pluriel(nom, quantite)}`;
+  if (nom) return `${formatNumber(quantite)} ${pluriel(nom, quantite)}`;
   if (unite === 'piece') return formaterFraction(quantite);
-  return `${formaterNombre(quantite)} ${UNITE_LISIBLE[unite]}`.trim();
+  return `${formatNumber(quantite)} ${UNITE_LISIBLE[unite]}`.trim();
 }

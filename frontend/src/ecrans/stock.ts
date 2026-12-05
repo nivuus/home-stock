@@ -208,7 +208,7 @@ export class StockScreen extends LitElement {
     };
 
     this.sending = new Set(this.sending).add(line.id);
-    const tracked = this.file.ajouter('home_stock/session/store_line', payload); // policy: allow-fr
+    const tracked = this.file.add('home_stock/session/store_line', payload);
     this.notifyQueue();
     void this.file.rejouer().then(() => this.notifyQueue()); // policy: allow-fr
     void tracked.sort.then((outcome) => {

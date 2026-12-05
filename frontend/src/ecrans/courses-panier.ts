@@ -78,7 +78,7 @@ export class CartCard extends LitElement {
   /** Queue then replay at once; `file-changee` keeps the panel's count. */
   private write(type: string, payload: Record<string, unknown>): void {
     if (!this.file) return;
-    this.file.ajouter(type, payload); // policy: allow-fr (existing queue API)
+    this.file.add(type, payload);
     this.notifyQueue();
     void this.file.rejouer().then(() => this.notifyQueue()); // policy: allow-fr
   }

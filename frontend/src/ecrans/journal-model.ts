@@ -87,7 +87,7 @@ export type SerieJournal = { granularity: Granularite; buckets: SeauJournal[] };
 
 /** How many buckets `journal/series` is asked for, per granularity: two
  *  weeks of days, a year of weeks or of months. */
-export const NOMBRE_DE_SEAUX: Record<Granularite, number> = { day: 14, week: 12, month: 12 };
+export const BUCKET_COUNT: Record<Granularite, number> = { day: 14, week: 12, month: 12 };
 
 export const LIBELLE_GRANULARITE: Record<Granularite, string> = {
   day: 'Jours', week: 'Semaines', month: 'Mois',

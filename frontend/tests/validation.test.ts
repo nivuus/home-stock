@@ -29,7 +29,7 @@ function monter(options: { preview?: unknown; sort?: string } = {}) {
   const element = document.createElement('home-stock-validation') as any;
   element.connexion = { appeler: vi.fn(async () => options.preview ?? preview()) };
   element.file = {
-    ajouter: vi.fn(() => ({
+    add: vi.fn(() => ({
       cle: 'k', sort: Promise.resolve(options.sort ?? 'envoyee'),
     })),
     rejouer: vi.fn(async () => {}),
@@ -104,7 +104,7 @@ describe('<home-stock-validation>', () => {
     expect(types.every((t: string) => t === 'home_stock/meal/preview')).toBe(true);
     expect(element.connexion.appeler).toHaveBeenLastCalledWith(
       'home_stock/meal/preview', { meal_id: 12, skip_ingredient_ids: [41] });
-    expect(element.file.ajouter).not.toHaveBeenCalled();
+    expect(element.file.add).not.toHaveBeenCalled();
   });
 
   it('bloque la validation tant qu’une ligne « short » n’est pas arbitrée',
@@ -158,7 +158,7 @@ describe('<home-stock-validation>', () => {
   });
 
   it('accepte la virgule décimale dans les parts mangées', async () => {
-    // `analyserNombre` gère déjà virgule ET point : ne pas réécrire un parseur.
+    // `parseNumber` gère déjà virgule ET point : ne pas réécrire un parseur.
     const element = monter();
     await stabiliser(element);
     const champ = element.shadowRoot.querySelector('.parts-mangees');
@@ -176,9 +176,9 @@ describe('<home-stock-validation>', () => {
     await stabiliser(element);
     element.shadowRoot.querySelector('.valider').click();
     await stabiliser(element);
-    expect(element.shadowRoot.querySelector('.erreur').textContent)
+    expect(element.shadowRoot.querySelector('.error').textContent)
       .toContain('plus de parts que le plat');
-    expect(element.file.ajouter).not.toHaveBeenCalled();
+    expect(element.file.add).not.toHaveBeenCalled();
   });
 
   it('refuse localement parts_moi > parts_total', async () => {
@@ -191,9 +191,9 @@ describe('<home-stock-validation>', () => {
     await stabiliser(element);
     element.shadowRoot.querySelector('.valider').click();
     await stabiliser(element);
-    expect(element.shadowRoot.querySelector('.erreur').textContent)
+    expect(element.shadowRoot.querySelector('.error').textContent)
       .toContain('plus de parts qu’il n’en a été servi');
-    expect(element.file.ajouter).not.toHaveBeenCalled();
+    expect(element.file.add).not.toHaveBeenCalled();
   });
 
   it('demande deux appuis : le premier arme, le second envoie', async () => {
@@ -202,13 +202,13 @@ describe('<home-stock-validation>', () => {
 
     element.shadowRoot.querySelector('.valider').click();
     await stabiliser(element);
-    expect(element.file.ajouter).not.toHaveBeenCalled();
+    expect(element.file.add).not.toHaveBeenCalled();
     expect(element.shadowRoot.querySelector('.valider').textContent.trim())
       .toBe('Confirmer la validation');
 
     element.shadowRoot.querySelector('.valider').click();
     await stabiliser(element);
-    expect(element.file.ajouter).toHaveBeenCalledTimes(1);
+    expect(element.file.add).toHaveBeenCalledTimes(1);
   });
 
   it('un appui sur « Annuler » désarme sans rien envoyer', async () => {
@@ -218,7 +218,7 @@ describe('<home-stock-validation>', () => {
     await stabiliser(element);
     element.shadowRoot.querySelector('.annuler').click();
     await stabiliser(element);
-    expect(element.file.ajouter).not.toHaveBeenCalled();
+    expect(element.file.add).not.toHaveBeenCalled();
     expect(element.shadowRoot.querySelector('.valider').textContent.trim())
       .toBe('Valider le repas');
   });
@@ -256,7 +256,7 @@ describe('<home-stock-validation>', () => {
     await stabiliser(element);
     // 3, pas 1 : le champ « Parts mangées » suit les parts que le repas fait
     // réellement (`preview.servings`), pas une constante.
-    expect(element.file.ajouter).toHaveBeenCalledWith('home_stock/meal/validate', {
+    expect(element.file.add).toHaveBeenCalledWith('home_stock/meal/validate', {
       meal_id: 12, portions_eaten: 3, skip_ingredient_ids: [41],
     });
   });
@@ -277,8 +277,8 @@ describe('<home-stock-validation>', () => {
     await stabiliser(element);
     element.shadowRoot.querySelector('.valider').click();
     await stabiliser(element);
-    expect(element.shadowRoot.querySelector('.erreur')).toBeNull();
-    expect(element.file.ajouter).toHaveBeenCalledWith('home_stock/meal/validate',
+    expect(element.shadowRoot.querySelector('.error')).toBeNull();
+    expect(element.file.add).toHaveBeenCalledWith('home_stock/meal/validate',
       expect.objectContaining({ portions_eaten: 0.15 }));
   });
 
@@ -327,7 +327,7 @@ describe('<home-stock-validation>', () => {
     bouton.click();
     bouton.click();
     await stabiliser(element);
-    expect(element.file.ajouter).toHaveBeenCalledTimes(1);
+    expect(element.file.add).toHaveBeenCalledTimes(1);
   });
 
   it('offre des cibles tactiles d’au moins 62 px, sur CHAQUE règle qui le promet', async () => {

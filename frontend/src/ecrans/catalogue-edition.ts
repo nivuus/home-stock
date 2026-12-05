@@ -9,13 +9,23 @@
 import { html, nothing, type ReactiveController, type ReactiveControllerHost } from 'lit';
 import type { Connexion } from '../connexion';
 import type { Emplacement } from '../stock-groupes';
-import { brouillonDepuis, champsModifies, type Brouillon, type Produit, type Rayon } from './catalogue-model';
+import { draftFrom, changedFields, type Brouillon, type Produit, type Rayon } from './catalogue-model';
+
+/** The form's French labels and notes, one single-line string each. */
+const TEXT = {
+  defaultLocation: 'Emplacement par défaut',
+  threshold: 'Seuil de réapprovisionnement',
+  shelfLife: 'Durée de conservation (jours)',
+  portionHint: 'vide = déduite automatiquement',
+  categoryNote: (id: number | null) => `Catégorie : ${id ?? 'aucune'} (identifiant interne) — non modifiable ici : aucune liste de noms n'existe côté serveur pour vérifier une saisie.`,
+  unitNote: (unit: string) => `Unité de base : ${unit === 'piece' ? 'à la pièce' : unit} — se change uniquement par une conversion, pas depuis cet écran.`,
+};
 
 /** What the catalogue lends its form. */
 export type EditionHost = ReactiveControllerHost & {
   connexion?: Connexion;
   /** Queues a write and replays at once; resolves to `true` once sent. */
-  ecrire(type: string, payload: Record<string, unknown>): Promise<boolean>;
+  write(type: string, payload: Record<string, unknown>): Promise<boolean>;
   /** Reloads the list after a saved edit. */
   charger(): Promise<void>;
 };
@@ -48,7 +58,7 @@ export class ProductEditor implements ReactiveController {
     // A row of the list may be stale (another window, a resync running):
     // the edit starts from a fresh read.
     this.editing = produit;
-    this.draft = brouillonDepuis(produit);
+    this.draft = draftFrom(produit);
     this.error = null;
     this.pendingSend = false;
     this.host.requestUpdate();
@@ -60,7 +70,7 @@ export class ProductEditor implements ReactiveController {
       });
       if (this.editedId === produit.id) {
         this.editing = reponse.product;
-        this.draft = brouillonDepuis(reponse.product);
+        this.draft = draftFrom(reponse.product);
         this.host.requestUpdate();
       }
     } catch {
@@ -88,16 +98,16 @@ export class ProductEditor implements ReactiveController {
     const produit = this.editing;
     const draft = this.draft;
     if (!produit || !draft || this.busy) return;
-    const resultat = champsModifies(draft, produit);
-    if (!resultat.ok) {
+    const result = changedFields(draft, produit);
+    if (!result.ok) {
       // A comma, a unit typed with the number ("7 jours"): refuse the whole
       // send rather than let part of it through with a field erased by
-      // mistake (see `analyserNombre`).
-      this.error = resultat.erreur;
+      // mistake (see `parseNumber`).
+      this.error = result.error;
       this.host.requestUpdate();
       return;
     }
-    if (Object.keys(resultat.champs).length === 0) {
+    if (Object.keys(result.champs).length === 0) {
       this.close();
       return;
     }
@@ -105,8 +115,8 @@ export class ProductEditor implements ReactiveController {
     this.error = null;
     this.pendingSend = false;
     this.host.requestUpdate();
-    const sent = await this.host.ecrire('home_stock/product/update', {
-      product_id: produit.id, fields: resultat.champs,
+    const sent = await this.host.write('home_stock/product/update', {
+      product_id: produit.id, fields: result.champs,
     });
     this.busy = false;
     if (sent) {
@@ -139,7 +149,7 @@ export class ProductEditor implements ReactiveController {
           </select>
         </label>
         <label class="champ hs-field">
-          Emplacement par défaut
+          ${TEXT.defaultLocation}
           <select class="champ-emplacement" .value=${draft.default_location_id}
             @change=${input('default_location_id')}>
             <option value="">Aucun</option>
@@ -147,12 +157,12 @@ export class ProductEditor implements ReactiveController {
           </select>
         </label>
         <label class="champ hs-field">
-          Seuil de réapprovisionnement${produit.base_unit !== 'piece' ? ` (${produit.base_unit})` : ''}
+          ${TEXT.threshold}${produit.base_unit !== 'piece' ? ` (${produit.base_unit})` : ''}
           <input class="champ-seuil" inputmode="decimal" placeholder="ex. 200" .value=${draft.min_quantity}
             @input=${input('min_quantity')} />
         </label>
         <label class="champ hs-field">
-          Durée de conservation (jours)
+          ${TEXT.shelfLife}
           <input class="champ-conservation" inputmode="decimal" placeholder="ex. 5"
             .value=${draft.default_shelf_life_days} @input=${input('default_shelf_life_days')} />
         </label>
@@ -161,23 +171,17 @@ export class ProductEditor implements ReactiveController {
             Ma portion (${produit.base_unit})
             <input class="champ-portion" inputmode="decimal" placeholder="ex. 45" .value=${draft.manual_portion}
               @input=${input('manual_portion')} />
-            <span class="mention">vide = déduite automatiquement</span>
+            <span class="mention">${TEXT.portionHint}</span>
           </label>
         ` : nothing}
-        <p class="champ-lecture-seule">
-          Catégorie : ${produit.category_id ?? 'aucune'} (identifiant interne) — non modifiable ici : aucune
-          liste de noms n'existe côté serveur pour vérifier une saisie.
-        </p>
-        <p class="champ-lecture-seule">
-          Unité de base : ${produit.base_unit === 'piece' ? 'à la pièce' : produit.base_unit}
-          — se change uniquement par une conversion, pas depuis cet écran.
-        </p>
+        <p class="champ-lecture-seule">${TEXT.categoryNote(produit.category_id)}</p>
+        <p class="champ-lecture-seule">${TEXT.unitNote(produit.base_unit)}</p>
         ${this.pendingSend ? html`
           <p class="etat-envoi">Enregistrement en file d'attente (hors ligne) ou refusé — voir le message ci-dessus.</p>
         ` : nothing}
-        ${this.error ? html`<p class="erreur hs-error">${this.error}</p>` : nothing}
+        ${this.error ? html`<p class="error hs-error">${this.error}</p>` : nothing}
         <div class="actions-edition">
-          <button class="enregistrer hs-primary" ?disabled=${this.busy} @click=${() => this.save()}>
+          <button class="save hs-primary" ?disabled=${this.busy} @click=${() => this.save()}>
             ${this.busy ? 'Enregistrement…' : 'Enregistrer'}
           </button>
           <button class="annuler hs-neutral" ?disabled=${this.busy} @click=${() => this.close()}>Annuler</button>

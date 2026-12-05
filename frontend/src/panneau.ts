@@ -78,7 +78,7 @@ export class HomeStockPanel extends LitElement {
   get pendingCount(): number { return this.queue.pending; }
   get recetteOuverte(): number | null { return this.details.recipe; }
   get repasAValider(): number | null { return this.details.mealToValidate; }
-  get ticketOuvert(): ReceiptData | null { return this.details.receipt; } // policy: allow-fr
+  get ticketOuvert(): ReceiptData | null { return this.details.receipt; }
 
   /** Wider than 1000 px, unless the host says it is narrow: the sidebar
    *  unfolded on a wide tablet leaves the panel far less than `innerWidth`,

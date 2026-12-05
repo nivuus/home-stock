@@ -104,8 +104,8 @@ export type SurRefus = (action: { type: string; charge: Record<string, unknown> 
  *  qui reviendra peut-être — l'action, elle, reste en file et repartira. */
 export type ResultatAction = 'envoyee' | 'refusee' | 'en-attente';
 
-/** Ce que `ajouter` rend à l'appelant : sa clé d'idempotence, et une
- *  promesse de SON sort à elle — jamais celui d'une autre action. */
+/** What `add` gives back to the caller: its idempotency key, and a promise
+ *  of ITS OWN outcome — never that of another action. */
 export type SuiviAction = {
   cle: string;
   sort: Promise<ResultatAction>;
@@ -145,7 +145,7 @@ export class FileAttente {
    *  propre résolveur — `boucle()` l'appelle au moment où le sort de CETTE
    *  action précise est connu, jamais via une table partagée qu'un rejeu
    *  concurrent pourrait vider avant que l'appelant n'ait lu sa réponse. */
-  ajouter(type: string, charge: object): SuiviAction {
+  add(type: string, charge: object): SuiviAction {
     const contenu = { ...charge } as Record<string, unknown>;
     // La clé est posée à l'ajout, pas à l'envoi : un rejeu doit porter LA MÊME
     // clé, sinon le serveur voit deux scans distincts et le panier double.
@@ -184,12 +184,11 @@ export class FileAttente {
    *  Un appel pendant un rejeu en cours attend donc son tour, puis rejoue à
    *  son tour : quand il retombe, sa propre action a bien été tentée.
    *
-   *  La course qui restait ici au lot 1 — un rejeu générique du panneau
-   *  pouvant emporter le sort qu'un écran attendait encore — est fermée
-   *  depuis que ce sort n'est plus lu dans une table partagée (voir
-   *  `ajouter` et `SuiviAction`) : chaque action porte désormais sa propre
-   *  promesse, résolue une fois pour toutes par son entrée, peu importe
-   *  quel appel à `rejouer()` la traite. */
+   *  The race left here in phase 1 — a generic replay by the panel could
+   *  carry off the outcome a screen was still waiting for — is closed now
+   *  that this outcome is no longer read from a shared table (see `add` and
+   *  `SuiviAction`): each action carries its own promise, settled once and
+   *  for all by its entry, whichever `rejouer()` call handles it. */
   async rejouer(): Promise<void> {
     const precedent = this.enVol;
     const courant = (async () => {

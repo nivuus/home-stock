@@ -113,6 +113,8 @@ export function messageTeleversement(erreur: unknown): string {
 /** A bare `/more/receipt`: no trip named, so nothing to photograph for. */
 const NO_TRIP = 'Aucun ticket ouvert. On photographie un ticket depuis Courses, une fois les courses terminées.';
 
+const RETRY_READING = 'Réessayer la lecture';
+
 export const DOSSIER_TICKETS = 'media-source://media_source/local/home_stock/receipts';
 
 @customElement('home-stock-ticket')
@@ -138,12 +140,12 @@ export class EcranTicket extends LitElement {
    *  du websocket, et un test n'a aucune raison d'ouvrir une socket. */
   @property({ attribute: false }) televerser?: (fichier: File) => Promise<string>;
 
-  @state() private erreur: string | null = null;
+  @state() private error: string | null = null;
   @state() private applicationArmee = false;
 
   private ecrire(type: string, charge: Record<string, unknown>): void {
     if (!this.file) return;
-    this.file.ajouter(type, charge);
+    this.file.add(type, charge);
     this.avertirFile();
     void this.file.rejouer().then(() => this.avertirFile());
   }
@@ -158,15 +160,15 @@ export class EcranTicket extends LitElement {
     const envoyer = this.televerser
       ?? ((f: File) => this.connexion!.televerserMedia(f, DOSSIER_TICKETS));
     if (!fichier || this.sessionId === null || (!this.televerser && !this.connexion)) return; // policy: allow-fr
-    this.erreur = null;
+    this.error = null;
     let identifiant: string;
     try {
       identifiant = await envoyer(fichier);
-    } catch (erreur) {
+    } catch (err) {
       // La photo n'est PAS perdue : elle est encore sur le téléphone, et le
       // message dit quoi faire. Une file d'attente ne sert à rien ici — c'est
       // le téléversement lui-même qui a été refusé, pas le réseau.
-      this.erreur = messageTeleversement(erreur);
+      this.error = messageTeleversement(err);
       return;
     }
     this.ecrire('home_stock/receipt/submit', { // policy: allow-fr (existing method)
@@ -270,7 +272,7 @@ export class EcranTicket extends LitElement {
         </section>
       ` : this.rendreTicket(ticket)}
 
-      ${this.erreur ? html`<p class="erreur hs-error">${this.erreur}</p>` : nothing}
+      ${this.error ? html`<p class="error hs-error">${this.error}</p>` : nothing}
     `;
   }
 
@@ -284,7 +286,7 @@ export class EcranTicket extends LitElement {
         ` : nothing}
       </section>
 
-      ${ticket.error ? html`<p class="erreur hs-error">${ticket.error}</p>` : nothing}
+      ${ticket.error ? html`<p class="error hs-error">${ticket.error}</p>` : nothing}
 
       ${ticket.total_gap !== null ? html`
         <p class="ecart">
@@ -293,7 +295,7 @@ export class EcranTicket extends LitElement {
       ` : nothing}
 
       ${ticket.state === 'failed' ? html`
-        <button class="reessayer hs-neutral" @click=${this.reessayer}>Réessayer la lecture</button>
+        <button class="reessayer hs-neutral" @click=${this.reessayer}>${RETRY_READING}</button>
       ` : nothing}
 
       ${this.large ? html`
@@ -345,7 +347,7 @@ export class EcranTicket extends LitElement {
     .entete { display: flex; justify-content: space-between; align-items: baseline; }
     .etat { font-weight: 500; margin: 0; }
     .total { font-size: 1.375rem; font-weight: 500; margin: 0; }
-    .erreur { margin-block: var(--hs-space-2); font-size: 0.9rem; }
+    .error { margin-block: var(--hs-space-2); font-size: 0.9rem; }
     .ecart {
       color: var(--hs-text); border-inline-start: 3px solid var(--hs-warning);
       padding-inline-start: var(--hs-space-2); font-size: 0.9rem; margin-block: var(--hs-space-2);

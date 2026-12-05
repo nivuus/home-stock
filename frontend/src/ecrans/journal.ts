@@ -12,16 +12,18 @@ import { LitElement, html, css, nothing } from 'lit';
 import { customElement, property, state } from 'lit/decorators.js';
 import type { Connexion } from '../connexion';
 import type { FileAttente } from '../file-attente';
-import { formaterNombre } from '../nombres';
+import { formatNumber } from '../nombres';
 import { tokens } from '../shell/ui/tokens';
 import { formatMoney, type MoneyFormat } from '../money';
 import { controlStyles } from '../shell/ui/control-styles';
 import {
-  LIBELLE_GRANULARITE, LIBELLE_NUTRIMENT, NOMBRE_DE_SEAUX,
+  LIBELLE_GRANULARITE, LIBELLE_NUTRIMENT, BUCKET_COUNT,
   type EntreeJournal, type Granularite, type JourJournal, type SeauJournal, type SerieJournal,
 } from './journal-model';
 import { MovementCorrections } from './journal-corrections';
 import '../shell/ui/hs-card';
+
+const EMPTY_DAY = 'Rien de déclaré ce jour-là.';
 
 @customElement('home-stock-journal')
 export class EcranJournal extends LitElement {
@@ -70,7 +72,7 @@ export class EcranJournal extends LitElement {
     this.enCours = true;
     try {
       this.serie = await this.connexion.appeler<SerieJournal>('home_stock/journal/series',
-        { granularity: granularite, count: NOMBRE_DE_SEAUX[granularite] });
+        { granularity: granularite, count: BUCKET_COUNT[granularite] });
     } finally {
       this.enCours = false;
     }
@@ -166,7 +168,7 @@ export class EcranJournal extends LitElement {
         <button class="entree-ouvrir" @click=${() => this.corrections.toggle(entree)}>
           <span class="entree-nom">${entree.product_name}</span>
           <span class="entree-quantite">
-            ${formaterNombre(Math.abs(entree.quantity))} ${entree.base_unit}
+            ${formatNumber(Math.abs(entree.quantity))} ${entree.base_unit}
           </span>
           ${partagee ? html`
             <span class="entree-parts">${entree.parts_mine ?? 0}/${entree.parts_total}</span>
@@ -186,7 +188,7 @@ export class EcranJournal extends LitElement {
         <h2 class="titre-jour">${jour.food_day}</h2>
         <hs-card>
         ${jour.entries.length === 0 ? html`
-          <p class="vide hs-empty">Rien de déclaré ce jour-là.</p>
+          <p class="vide hs-empty">${EMPTY_DAY}</p>
         ` : html`
           <ul class="entrees hs-list">
             ${jour.entries.map((e) => this.rendreEntree(e))}
@@ -225,16 +227,16 @@ export class EcranJournal extends LitElement {
         ${lignes.map((nutriment) => {
           const { nom, unite } = LIBELLE_NUTRIMENT[nutriment];
           const plafond = objectifs[nutriment];
-          const valeurJour = (jour.totals as Record<string, number | undefined>)[nutriment] ?? 0;
-          const valeurSemaine = (semaine as Record<string, number | undefined>)[nutriment];
+          const dayValue = (jour.totals as Record<string, number | undefined>)[nutriment] ?? 0;
+          const weekValue = (semaine as Record<string, number | undefined>)[nutriment];
           return html`
-            <li class="objectif ${valeurJour > plafond ? 'objectif-depasse' : ''}">
-              ${nom} ${formaterNombre(valeurJour)} / ${formaterNombre(plafond)} ${unite}
+            <li class="objectif ${dayValue > plafond ? 'objectif-depasse' : ''}">
+              ${nom} ${formatNumber(dayValue)} / ${formatNumber(plafond)} ${unite}
             </li>
-            ${typeof valeurSemaine === 'number' && valeurSemaine > plafond ? html`
+            ${typeof weekValue === 'number' && weekValue > plafond ? html`
               <li class="objectif-semaine">
-                ${nom}, moyenne sur 7 jours ${formaterNombre(valeurSemaine)} /
-                ${formaterNombre(plafond)} ${unite}
+                ${nom}, moyenne sur 7 jours ${formatNumber(weekValue)} /
+                ${formatNumber(plafond)} ${unite}
               </li>
             ` : nothing}
           `;
@@ -282,7 +284,7 @@ export class EcranJournal extends LitElement {
       return html`
         <h1 class="titre">Journal</h1>
         ${this.rendreGranularites()}
-        <div class="deux-colonnes">
+        <div class="two-columns">
           <div class="colonne-serie">${this.rendreBarres()}</div>
           <div class="colonne-detail">${this.rendrePeriode()}</div>
         </div>
@@ -388,10 +390,10 @@ export class EcranJournal extends LitElement {
        takes its natural width (0 0 auto) and the detail column absorbs the
        rest, staying elastic (1 1 0, zero min-width so it never pushes the
        grid out of frame). */
-    .deux-colonnes { display: flex; gap: var(--hs-space-4); align-items: start; }
+    .two-columns { display: flex; gap: var(--hs-space-4); align-items: start; }
     .colonne-serie { flex: 0 0 auto; }
     .colonne-detail { flex: 1 1 0; min-width: 0; }
-    .deux-colonnes .carte-barres { margin-block-start: 0; }
-    .deux-colonnes .titre-jour { margin-block-start: 0; }
+    .two-columns .carte-barres { margin-block-start: 0; }
+    .two-columns .titre-jour { margin-block-start: 0; }
   `];
 }

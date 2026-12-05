@@ -367,7 +367,7 @@ describe('panneau : l’ajout au panier passe par la file hors-ligne', () => {
     await (element as any).updateComplete;
 
     // La commande n'a jamais dû partir en appel direct hors file : c'est
-    // FileAttente.ajouter qui l'a prise en charge, et elle est restée en
+    // FileAttente.add qui l'a prise en charge, et elle est restée en
     // attente puisque l'envoi a été refusé.
     const file = JSON.parse(window.localStorage.getItem('home_stock.file') ?? '[]');
     expect(file).toHaveLength(1);

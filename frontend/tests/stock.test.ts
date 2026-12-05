@@ -82,7 +82,7 @@ async function monter(connexion: Connexion, file?: unknown): Promise<Ecran> {
 
 function fileFactice(sort = 'envoyee') {
   return {
-    ajouter: vi.fn().mockReturnValue({ cle: 'k', sort: Promise.resolve(sort), reponse: Promise.resolve(null) }),
+    add: vi.fn().mockReturnValue({ cle: 'k', sort: Promise.resolve(sort), reponse: Promise.resolve(null) }),
     rejouer: vi.fn().mockResolvedValue(undefined),
   };
 }
@@ -213,7 +213,7 @@ describe('<home-stock-stock>', () => {
     (choix[1] as HTMLButtonElement).click();
     // The server dates it, marked estimated, by the rule « Terminer » uses:
     // the panel sends no date of its own.
-    expect(file.ajouter).toHaveBeenCalledWith('home_stock/session/store_line', {
+    expect(file.add).toHaveBeenCalledWith('home_stock/session/store_line', {
       line_id: 41, location_id: 2, estimate_best_before: true, remember_location: true,
       idempotency_key: 'stock-store-line:41',
     });
@@ -225,7 +225,7 @@ describe('<home-stock-stock>', () => {
     (el.shadowRoot!.querySelector('[data-line="42"]') as HTMLButtonElement).click();
     await el.updateComplete;
     (el.shadowRoot!.querySelector('.location-choice button') as HTMLButtonElement).click();
-    const charge = file.ajouter.mock.calls[0][1];
+    const charge = file.add.mock.calls[0][1];
     expect(charge).not.toHaveProperty('best_before');
     expect(charge).toMatchObject({ estimate_best_before: true });
   });

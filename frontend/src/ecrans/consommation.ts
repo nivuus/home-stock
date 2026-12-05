@@ -18,7 +18,7 @@ import { customElement, property, state } from 'lit/decorators.js';
 import type { Connexion } from '../connexion';
 import type { FileAttente } from '../file-attente';
 import type { UniteBase } from './fiche';
-import { analyserNombre, formaterNombre } from '../nombres';
+import { parseNumber, formatNumber } from '../nombres';
 import { raccourcisQuantite } from '../portion';
 import type { SourcePortion } from '../portion';
 import { consigneDeTri } from '../tri';
@@ -32,6 +32,9 @@ export type Motif = 'consumption' | 'waste' | 'expired';
 const LIBELLE_MOTIF: Record<Motif, string> = {
   consumption: 'Mangé', waste: 'Jeté', expired: 'Périmé',
 };
+
+/** Shown while a meal is still queued for the network. */
+const NOT_SENT_YET = 'Pas encore envoyé — ça repartira dès que le réseau revient.';
 
 /** Shown when the screen is opened bare from the more tab, with no product. */
 const NO_PRODUCT_HINT = 'Choisissez un article dans le Stock, ou scannez-le, pour dire ce que vous en mangez.';
@@ -48,8 +51,8 @@ const PARTS_MAX = 24;
  *  aux libellés de `raccourcisQuantite`, c'est une quantité brute de lot,
  *  pas un choix parmi plusieurs. */
 function afficherReste(quantite: number, unite: UniteBase): string {
-  if (unite === 'piece') return `${formaterNombre(quantite)} pièce${quantite >= 2 ? 's' : ''}`;
-  return `${formaterNombre(quantite)} ${unite}`;
+  if (unite === 'piece') return `${formatNumber(quantite)} pièce${quantite >= 2 ? 's' : ''}`;
+  return `${formatNumber(quantite)} ${unite}`;
 }
 
 /** Une DLC au format brut du serveur (`AAAA-MM-JJ`) dans un panneau français
@@ -83,7 +86,7 @@ export class EcranConsommation extends LitElement {
   @state() partage = false;
   @state() partsTotal = 2;
   @state() partsMoi = 1;
-  @state() erreur: string | null = null;
+  @state() error: string | null = null;
   @state() enCours = false;
   @state() enAttenteEnvoi = false;
 
@@ -119,18 +122,18 @@ export class EcranConsommation extends LitElement {
    *  silence, ici elle effacerait un repas. */
   saisirQuantite(saisie: string): void {
     this.texteQuantite = saisie;
-    const resultat = analyserNombre(saisie);
-    if (!resultat.ok) {
-      this.erreur = 'Quantité : ce n’est pas un nombre.';
+    const parsed = parseNumber(saisie);
+    if (!parsed.ok) {
+      this.error = 'Quantité : ce n’est pas un nombre.';
       this.quantite = null;
       return;
     }
-    this.erreur = null;
-    this.quantite = resultat.valeur;
+    this.error = null;
+    this.quantite = parsed.value;
   }
 
   private choisirRaccourci(quantite: number): void {
-    this.erreur = null;
+    this.error = null;
     this.quantite = quantite;
     this.texteQuantite = String(quantite);
   }
@@ -143,21 +146,21 @@ export class EcranConsommation extends LitElement {
    *  sans aller le lui demander : debout dans une cuisine, un aller-retour
    *  pour apprendre qu'on a tapé trois parts sur deux est un aller-retour de
    *  trop. */
-  async enregistrer(): Promise<void> {
+  async save(): Promise<void> {
     if (this.enCours || !this.file || !this.lot || this.produit === null) return;
     if (this.quantite === null || !(this.quantite > 0)) {
-      this.erreur = 'Quantité : donne un nombre supérieur à zéro.';
+      this.error = 'Quantité : donne un nombre supérieur à zéro.';
       return;
     }
     const partage = this.partage && this.motif === 'consumption';
     if (partage && !(this.partsTotal >= 1 && this.partsTotal <= PARTS_MAX
                      && this.partsMoi >= 0 && this.partsMoi <= this.partsTotal)) {
-      this.erreur = this.partsTotal > PARTS_MAX
+      this.error = this.partsTotal > PARTS_MAX
         ? `On ne sert pas plus de ${PARTS_MAX} parts.`
         : 'On ne mange pas plus de parts qu’il n’en a été servi.';
       return;
     }
-    this.erreur = null;
+    this.error = null;
     this.enCours = true;
     this.enAttenteEnvoi = false;
     const charge: Record<string, unknown> = {
@@ -176,7 +179,7 @@ export class EcranConsommation extends LitElement {
       charge.parts_total = this.partsTotal;
       charge.parts_mine = this.partsMoi;
     }
-    const suivi = this.file.ajouter('home_stock/stock/consume', charge);
+    const suivi = this.file.add('home_stock/stock/consume', charge);
     this.avertirFile();
     void this.file.rejouer().then(() => this.avertirFile());
     const sort = await suivi.sort;
@@ -303,12 +306,12 @@ export class EcranConsommation extends LitElement {
       ${this.rendreMotifs()}
       ${this.rendreParts()}
 
-      ${this.erreur ? html`<p class="erreur hs-error">${this.erreur}</p>` : nothing}
+      ${this.error ? html`<p class="error hs-error">${this.error}</p>` : nothing}
       ${this.enAttenteEnvoi ? html`
-        <p class="en-attente hs-error">Pas encore envoyé — ça repartira dès que le réseau revient.</p>
+        <p class="en-attente hs-error">${NOT_SENT_YET}</p>
       ` : nothing}
 
-      <button type="button" class="enregistrer hs-primary hs-full" ?disabled=${this.enCours} @click=${this.enregistrer}>
+      <button type="button" class="save hs-primary hs-full" ?disabled=${this.enCours} @click=${this.save}>
         ${LIBELLE_MOTIF[this.motif]}
       </button>
     `;
@@ -330,7 +333,7 @@ export class EcranConsommation extends LitElement {
     .compteurs { display: flex; gap: var(--hs-space-3); margin-block-start: var(--hs-space-2); }
     .compteur { flex: 1 1 auto; }
     .parts-total, .parts-moi { min-height: var(--hs-touch); width: 100%; }
-    .erreur, .en-attente { font-size: 0.9rem; }
-    .enregistrer { min-height: var(--hs-touch); font-size: 1.125rem; margin-block-start: var(--hs-space-3); }
+    .error, .en-attente { font-size: 0.9rem; }
+    .save { min-height: var(--hs-touch); font-size: 1.125rem; margin-block-start: var(--hs-space-3); }
   `];
 }

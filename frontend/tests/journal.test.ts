@@ -187,7 +187,7 @@ describe('<home-stock-journal> : corriger une ligne (lot 4)', () => {
   function monterAvec(entrees: unknown[], apercu: unknown = APERCU) {
     const element = document.createElement('home-stock-journal') as any;
     (element as unknown as { money: unknown }).money = { locale: 'fr', currency: 'EUR' };
-    const file = { ajouter: vi.fn().mockReturnValue({ cle: 'k', sort: Promise.resolve('envoyee') }),
+    const file = { add: vi.fn().mockReturnValue({ cle: 'k', sort: Promise.resolve('envoyee') }),
                    rejouer: vi.fn().mockResolvedValue(undefined) };
     element.connexion = { appeler: vi.fn(async (type: string) => {
       if (type === 'home_stock/journal/day') return jourAvec(entrees);
@@ -241,10 +241,10 @@ describe('<home-stock-journal> : corriger une ligne (lot 4)', () => {
 
     (element.shadowRoot.querySelector('.corriger') as HTMLButtonElement).click();
     await stabiliser(element);
-    expect(file.ajouter).not.toHaveBeenCalled();
+    expect(file.add).not.toHaveBeenCalled();
 
     (element.shadowRoot.querySelector('.confirmer-correction') as HTMLButtonElement).click();
-    expect(file.ajouter).toHaveBeenCalledWith('home_stock/movement/correct',
+    expect(file.add).toHaveBeenCalledWith('home_stock/movement/correct',
       { movement_id: 1 });
   });
 
@@ -313,7 +313,7 @@ describe('<home-stock-journal> : corriger une ligne (lot 4)', () => {
     await stabiliser(element);
     (element.shadowRoot.querySelector('.confirmer-correction') as HTMLButtonElement).click();
 
-    expect(file.ajouter).toHaveBeenCalledWith('home_stock/meal/correct', { meal_id: 42 });
+    expect(file.add).toHaveBeenCalledWith('home_stock/meal/correct', { meal_id: 42 });
   });
 });
 
@@ -422,14 +422,14 @@ describe('<home-stock-journal> : la vue dense (lot 6)', () => {
     await stabiliserJournal(element);
     expect(barres(element).length).toBe(12);
     expect(detailDuJour(element)).not.toBeNull();
-    expect(element.shadowRoot.querySelector('.deux-colonnes')).not.toBeNull();
+    expect(element.shadowRoot.querySelector('.two-columns')).not.toBeNull();
   });
 
   it('en étroit, les deux vues restent empilées, jamais côte à côte', async () => {
     const { element } = monterJournal({ large: false });
     await stabiliserJournal(element);
     expect(detailDuJour(element)).not.toBeNull();
-    expect(element.shadowRoot.querySelector('.deux-colonnes')).toBeNull();
+    expect(element.shadowRoot.querySelector('.two-columns')).toBeNull();
   });
 
   it('cliquer une barre en large change le détail sans faire disparaître la série', async () => {
@@ -470,7 +470,7 @@ describe('<home-stock-journal> : la vue dense (lot 6)', () => {
     // Chercher une ligne, lire sa contrepartie, confirmer : personne ne fait
     // ça debout. Une correction est une CONTREPASSATION, pas une annulation —
     // le journal garde les deux, et l'écran le dit dans les deux mises en page.
-    const file = { ajouter: vi.fn().mockReturnValue({ cle: 'k', sort: Promise.resolve('envoyee') }),
+    const file = { add: vi.fn().mockReturnValue({ cle: 'k', sort: Promise.resolve('envoyee') }),
                    rejouer: vi.fn().mockResolvedValue(undefined) };
     const element = document.createElement('home-stock-journal') as any;
     (element as unknown as { money: unknown }).money = { locale: 'fr', currency: 'EUR' };
@@ -498,10 +498,10 @@ describe('<home-stock-journal> : la vue dense (lot 6)', () => {
     await stabiliserJournal(element);
     (element.shadowRoot.querySelector('.corriger') as HTMLButtonElement).click();
     await stabiliserJournal(element);
-    expect(file.ajouter).not.toHaveBeenCalled();      // un seul appui n'écrit rien
+    expect(file.add).not.toHaveBeenCalled();      // un seul appui n'écrit rien
 
     (element.shadowRoot.querySelector('.confirmer-correction') as HTMLButtonElement).click();
-    expect(file.ajouter).toHaveBeenCalledWith('home_stock/movement/correct',
+    expect(file.add).toHaveBeenCalledWith('home_stock/movement/correct',
       { movement_id: 1 });
     expect(barres(element).length).toBe(12);          // la série n'a pas bougé
   });

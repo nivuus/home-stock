@@ -29,13 +29,25 @@ import type { Store as Magasin } from '../courses-etat';
 import { tokens } from '../shell/ui/tokens';
 import { controlStyles } from '../shell/ui/control-styles';
 import type { Rayon } from './catalogue-model';
-import { deplacer, type Recurrente } from './reglages-model';
+import { moveItem, type Recurrente } from './reglages-model';
 import { StoresSection, storesStyles } from './reglages-magasins';
 import { MaintenanceSections, maintenanceStyles } from './reglages-maintenance';
 import '../shell/ui/hs-card';
 import '../shell/ui/hs-icon-button';
+import { pendingSendsText } from '../pending-sends';
 
-export { deplacer, type ParcoursMagasin, type RayonMagasin, type Recurrente } from './reglages-model';
+/** Each section's French explanation, one single-line string each. */
+const HELP = {
+  aisles: "L'ordre du parcours en magasin — utilisé pour trier le panier. Pas de glisser-déposer : « monter » et « descendre » déplacent un rayon d'un cran.",
+  stores: "L'ordre appris de chaque magasin. Déplacer un rayon l'épingle : l'apprentissage ne le déplacera plus. Fusionner deux enseignes réunit leurs sessions, leurs prix et leurs parcours — et ne réécrit jamais ce qui a été observé.",
+  recurring: "Ce qu'on rachète sans que rien ne le réclame : le café, les sacs poubelle.",
+  openFoodFacts: "Relit tout le catalogue depuis Open Food Facts — environ 40 minutes au rythme qu'OFF tolère. Les champs corrigés à la main ne sont jamais écrasés.",
+  switchover: "Où en est la reprise de Grocy. Ce bloc MONTRE l'état de la bascule ; il ne la conduit pas : les imports se lancent une fois depuis Outils de développement, et les acquittements se font nommément par le service.",
+};
+
+const RETRY_LABEL = 'Réessayer';
+
+export { moveItem, type ParcoursMagasin, type RayonMagasin, type Recurrente } from './reglages-model';
 export type { ControleBascule, RapportBascule } from './reglages-maintenance';
 
 @customElement('home-stock-reglages')
@@ -53,7 +65,7 @@ export class EcranReglages extends LitElement {
 
   @state() private rayons: Rayon[] = [];
   @state() private emplacements: Emplacement[] = [];
-  @state() private erreurChargement: string | null = null;
+  @state() private loadError: string | null = null;
 
   private readonly stores = new StoresSection(this);
   private readonly maintenance = new MaintenanceSections(this);
@@ -74,7 +86,7 @@ export class EcranReglages extends LitElement {
 
   private async charger(): Promise<void> {
     if (!this.connexion) return;
-    this.erreurChargement = null;
+    this.loadError = null;
     try {
       const [rayons, emplacements, magasins, recurrentes] = await Promise.all([
         this.connexion.appeler<{ aisles: Rayon[] }>('home_stock/aisles/list'),
@@ -90,7 +102,7 @@ export class EcranReglages extends LitElement {
       this.stores.magasins = magasins?.stores ?? [];
       this.recurrentes = recurrentes?.recurring ?? [];
     } catch {
-      this.erreurChargement = 'Impossible de récupérer les rayons et les emplacements. Vérifiez la connexion.';
+      this.loadError = 'Impossible de récupérer les rayons et les emplacements. Vérifiez la connexion.';
     }
   }
 
@@ -106,12 +118,12 @@ export class EcranReglages extends LitElement {
    *  identique au prochain appui. Une panne de transport (toujours en
    *  file, hors ligne) laisse l'ordre optimiste en place — la file le
    *  retentera d'elle-même. */
-  private async deplacerRayon(index: number, sens: -1 | 1): Promise<void> {
-    const nouvelOrdre = deplacer(this.rayons, index, sens);
+  private async moveAisle(index: number, sens: -1 | 1): Promise<void> {
+    const nouvelOrdre = moveItem(this.rayons, index, sens);
     if (nouvelOrdre === null) return;
     this.rayons = nouvelOrdre;
     if (!this.file) return;
-    const suivi = this.file.ajouter('home_stock/aisles/reorder', { aisle_ids: nouvelOrdre.map((r) => r.id) });
+    const suivi = this.file.add('home_stock/aisles/reorder', { aisle_ids: nouvelOrdre.map((r) => r.id) });
     this.avertirFile();
     await this.file.rejouer();
     this.avertirFile();
@@ -122,19 +134,19 @@ export class EcranReglages extends LitElement {
     }
   }
 
-  private rendreRayons() {
+  private renderAisles() {
     if (this.rayons.length === 0) return html`<p class="vide">Aucun rayon.</p>`;
     return html`
-      <ul class="liste-rayons">
+      <ul class="aisle-list">
         ${this.rayons.map((rayon, index) => html`
           <li class="rayon">
             <span class="rayon-nom">${rayon.name}</span>
             <span class="rayon-boutons">
               <hs-icon-button class="monter" icon="up" label="Monter ${rayon.name}" ?disabled=${index === 0}
-                @click=${() => { void this.deplacerRayon(index, -1); }}></hs-icon-button>
+                @click=${() => { void this.moveAisle(index, -1); }}></hs-icon-button>
               <hs-icon-button class="descendre" icon="down" label="Descendre ${rayon.name}"
                 ?disabled=${index === this.rayons.length - 1}
-                @click=${() => { void this.deplacerRayon(index, 1); }}></hs-icon-button>
+                @click=${() => { void this.moveAisle(index, 1); }}></hs-icon-button>
             </span>
           </li>
         `)}
@@ -153,7 +165,7 @@ export class EcranReglages extends LitElement {
     this.saisieJours = '';
   }
 
-  private async supprimerRecurrente(id: number): Promise<void> {
+  private async deleteRecurring(id: number): Promise<void> {
     if (!this.connexion) return;
     const rendu = await this.connexion.appeler<{ recurring: Recurrente[] }>(
       'home_stock/recurring/delete', { recurring_id: id });
@@ -162,14 +174,14 @@ export class EcranReglages extends LitElement {
 
   private rendreRecurrentes() {
     return html`
-      <ul class="liste-recurrentes">
+      <ul class="recurring-list">
         ${this.recurrentes.map((ligne) => html`
           <li class="recurrente">
             <span class="recurrente-nom">${ligne.product_name ?? ligne.free_text}</span>
             <span class="recurrente-jours">${`tous les ${ligne.every_days} j`}</span>
             <hs-icon-button class="supprimer-recurrente" icon="close"
               label=${`Supprimer ${ligne.product_name ?? ligne.free_text}`}
-              @click=${() => { void this.supprimerRecurrente(ligne.id); }}></hs-icon-button>
+              @click=${() => { void this.deleteRecurring(ligne.id); }}></hs-icon-button>
           </li>
         `)}
       </ul>
@@ -180,7 +192,7 @@ export class EcranReglages extends LitElement {
         <input class="champ-jours" inputmode="numeric" placeholder="jours" .value=${this.saisieJours}
           aria-label="Tous les combien de jours"
           @input=${(e: InputEvent) => { this.saisieJours = (e.target as HTMLInputElement).value; }} />
-        <button class="ajouter-recurrente hs-primary"
+        <button class="add-recurring hs-primary"
           @click=${() => { void this.enregistrerRecurrente(); }}>Ajouter</button>
       </div>
     `;
@@ -189,7 +201,7 @@ export class EcranReglages extends LitElement {
   private rendreEmplacements() {
     if (this.emplacements.length === 0) return html`<p class="vide">Aucun emplacement.</p>`;
     return html`
-      <ul class="liste-emplacements">
+      <ul class="location-list">
         ${this.emplacements.map((emp) => html`
           <li class="emplacement">
             <span class="emplacement-nom">${emp.name}</span>
@@ -220,15 +232,9 @@ export class EcranReglages extends LitElement {
     // side from mixing; a move is computed in the list's array, never from
     // the position in the document.
     const sections = html`
-      ${this.section('Ordre des rayons', this.rendreRayons(), html`
-        L'ordre du parcours en magasin — utilisé pour trier le panier. Pas de glisser-déposer :
-        « monter » et « descendre » déplacent un rayon d'un cran.`)}
-      ${this.section('Magasins et parcours', this.stores.render(), html`
-        L'ordre appris de chaque magasin. Déplacer un rayon l'épingle : l'apprentissage
-        ne le déplacera plus. Fusionner deux enseignes réunit leurs sessions, leurs prix
-        et leurs parcours — et ne réécrit jamais ce qui a été observé.`)}
-      ${this.section('Achats récurrents', this.rendreRecurrentes(), html`
-        Ce qu'on rachète sans que rien ne le réclame : le café, les sacs poubelle.`)}
+      ${this.section('Ordre des rayons', this.renderAisles(), HELP.aisles)}
+      ${this.section('Magasins et parcours', this.stores.render(), HELP.stores)}
+      ${this.section('Achats récurrents', this.rendreRecurrentes(), HELP.recurring)}
       ${this.section('Tickets de caisse', html`
         <p class="agent-ticket">${
           this.agentTicket
@@ -236,7 +242,7 @@ export class EcranReglages extends LitElement {
             : 'Aucune entité de lecture configurée : choisissez-en une dans les options '
               + 'de l’intégration pour photographier vos tickets.'
         }</p>
-        <p class="taille-tickets">${
+        <p class="receipts-size">${
           this.tailleTickets
             ? `Le dossier des photos pèse ${this.tailleTickets}. Les photos ne sont jamais `
               + 'supprimées automatiquement : elles justifient ce qui en a été tiré.'
@@ -244,23 +250,18 @@ export class EcranReglages extends LitElement {
               + 'qui en a été tiré.'
         }</p>`)}
       ${this.section('Emplacements', this.rendreEmplacements())}
-      ${this.section('Open Food Facts', this.maintenance.renderResync(), html`
-        Relit tout le catalogue depuis Open Food Facts — environ 40 minutes au rythme qu'OFF tolère.
-        Les champs corrigés à la main ne sont jamais écrasés.`)}
-      ${this.section('Bascule', this.maintenance.renderCheck(), html`
-        Où en est la reprise de Grocy. Ce bloc MONTRE l'état de la bascule ; il ne
-        la conduit pas : les imports se lancent une fois depuis Outils de
-        développement, et les acquittements se font nommément par le service.`)}
+      ${this.section('Open Food Facts', this.maintenance.renderResync(), HELP.openFoodFacts)}
+      ${this.section('Bascule', this.maintenance.renderCheck(), HELP.switchover)}
     `;
 
     return html`
       ${this.enAttente > 0 ? html`
-        <p class="en-attente hs-secondary">${this.enAttente} envoi${this.enAttente > 1 ? 's' : ''} en attente de réseau</p>
+        <p class="en-attente hs-secondary">${pendingSendsText(this.enAttente)}</p>
       ` : nothing}
 
-      ${this.erreurChargement ? html`
-        <p class="erreur hs-error">${this.erreurChargement}</p>
-        <button class="reessayer hs-primary hs-full" @click=${() => { void this.charger(); }}>Réessayer</button>
+      ${this.loadError ? html`
+        <p class="error hs-error">${this.loadError}</p>
+        <button class="reessayer hs-primary hs-full" @click=${() => { void this.charger(); }}>${RETRY_LABEL}</button>
       ` : nothing}
 
       ${this.large ? html`<div class="trois-colonnes">${sections}</div>` : sections}
@@ -286,9 +287,9 @@ export class EcranReglages extends LitElement {
     .explication { margin: 0 0 var(--hs-space-3); color: var(--hs-text-2); font-size: 0.875rem; }
     .vide { color: var(--hs-text-2); margin: 0; }
     .en-attente { text-align: center; margin: 0 0 var(--hs-space-2); }
-    .erreur { font-size: 0.9rem; }
+    .error { font-size: 0.9rem; }
     .reessayer { min-height: var(--hs-touch); }
-    .liste-rayons, .liste-emplacements, .liste-recurrentes { list-style: none; margin: 0; padding: 0; }
+    .aisle-list, .location-list, .recurring-list { list-style: none; margin: 0; padding: 0; }
     .rayon, .emplacement, .recurrente {
       display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;
       gap: var(--hs-space-2); padding-block: var(--hs-space-1);
@@ -302,7 +303,7 @@ export class EcranReglages extends LitElement {
     .ajout-recurrente { display: flex; flex-wrap: wrap; gap: var(--hs-space-2); margin-block-start: var(--hs-space-2); }
     .champ-recurrente { flex: 1 1 140px; min-height: var(--hs-touch); }
     .champ-jours { flex: 0 0 88px; min-height: var(--hs-touch); }
-    .ajouter-recurrente { min-height: var(--hs-touch); min-width: var(--hs-touch); }
-    .agent-ticket, .taille-tickets { margin: var(--hs-space-1) 0; color: var(--hs-text-2); font-size: 0.9rem; }
+    .add-recurring { min-height: var(--hs-touch); min-width: var(--hs-touch); }
+    .agent-ticket, .receipts-size { margin: var(--hs-space-1) 0; color: var(--hs-text-2); font-size: 0.9rem; }
   `];
 }

@@ -31,7 +31,7 @@ export function currencySymbol(format: MoneyFormat): string {
 
 /** An amount as an input field shows it: the locale's decimal separator and
  *  the currency's decimals (none for JPY), with no symbol and no grouping,
- *  so it reads back through `analyserNombre` as typed. Western digits: the
+ *  so it reads back through `parseNumber` as typed. Western digits: the
  *  parser reads no other numbering system yet. */
 export function formatAmountForInput(value: number, format: MoneyFormat): string {
   const digits = currencyFormatter(format).resolvedOptions().maximumFractionDigits ?? 2;
