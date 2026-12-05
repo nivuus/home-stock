@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import '../src/ecrans/session';
 import type { Connexion } from '../src/connexion';
-import type { DonneesSession } from '../src/ecrans/panier';
+import type { SessionData } from '../src/ecrans/panier';
 
 function laisserPasserLesMicrotaches(): Promise<void> {
   return new Promise((resolve) => setTimeout(resolve, 0));
@@ -14,17 +14,17 @@ function fileFactice(sort: 'envoyee' | 'refusee' | 'en-attente' = 'envoyee') {
   return {
     ajouter: vi.fn().mockReturnValue({ cle: 'cle-1', sort: Promise.resolve(sort) }),
     rejouer: vi.fn().mockResolvedValue(undefined),
-    taille: vi.fn().mockReturnValue(0),
+    size: vi.fn().mockReturnValue(0),
   };
 }
 
-function monter(props: { donnees?: DonneesSession | null; connexion?: Connexion; file?: unknown } = {}) {
+function monter(props: { data?: SessionData | null; connexion?: Connexion; file?: unknown } = {}) {
   const element = document.createElement('home-stock-session') as HTMLElement & {
-    donnees: DonneesSession | null; connexion?: Connexion; file?: unknown;
+    data: SessionData | null; connexion?: Connexion; file?: unknown;
     updateComplete: Promise<boolean>;
   };
   (element as unknown as { money: unknown }).money = { locale: 'fr', currency: 'EUR' };
-  element.donnees = props.donnees ?? null;
+  element.data = props.data ?? null;
   if (props.connexion) element.connexion = props.connexion;
   if (props.file) element.file = props.file;
   document.body.appendChild(element);
@@ -119,7 +119,7 @@ describe('écran Courses : ouvrir une session', () => {
   });
 });
 
-function sessionOuverte(etat: 'shopping' | 'to_store', pending: number): DonneesSession {
+function sessionOuverte(etat: 'shopping' | 'to_store', pending: number): SessionData {
   return {
     session: { id: 1, state: etat, store: 'Leclerc', started_at: '2026-08-19T10:00:00', closed_at: null },
     lines: [],
@@ -132,7 +132,7 @@ function sessionOuverte(etat: 'shopping' | 'to_store', pending: number): Donnees
 describe('écran Courses : clore une session', () => {
   it('exige deux appuis — armement puis confirmation', async () => {
     const file = fileFactice();
-    const element = monter({ donnees: sessionOuverte('to_store', 2), connexion: connexionFactice(), file });
+    const element = monter({ data: sessionOuverte('to_store', 2), connexion: connexionFactice(), file });
     await element.updateComplete;
     await laisserPasserLesMicrotaches();
     await element.updateComplete;
@@ -148,7 +148,7 @@ describe('écran Courses : clore une session', () => {
 
   it('annuler désarme sans rien écrire', async () => {
     const file = fileFactice();
-    const element = monter({ donnees: sessionOuverte('shopping', 0), connexion: connexionFactice(), file });
+    const element = monter({ data: sessionOuverte('shopping', 0), connexion: connexionFactice(), file });
     await element.updateComplete;
     await laisserPasserLesMicrotaches();
     await element.updateComplete;
@@ -163,7 +163,7 @@ describe('écran Courses : clore une session', () => {
   });
 
   it('dit combien de lignes seront abandonnées, et se tait quand il n’y en a aucune', async () => {
-    const avec = monter({ donnees: sessionOuverte('to_store', 2), connexion: connexionFactice(), file: fileFactice() });
+    const avec = monter({ data: sessionOuverte('to_store', 2), connexion: connexionFactice(), file: fileFactice() });
     await avec.updateComplete;
     await laisserPasserLesMicrotaches();
     await avec.updateComplete;
@@ -171,7 +171,7 @@ describe('écran Courses : clore une session', () => {
 
     document.body.innerHTML = '';
 
-    const sans = monter({ donnees: sessionOuverte('to_store', 0), connexion: connexionFactice(), file: fileFactice() });
+    const sans = monter({ data: sessionOuverte('to_store', 0), connexion: connexionFactice(), file: fileFactice() });
     await sans.updateComplete;
     await laisserPasserLesMicrotaches();
     await sans.updateComplete;
@@ -187,7 +187,7 @@ describe('écran Courses : une clôture armée ne survit pas à un rafraîchisse
     // applique déjà cette règle pour la suppression d'une ligne ; ici
     // l'enjeu est un voyage entier abandonné.
     const file = fileFactice();
-    const element = monter({ donnees: sessionOuverte('to_store', 2), connexion: connexionFactice(), file });
+    const element = monter({ data: sessionOuverte('to_store', 2), connexion: connexionFactice(), file });
     await element.updateComplete;
     await laisserPasserLesMicrotaches();
     await element.updateComplete;
@@ -199,7 +199,7 @@ describe('écran Courses : une clôture armée ne survit pas à un rafraîchisse
 
     // La poussée : une NOUVELLE enveloppe de session (une ligne rangée
     // entre-temps), exactement ce que `session/current` rend au panneau.
-    element.donnees = sessionOuverte('to_store', 1);
+    element.data = sessionOuverte('to_store', 1);
     await element.updateComplete;
 
     expect(element.shadowRoot!.querySelector('.confirmer-cloture')).toBeNull();
@@ -246,7 +246,7 @@ describe('<home-stock-session> : ce que le lot 4 ajoute', () => {
 
   it('affiche les magasins comme des pastilles portant un identifiant', async () => {
     const file = fausseFile();
-    const element = monterSession({ donnees: null, connexion: connexionAvec(MAGASINS), file });
+    const element = monterSession({ data: null, connexion: connexionAvec(MAGASINS), file });
     await element.updateComplete;
     await Promise.resolve();
     await Promise.resolve();
@@ -265,7 +265,7 @@ describe('<home-stock-session> : ce que le lot 4 ajoute', () => {
 
   it('accepte encore un magasin saisi à la main', async () => {
     const file = fausseFile();
-    const element = monterSession({ donnees: null, connexion: connexionAvec([]), file });
+    const element = monterSession({ data: null, connexion: connexionAvec([]), file });
     await element.updateComplete;
 
     const champ = element.shadowRoot!.querySelector('.champ-magasin') as HTMLInputElement;
@@ -280,7 +280,7 @@ describe('<home-stock-session> : ce que le lot 4 ajoute', () => {
 
   it('propose « emporter la liste » quand la liste n’est pas vide', async () => {
     const element = monterSession({
-      donnees: {
+      data: {
         session: { id: 1, state: 'shopping', store: 'Leclerc',
                    started_at: '2026-08-21T09:00:00', closed_at: null },
         lines: [], totals: { lines: 0, pending: 0, total: 0, list_items: 5, checked_items: 1 },
@@ -299,7 +299,7 @@ describe('<home-stock-session> : ce que le lot 4 ajoute', () => {
 
   it('propose « photographier le ticket » à la clôture', async () => {
     const element = monterSession({
-      donnees: {
+      data: {
         session: { id: 1, state: 'to_store', store: 'Leclerc',
                    started_at: '2026-08-21T09:00:00', closed_at: null },
         lines: [], totals: { lines: 2, pending: 0, total: 12 }, stores: MAGASINS,
@@ -316,7 +316,7 @@ describe('<home-stock-session> : ce que le lot 4 ajoute', () => {
 
   it('ne propose pas de photographier avant la caisse', async () => {
     const element = monterSession({
-      donnees: {
+      data: {
         session: { id: 1, state: 'shopping', store: 'Leclerc',
                    started_at: '2026-08-21T09:00:00', closed_at: null },
         lines: [], totals: { lines: 2, pending: 2, total: 12 }, stores: MAGASINS,

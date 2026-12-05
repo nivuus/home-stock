@@ -84,7 +84,7 @@ export function quantiteAffichee(ligne: LigneListe): string {
   return `${ligne.quantity}${unite}`;
 }
 
-@customElement('home-stock-liste')
+@customElement('home-stock-list')
 export class EcranListe extends LitElement {
   @property({ attribute: false }) donnees: DonneesListe | null = null;
   @property({ attribute: false }) connexion?: Connexion;

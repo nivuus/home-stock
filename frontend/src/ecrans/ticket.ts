@@ -5,8 +5,8 @@
  *  modèle lit, et on lit le lendemain matin si le réseau du parking était
  *  mauvais. Cet écran ne bloque donc jamais rien.
  *
- *  On n'y entre pas par un bouton nu : depuis la session, ou depuis un
- *  bandeau de ticket en attente — comme `recette` et `validation` au lot 3.
+ *  Opened from Courses to photograph a new receipt (no id yet), or from
+ *  Plus → Tickets to read an existing one (`/more/receipt/<id>`).
  *
  *  Appliquer demande DEUX appuis, parce que ça peut écrire des
  *  contrepassations dans un journal en ajout seul ; rapprocher une ligne
@@ -50,7 +50,7 @@ export type LigneChariot = {
   movements?: number;
 };
 
-export type DonneesTicket = {
+export type ReceiptData = {
   id: number;
   session_id: number | null;
   media_content_id: string;
@@ -70,7 +70,7 @@ export type DonneesTicket = {
   total_gap: number | null;
 };
 
-const ETATS: Record<DonneesTicket['state'], string> = {
+export const RECEIPT_STATE_LABELS: Record<ReceiptData['state'], string> = {
   pending: 'Lecture en cours…',
   read: 'Ticket lu',
   failed: 'Lecture impossible',
@@ -110,7 +110,7 @@ export const DOSSIER_TICKETS = 'media-source://media_source/local/home_stock/rec
 
 @customElement('home-stock-ticket')
 export class EcranTicket extends LitElement {
-  @property({ attribute: false }) ticket: DonneesTicket | null = null;
+  @property({ attribute: false }) ticket: ReceiptData | null = null;
   @property({ attribute: false }) connexion?: Connexion;
   /** How amounts are written (locale and currency, from Home Assistant). Set
    *  by the panel from `Connexion.money()`. */
@@ -262,11 +262,11 @@ export class EcranTicket extends LitElement {
     `;
   }
 
-  private rendreTicket(ticket: DonneesTicket) {
+  private rendreTicket(ticket: ReceiptData) {
     const mouvements = this.mouvementsACorriger();
     return html`
       <section class="entete">
-        <p class="etat">${ETATS[ticket.state]}</p>
+        <p class="etat">${RECEIPT_STATE_LABELS[ticket.state]}</p>
         ${ticket.total !== null ? html`
           <p class="total">${formatMoney(ticket.total, this.money!)}</p>
         ` : nothing}

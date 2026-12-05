@@ -1,58 +1,90 @@
-/** `path` ⇄ écran, dans les deux sens, à partir de la SEULE table des
- *  destinations. Home Assistant nous livre `route.path` (voir
- *  `ha-panel-custom`) : tout ce qui suit `/home-stock`. */
-import type { Ecran } from '../panneau';
-import { DESTINATIONS, destinationOf } from './destinations';
+/** `path` ⇄ screen, both ways, from the ONE destination table. Home Assistant
+ *  hands us `route.path` (see `ha-panel-custom`): everything after
+ *  `/home-stock`. */
+import { DESTINATIONS, destinationOf, requiresParam, type Destination, type Ecran } from './destinations';
 
-export type Route = { screen: Ecran; param: string | null };
+/** `legacy`: the path used a segment from before the four tabs. The screen
+ *  is the right one, but the panel rewrites the URL (replace) to the
+ *  current path. */
+export type Route = { screen: Ecran; param: string | null; legacy: boolean };
 
-/** Le chemin de repli : celui qu'atteint une route inconnue, et celui que le
- *  panneau pose quand personne ne lui a rien demandé. */
+/** The fallback path: where an unknown route lands, and what the panel
+ *  writes when nothing asked for anything. */
 export const DEFAULT_PATH = '/list';
 
-const PAR_SEGMENT = new Map(DESTINATIONS.map((d) => [d.segment, d]));
+/** Segments of the old 17-screen bar, still reached by bookmarks and
+ *  automations. Written out rather than derived from the current table: they
+ *  are history, and must keep resolving whatever the current segments
+ *  become. `shopping` and `eat` are absent: they are current segments. */
+export const LEGACY_SEGMENTS: Readonly<Record<string, Ecran>> = {
+  catalog: 'catalogue',
+  log: 'journal',
+  planner: 'planning',
+  recipes: 'recettes',
+  batteries: 'piles',
+  equipment: 'equipements',
+  settings: 'reglages',
+  receipt: 'ticket',
+  cart: 'courses',
+};
 
-export function parsePath(path: string): Route | null {
-  const morceaux = path.split('/').filter((m) => m.length > 0);
-  if (morceaux.length === 0) return null;
-  const destination = PAR_SEGMENT.get(morceaux[0]);
-  if (!destination) return null;
-  if (!destination.param) {
-    // Un paramètre surnuméraire est ignoré, pas rejeté : `/list/42` reste la
-    // liste. Rejeter renverrait l'utilisateur à la racine pour une URL qui
-    // désigne sans ambiguïté l'écran qu'il voulait.
-    return { screen: destination.screen, param: null };
+const BY_SEGMENT = new Map(DESTINATIONS.map((d) => [d.segment, d]));
+
+/** The destination named by the leading pieces, and how many it used:
+ *  `more/<segment>` is tried before its first piece alone. */
+function match(pieces: string[]): { destination: Destination; used: number; legacy: boolean } | null {
+  if (pieces.length >= 2) {
+    const deep = BY_SEGMENT.get(`${pieces[0]}/${pieces[1]}`);
+    if (deep) return { destination: deep, used: 2, legacy: false };
   }
-  // Un écran paramétré SANS paramètre n'a rien à montrer : `recette` sans
-  // `recipeId` rendrait un écran vide. On préfère la retombée sur la racine.
-  if (morceaux.length < 2) return null;
-  return { screen: destination.screen, param: morceaux[1] };
+  const flat = BY_SEGMENT.get(pieces[0]);
+  if (flat) return { destination: flat, used: 1, legacy: false };
+  const old = LEGACY_SEGMENTS[pieces[0]];
+  if (old) return { destination: destinationOf(old), used: 1, legacy: true };
+  return null;
 }
 
-/** Le MÊME repli, en écran — dérivé du chemin, jamais écrit une seconde fois.
- *  `panneau.ts` navigue par écran, pas par chaîne : il écrivait donc `'liste'`
- *  en dur à deux endroits, de sorte que changer `DEFAULT_PATH` ne changeait
- *  rien du tout et que son test restait vert quand même. Le dériver ici rend
- *  le lien réel : `DEFAULT_PATH` est désormais lu, et une valeur qui ne
- *  désigne aucun écran fait du bruit au chargement du module plutôt qu'une
- *  navigation muette vers nulle part. */
-export const DEFAULT_SCREEN: Ecran = ecranDeRepli();
+export function parsePath(path: string): Route | null {
+  const pieces = path.split('/').filter((m) => m.length > 0);
+  if (pieces.length === 0) return null;
+  const found = match(pieces);
+  if (!found) return null;
+  const { destination, used, legacy } = found;
+  const param = pieces[used] ?? null;
+  if (!destination.param) {
+    // A surplus piece is ignored, not rejected: `/list/42` is still the list.
+    // Rejecting would send the user to the root for a URL that names the
+    // screen they wanted without ambiguity.
+    return { screen: destination.screen, param: null, legacy };
+  }
+  // A screen whose parameter is required has nothing to show without it:
+  // `recette` without a `recipeId` would render empty. Fall back to the root.
+  if (param === null && requiresParam(destination.screen)) return null;
+  return { screen: destination.screen, param, legacy };
+}
 
-function ecranDeRepli(): Ecran {
+/** The SAME fallback, as a screen — derived from the path, never written a
+ *  second time, so changing `DEFAULT_PATH` really changes where the panel
+ *  lands, and a value naming no screen fails at module load. */
+export const DEFAULT_SCREEN: Ecran = fallbackScreen();
+
+function fallbackScreen(): Ecran {
   const route = parsePath(DEFAULT_PATH);
-  if (!route) throw new Error(`DEFAULT_PATH ne désigne aucun écran : ${DEFAULT_PATH}`);
+  if (!route) throw new Error(`DEFAULT_PATH names no screen: ${DEFAULT_PATH}`);
   return route.screen;
 }
 
 export function pathOf(screen: Ecran, param: string | number | null = null): string {
   const destination = destinationOf(screen);
   if (!destination.param) return `/${destination.segment}`;
-  // Un écran paramétré sans son paramètre produirait un chemin que `parsePath`
-  // rend `null` : une URL illisible, donc une navigation qui retombe
-  // silencieusement sur la racine. Même parti pris que `destinationOf` : le
-  // bruit d'une exception plutôt qu'une panne muette.
   if (param === null || param === undefined) {
-    throw new Error(`L'écran « ${screen} » exige un paramètre : pathOf(${screen}, …)`);
+    // A required parameter missing would make a path `parsePath` reads as
+    // null: a URL that silently falls back to the root. Same stance as
+    // `destinationOf`: an exception rather than a silent failure.
+    if (requiresParam(screen)) {
+      throw new Error(`Screen "${screen}" requires a parameter: pathOf(${screen}, …)`);
+    }
+    return `/${destination.segment}`;
   }
   return `/${destination.segment}/${param}`;
 }

@@ -1,53 +1,33 @@
-// policy: allow-long-file -- 893 lines (915 before history moved to shell/navigation.ts).
-// Splitting the panel along its screens is its own change.
-import { LitElement, html, css, nothing, type PropertyValues } from 'lit';
+// policy: allow-long-file -- 706 lines (893 before the shell and the screen switch moved
+// to shell/layout.ts and screens.ts). What is left is one controller: route ⇄ state, the
+// offline queue, the session and the put-away guard; splitting it further is Task 10's job.
+import { LitElement, nothing, type PropertyValues } from 'lit';
 import { customElement, property, state } from 'lit/decorators.js';
 import { Connexion, type Hass } from './connexion';
 import { FileAttente } from './file-attente';
-import './ecrans/scanner';
-import './ecrans/fiche';
-import './ecrans/panier';
-import './ecrans/session';
-import './ecrans/rangement';
-import './ecrans/catalogue';
-import './ecrans/reglages';
-import './ecrans/consommation';
-import './ecrans/journal';
-import './ecrans/recettes';
-import './ecrans/recette';
-import './ecrans/validation';
-import './ecrans/planning';
-import './ecrans/piles';
-import './ecrans/equipements';
-import './ecrans/liste';
-import './ecrans/ticket';
 import type { ResumeDerniereFiche } from './ecrans/scanner';
-import type { ArticlePret, ResultatLookup, UniteBase } from './ecrans/fiche';
-import type { DonneesSession } from './ecrans/panier';
-import type { DonneesTicket } from './ecrans/ticket';
+import type { ReadyItem, LookupResult, UniteBase } from './ecrans/fiche';
+import type { SessionData } from './ecrans/panier';
+import type { ReceiptData } from './ecrans/ticket';
 import type { LigneRangement, LigneRangementAutonome, LigneRangementSession } from './ecrans/rangement';
-import './shell/nav-bar';
-import './shell/header';
-import { primeHaComponents } from './shell/ui/ha-available';
+import { renderScreen } from './screens';
+import { renderLeaveConfirmation, renderShell, shellStyles } from './shell/layout';
 import { appliquerCouleursDeTexte } from './shell/ui/on-color';
 import { tokens } from './shell/ui/tokens';
-import { FAMILIES, familyOf, parentOf, type FamilyId } from './shell/destinations';
+import { TABS, type Ecran, type TabId } from './shell/destinations';
 import { Navigator } from './shell/navigation';
 import { DEFAULT_SCREEN, parsePath } from './shell/router';
 import type { IconName } from './shell/ui/icons';
 
-export type Ecran = 'scanner' | 'fiche' | 'panier' | 'rangement' | 'session'
-  | 'catalogue' | 'reglages' | 'consommation' | 'journal'
-  | 'recettes' | 'recette' | 'planning' | 'validation'
-  | 'piles' | 'equipements' | 'liste' | 'ticket';
+export type { Ecran } from './shell/destinations';
 
 /** Ce que la bannière et la dernière-fiche affichent : un résumé, pas la
  *  réponse brute de `lookup`. */
-function resumeDe(resultat: ResultatLookup | null, statut: string, ignores: string[] = []): ResumeDerniereFiche | null {
-  if (!resultat) return null;
-  const nom = resultat.off?.label ?? resultat.article?.label ?? resultat.product?.name ?? resultat.code;
-  const marque = resultat.off?.brand ?? resultat.article?.brand ?? null;
-  const image = resultat.off?.image ?? resultat.article?.image ?? null;
+function resumeDe(result: LookupResult | null, statut: string, ignores: string[] = []): ResumeDerniereFiche | null {
+  if (!result) return null;
+  const nom = result.off?.label ?? result.article?.label ?? result.product?.name ?? result.code;
+  const marque = result.off?.brand ?? result.article?.brand ?? null;
+  const image = result.off?.image ?? result.article?.image ?? null;
   return { nom, marque, image, statut, ignores };
 }
 
@@ -56,7 +36,7 @@ function resumeDe(resultat: ResultatLookup | null, statut: string, ignores: stri
  *  panneau qui le fabrique, à partir du dernier résultat de `lookup` encore
  *  en main, pour que l'écran de rangement ait un emplacement et une DLC
  *  suggérés comme pour n'importe quelle autre ligne. */
-function ligneAutonomeDepuis(resultat: ResultatLookup | null, articleId: number, quantite: number,
+function ligneAutonomeDepuis(result: LookupResult | null, articleId: number, quantite: number,
                               prixUnitaire: number | null): LigneRangementAutonome {
   return {
     source: 'autonome',
@@ -64,14 +44,14 @@ function ligneAutonomeDepuis(resultat: ResultatLookup | null, articleId: number,
     article_id: articleId,
     quantity: quantite,
     unit_price: prixUnitaire,
-    product_name: resultat?.product?.name ?? resultat?.off?.label ?? resultat?.article?.label
-      ?? resultat?.off?.generic_name ?? 'Article',
-    base_unit: (resultat?.product?.base_unit as UniteBase | undefined) ?? 'piece',
-    default_location_id: resultat?.product?.default_location_id ?? null,
-    default_shelf_life_days: resultat?.product?.default_shelf_life_days ?? null,
-    brand: resultat?.off?.brand ?? resultat?.article?.brand ?? null,
-    image: resultat?.off?.image ?? resultat?.article?.image ?? null,
-    net_quantity: resultat?.article?.net_quantity ?? resultat?.off?.net_quantity ?? null,
+    product_name: result?.product?.name ?? result?.off?.label ?? result?.article?.label
+      ?? result?.off?.generic_name ?? 'Article',
+    base_unit: (result?.product?.base_unit as UniteBase | undefined) ?? 'piece',
+    default_location_id: result?.product?.default_location_id ?? null,
+    default_shelf_life_days: result?.product?.default_shelf_life_days ?? null,
+    brand: result?.off?.brand ?? result?.article?.brand ?? null,
+    image: result?.off?.image ?? result?.article?.image ?? null,
+    net_quantity: result?.article?.net_quantity ?? result?.off?.net_quantity ?? null,
   };
 }
 
@@ -84,10 +64,10 @@ export class PanneauGardeManger extends LitElement {
    *  écoute `popstate` et nous repasse la route, donc rien à écouter ici. */
   @property({ attribute: false }) route?: { prefix: string; path: string };
   @state() ecran: Ecran = 'scanner';
-  @state() enAttente = 0;
-  @state() private session: DonneesSession | null = null;
-  @state() private resultatCourant: ResultatLookup | null = null;
-  @state() private derniereFiche: ResumeDerniereFiche | null = null;
+  @state() pendingCount = 0;
+  @state() private session: SessionData | null = null;
+  @state() private currentLookup: LookupResult | null = null;
+  @state() private lastSheet: ResumeDerniereFiche | null = null;
   /** Articles rapportés seuls, hors session, encore à ranger : rien côté
    *  serveur ne les représente tant qu'ils n'ont pas de lot, donc le panneau
    *  les garde le temps que l'écran de rangement les traite. */
@@ -98,15 +78,14 @@ export class PanneauGardeManger extends LitElement {
    *  et une LECTURE que la route a demandée et qui n'a rien rendu (un
    *  `/receipt/<id>` introuvable — voir `chargerTicket`). Le nom garde son
    *  histoire ; la bannière, elle, n'est plus réservée à la file. */
-  @state() private erreurFile: string | null = null;
+  @state() private queueError: string | null = null;
   /** La cible de navigation en attente de confirmation, quand on quitte le
    *  rangement avec des articles autonomes encore en attente — `null` tant
    *  qu'aucun départ n'est armé (voir `demanderNavigation`). */
   @state() private navigationArmee: Ecran | null = null;
-  /** Le produit visé par l'écran « manger », posé par la fiche ou le
-   *  catalogue via `manger-produit` — `null` tant qu'aucun n'a été désigné,
-   *  ce qui est aussi pourquoi ce n'est jamais un bouton de navigation nu :
-   *  il n'aurait aucun produit à passer. */
+  /** The product of the « manger » screen, set by the item sheet or the
+   *  catalogue through `manger-produit`; `null` until one is named, which
+   *  the screen then says. */
   @state() private produitAManger: number | null = null;
 
   private connexion?: Connexion;
@@ -187,7 +166,13 @@ export class PanneauGardeManger extends LitElement {
       this.nav.go(DEFAULT_SCREEN, null, { replace: true });
       return;
     }
-    this.showScreen(route.screen);
+    if (route.legacy) {
+      // A pre-four-tabs URL (bookmark, automation): right screen, old path.
+      // Rewritten in place, never pushed: the user did not move.
+      this.nav.go(route.screen, route.param, { replace: true });
+    } else {
+      this.showScreen(route.screen);
+    }
     this.applyRouteParam(route.screen, route.param);
   }
 
@@ -197,7 +182,13 @@ export class PanneauGardeManger extends LitElement {
    *  et bien mieux que ce qu'un segment d'URL peut en dire — un ticket
    *  arrive en objet complet, un identifiant demande un aller-retour. */
   private applyRouteParam(ecran: Ecran, param: string | null): void {
-    if (param === null) return;
+    if (param === null) {
+      // Opened bare from its URL (`/more/receipt`, `/more/eat`): whatever a
+      // previous gesture left there is not what this URL names.
+      if (ecran === 'ticket') { this.ticketOuvert = null; this.agentTicketConfigure = true; }
+      else if (ecran === 'consommation') this.produitAManger = null;
+      return;
+    }
     if (ecran === 'recette') this.recetteOuverte = Number(param);
     else if (ecran === 'validation') this.repasAValider = Number(param);
     else if (ecran === 'consommation') this.produitAManger = Number(param);
@@ -218,7 +209,7 @@ export class PanneauGardeManger extends LitElement {
     this.agentTicketConfigure = true;
     this.ticketOuvert = null;
     try {
-      this.ticketOuvert = await this.connexion!.appeler<DonneesTicket>(
+      this.ticketOuvert = await this.connexion!.appeler<ReceiptData>(
         'home_stock/receipt/get', { receipt_id: id });
     } catch {
       // Surtout pas un `catch` muet : l'écran resterait vide sans dire
@@ -227,17 +218,12 @@ export class PanneauGardeManger extends LitElement {
       // ça — plutôt qu'en reposant l'écran précédent, qui déplacerait
       // l'utilisateur sans expliquer ce qui a échoué juste après qu'il a
       // délibérément demandé CE ticket.
-      this.erreurFile = `Ticket n° ${id} introuvable ou injoignable.`;
+      this.queueError = `Ticket n° ${id} introuvable ou injoignable.`;
     }
   }
 
   connectedCallback(): void {
     super.connectedCallback();
-    // Une seule tentative, au montage du panneau : si Home Assistant sait
-    // charger son chunk Lovelace, les enveloppes rendront `<ha-card>` plutôt
-    // que leur repli. Sinon (tablette cuisine, ouverture directe), le repli
-    // est correct et rien n'échoue.
-    primeHaComponents();
     window.addEventListener('resize', this.surRedimensionnement);
     // Écoutés sur l'hôte, pas sur chaque enfant : `recette-ouverte` est émis
     // par la liste ET par le planning, et les deux événements remontent
@@ -251,15 +237,15 @@ export class PanneauGardeManger extends LitElement {
     this.file = new FileAttente(
       window.localStorage,
       (type, charge) => this.connexion!.appeler(type, charge),
-      (_action, message) => { this.erreurFile = message; },
+      (_action, message) => { this.queueError = message; },
     );
-    this.enAttente = this.file.taille();
+    this.pendingCount = this.file.size();
     // Rejeu générique de ce qui traînait déjà dans le stockage local (une
     // page précédente, une reconnexion) : aucun appelant précis n'attend le
     // sort d'une action en particulier ici — chaque entrée porte désormais
     // sa propre promesse (voir `FileAttente.ajouter`), donc rien à purger.
     void this.file.rejouer().then(() => {
-      this.enAttente = this.file!.taille();
+      this.pendingCount = this.file!.size();
     });
     void this.actualiserSession();
     void this.connexion.abonner(() => {
@@ -282,10 +268,9 @@ export class PanneauGardeManger extends LitElement {
     // `manger-produit` peut venir de la fiche comme du catalogue — deux
     // écrans différents, jamais montés ensemble — donc écouté ici, sur
     // l'hôte, plutôt que câblé à chaque enfant qui pourrait l'émettre.
-    // Écouté sur le panneau lui-même, comme `manger-produit` et
-    // `recette-ouverte` : « Ticket » n'est pas une destination de la barre,
-    // on y entre depuis la session ou depuis un bandeau, et l'émetteur n'est
-    // donc pas toujours un enfant rendu à ce moment-là.
+    // Listened to on the panel itself, like `manger-produit`: the receipt
+    // is opened from the shopping session, whose emitter is not always a
+    // child rendered at that moment.
     this.addEventListener('ticket-ouvert', this.surTicketOuvert as EventListener);
     this.addEventListener('aller-liste', this.surAllerListe);
     this.addEventListener('manger-produit', this.surMangerProduit as EventListener);
@@ -311,7 +296,7 @@ export class PanneauGardeManger extends LitElement {
     // depuis longtemps démonté, personne ne réclamera leur sort — chacune
     // le résout d'elle-même.
     void this.file?.rejouer().then(() => {
-      this.enAttente = this.file!.taille();
+      this.pendingCount = this.file!.size();
     });
   };
 
@@ -320,7 +305,7 @@ export class PanneauGardeManger extends LitElement {
    *  cette enveloppe entière que le panier et le rangement lisent. */
   private async actualiserSession(): Promise<void> {
     try {
-      this.session = await this.connexion!.appeler<DonneesSession | null>('home_stock/session/current');
+      this.session = await this.connexion!.appeler<SessionData | null>('home_stock/session/current');
     } catch {
       // Hors ligne : on garde la dernière bannière connue plutôt que d'en
       // afficher une fausse.
@@ -338,13 +323,13 @@ export class PanneauGardeManger extends LitElement {
    *  entrée d'historique pour l'écran où l'on vient déjà d'arriver. */
   private async chargerFiche(code: string, naviguer = true): Promise<void> {
     try {
-      const resultat = await this.connexion!.appeler<ResultatLookup>(
+      const result = await this.connexion!.appeler<LookupResult>(
         'home_stock/lookup', { code });
-      this.resultatCourant = resultat;
+      this.currentLookup = result;
       if (naviguer) this.nav.go('fiche', code);
       else this.showScreen('fiche');
     } catch {
-      this.derniereFiche = {
+      this.lastSheet = {
         nom: code, marque: null, image: null,
         statut: 'Connexion indisponible — réessayez.',
       };
@@ -363,7 +348,7 @@ export class PanneauGardeManger extends LitElement {
    *  choisir l'emplacement et la DLC revient à l'écran « rangement », vers
    *  lequel on route directement plutôt que de laisser la valeur sur la
    *  bannière du scanner. */
-  private surArticlePret = (evenement: CustomEvent<ArticlePret>): void => {
+  private surArticlePret = (evenement: CustomEvent<ReadyItem>): void => {
     const { articleId, quantite, prixUnitaire, mode, offDroppedFields } = evenement.detail;
     if (mode === 'panier') {
       // Le refus (s'il y en a un) est déjà annoncé par la bannière French
@@ -372,18 +357,18 @@ export class PanneauGardeManger extends LitElement {
       this.file!.ajouter('home_stock/session/add_line', {
         article_id: articleId, quantity: quantite, unit_price: prixUnitaire,
       });
-      this.enAttente = this.file!.taille();
+      this.pendingCount = this.file!.size();
       void this.file!.rejouer().then(() => {
-        this.enAttente = this.file!.taille();
+        this.pendingCount = this.file!.size();
       });
-      this.derniereFiche = resumeDe(this.resultatCourant, 'Ajouté au panier.', offDroppedFields);
-      this.resultatCourant = null;
+      this.lastSheet = resumeDe(this.currentLookup, 'Ajouté au panier.', offDroppedFields);
+      this.currentLookup = null;
       this.nav.go('scanner');
       return;
     }
-    const ligne = ligneAutonomeDepuis(this.resultatCourant, articleId, quantite, prixUnitaire);
+    const ligne = ligneAutonomeDepuis(this.currentLookup, articleId, quantite, prixUnitaire);
     this.enAttenteRangement = [...this.enAttenteRangement, ligne];
-    this.resultatCourant = null;
+    this.currentLookup = null;
     this.nav.go('rangement');
   };
 
@@ -429,7 +414,7 @@ export class PanneauGardeManger extends LitElement {
    *  store_line…) : c'est ce signal qui tient le compteur affiché à jour,
    *  plutôt qu'un panneau qui devrait connaître le détail de leurs écritures. */
   private surFileChangee = (): void => {
-    this.enAttente = this.file!.taille();
+    this.pendingCount = this.file!.size();
   };
 
   /** Les lignes de la session encore à ranger — vide tant qu'aucune session
@@ -483,18 +468,17 @@ export class PanneauGardeManger extends LitElement {
     this.largeMesuree = window.innerWidth >= 1000;
   };
 
-  /** Le ticket ouvert, et si une entité de lecture est réglée. « Ticket » ne
-   *  s'atteint pas par un bouton nu : on y entre depuis la session ou depuis
-   *  le bandeau d'un ticket en attente, comme `recette` et `validation` au
-   *  lot 3. */
-  @state() ticketOuvert: DonneesTicket | null = null;
+  /** The open receipt, and whether a reading entity is set. Opened from
+   *  Courses (a new photo, `ticket-ouvert`) or from a row of Plus → Tickets
+   *  (`ticket-choisi`, loaded by id). */
+  @state() ticketOuvert: ReceiptData | null = null;
   @state() agentTicketConfigure = true;
 
   private surAllerListe = (): void => {
     this.demanderNavigation('liste');
   };
 
-  private surTicketOuvert = (e: CustomEvent<{ ticket: DonneesTicket | null;
+  private surTicketOuvert = (e: CustomEvent<{ ticket: ReceiptData | null;
                                               agent_configure?: boolean }>): void => {
     this.ticketOuvert = e.detail.ticket;
     this.agentTicketConfigure = e.detail.agent_configure ?? true;
@@ -565,9 +549,16 @@ export class PanneauGardeManger extends LitElement {
     this.nav.go(cible, param);
   }
 
-  /** The header ←: one level up, through the same guard. */
+  /** A row of Plus → Tickets: load that receipt, and open it. */
+  private surTicketChoisi = (e: CustomEvent<{ receipt_id: number }>): void => {
+    void this.chargerTicket(e.detail.receipt_id);
+    this.demanderNavigation('ticket', e.detail.receipt_id);
+  };
+
+  /** The header ←: one level up (to the opener, for a contextual screen),
+   *  through the same guard. */
   private goUp = (): void => {
-    const parent = parentOf(this.ecran);
+    const parent = this.nav.parentFor(this.ecran);
     if (parent === null) return;
     if (this.departARisque(parent)) this.armer(parent, null);
     else this.nav.back(this.ecran);
@@ -604,249 +595,71 @@ export class PanneauGardeManger extends LitElement {
     this.cheminArme = null;
   };
 
-  /** Les pastilles de la barre : un seul compte, sur « Courses ». Ce qui
-   *  attend un geste, c'est ce qu'on a rapporté et pas encore rangé — sinon,
-   *  à défaut, le panier en cours. Jamais les deux additionnés : ce sont deux
-   *  choses différentes, et un chiffre qui mêle les deux ne veut rien dire. */
-  private get pastilles(): Partial<Record<FamilyId, number>> {
+  /** The bar's badges: one count, on « Courses ». What waits for a gesture
+   *  is what was brought back and not put away yet — failing that, the cart
+   *  in progress. Never both added: they are different things. */
+  private get pastilles(): Partial<Record<TabId, number>> {
     const aRanger = this.lignesARanger.length;
     const enPanier = this.session?.session?.state === 'shopping'
       ? this.session.totals.lines : 0;
     return { shopping: aRanger || enPanier };
   }
 
+  /** The floating Scan button, on the three working tabs (the spec's
+   *  structure section): list, stock and shopping. The more tab has nothing
+   *  to do with what it would read. */
   private get actionPrimaire(): { icon: IconName; label: string; text: string } | null {
-    // Le scan sert aux Courses — rapporter un article, au panier ou au
-    // rangement — ET au Stock : un code lu depuis le catalogue mène à la même
-    // fiche, d'où l'on déclare une consommation. Le réserver aux Courses
-    // obligeait à changer de famille pour scanner un produit qu'on tient
-    // déjà dans la main. Ailleurs (Cuisine, Maison) il n'aurait rien à faire
-    // de ce qu'il lirait.
-    const famille = familyOf(this.ecran);
-    const offert = famille === 'shopping' || famille === 'stock';
-    return offert && this.ecran !== 'scanner'
-      ? { icon: 'scan', label: 'Scanner un article', text: 'Scanner' } : null;
+    const offered = this.nav.tabFor(this.ecran) !== 'more' && this.ecran !== 'scanner';
+    return offered ? { icon: 'scan', label: 'Scanner un article', text: 'Scanner' } : null;
   }
 
-  private rendreConfirmationQuitter() {
-    return html`
-      <div class="confirmation-quitter-rangement">
-        <p>
-          Des articles rapportés seuls n’ont pas encore été rangés : ils seront perdus si vous quittez
-          maintenant.
-        </p>
-        <button class="confirmer-quitter" @click=${this.confirmerNavigation}>Quitter quand même</button>
-        <button class="annuler-quitter" @click=${this.annulerNavigation}>Rester ici</button>
-      </div>
-    `;
-  }
-
-  /** La famille choisie mène à SA racine, jamais à l’écran d’où l’on
-   *  vient : c’est ce qui rend la barre prévisible. */
-  private surFamilleChoisie = (evenement: CustomEvent<{ family: FamilyId }>): void => {
-    const famille = FAMILIES.find((f) => f.id === evenement.detail.family);
-    if (famille) this.demanderNavigation(famille.root);
+  /** A tab leads to ITS root, never to the screen one came from: that is
+   *  what makes the bar predictable. */
+  private surOngletChoisi = (evenement: CustomEvent<{ tab: TabId }>): void => {
+    const tab = TABS.find((t) => t.id === evenement.detail.tab);
+    if (tab) this.demanderNavigation(tab.root);
   };
 
-  private surErreurAcquittee = (): void => {
-    this.erreurFile = null;
+  private onErrorAcknowledged = (): void => {
+    this.queueError = null;
   };
 
-  static styles = [tokens, css`
-    :host { display: block; height: 100%; background: var(--hs-surface-2); }
-    /* Ordre du DOM : la barre AVANT la colonne, pour que le rail se pose
-       naturellement à gauche en row. En column-reverse, la barre repasse en
-       bas de l’écran sans quitter sa place dans le DOM — donc sans casser
-       l’ordre de tabulation, et sans dvh ni :has(), absents de Chrome 100
-       (la tablette de la cuisine). */
-    /* position: relative — la confirmation de départ se pose EN SURCOUCHE
-       par-dessus, sans démonter l'écran en dessous (voir render). */
-    .coquille { position: relative; display: flex; flex-direction: column-reverse; height: 100%; }
-    .coquille.large { flex-direction: row; }
-    .colonne { flex: 1; display: flex; flex-direction: column; min-height: 0; }
-    .contenu { flex: 1; overflow-y: auto; }
-    .navigation { flex: 0 0 auto; }
-    /* Une surcouche opaque, qui couvre AUSSI la barre : tant qu'un départ est
-       armé, aucune autre destination n'est à un doigt de distance. Pas de
-       dialog natif : Chrome 100 (la tablette de la cuisine) ne l'a pas. Pas
-       d'inset non plus, les quatre côtés se disent très bien. */
-    .confirmation-quitter-rangement {
-      position: absolute; top: 0; right: 0; bottom: 0; left: 0; z-index: 2;
-      display: flex; flex-direction: column; justify-content: center;
-      gap: var(--hs-space-2);
-      padding: var(--hs-space-3);
-      background: var(--hs-surface); color: var(--hs-text);
-    }
-    .confirmation-quitter-rangement p { margin: 0; }
-    .confirmer-quitter, .annuler-quitter {
-      min-height: var(--hs-touch); width: 100%;
-      border-radius: var(--hs-radius-s); border: none; font-size: 0.95rem;
-      font-family: var(--hs-font); cursor: pointer;
-    }
-    /* Bordure, pas aplat : aucun texte ne tient 4,5:1 sur --hs-danger sous le
-       thème HA par défaut (spec § 6.1 ter). Ce qui protège ce geste, c’est
-       qu’il demande deux appuis — pas sa couleur. */
-    .confirmer-quitter {
-      background: var(--hs-surface); color: var(--hs-text);
-      border: 2px solid var(--hs-danger);
-    }
-    .annuler-quitter { background: var(--hs-accent); color: var(--hs-on-accent); }
-  `];
-
-  private rendreEcran() {
-    if (this.ecran === 'fiche' && this.resultatCourant) {
-      return html`
-        <home-stock-fiche .resultat=${this.resultatCourant}
-          .mode=${this.session?.session?.state === 'shopping' ? 'panier' : 'rangement'}
-          .connexion=${this.connexion} .file=${this.file} @article-pret=${this.surArticlePret}>
-        </home-stock-fiche>`;
-    }
-    if (this.ecran === 'panier' && this.session) {
-      return html`
-        <home-stock-panier .donnees=${this.session} .connexion=${this.connexion}
-          .money=${this.connexion?.money()}
-          .file=${this.file} .enAttente=${this.enAttente} @file-changee=${this.surFileChangee}>
-        </home-stock-panier>`;
-    }
-    if (this.ecran === 'rangement') {
-      return html`
-        <home-stock-rangement .lignes=${this.lignesARanger} .connexion=${this.connexion} .file=${this.file}
-          .enAttente=${this.enAttente}
-          @ligne-autonome-rangee=${this.surLigneAutonomeRangee} @termine=${this.surRangementTermine}
-          @file-changee=${this.surFileChangee}>
-        </home-stock-rangement>`;
-    }
-    if (this.ecran === 'session') {
-      return html`
-        <home-stock-session .donnees=${this.session} .connexion=${this.connexion}
-          .money=${this.connexion?.money()}
-          .file=${this.file} .enAttente=${this.enAttente}
-          @session-changee=${this.surSessionChangee} @file-changee=${this.surFileChangee}
-          >
-        </home-stock-session>`;
-    }
-    if (this.ecran === 'catalogue') {
-      return html`
-        <home-stock-catalogue .connexion=${this.connexion} .file=${this.file} .enAttente=${this.enAttente}
-          .large=${this.large} @file-changee=${this.surFileChangee}>
-        </home-stock-catalogue>`;
-    }
-    if (this.ecran === 'reglages') {
-      return html`
-        <home-stock-reglages .connexion=${this.connexion} .file=${this.file} .enAttente=${this.enAttente}
-          .large=${this.large} @file-changee=${this.surFileChangee}>
-        </home-stock-reglages>`;
-    }
-    if (this.ecran === 'consommation') {
-      return html`
-        <home-stock-consommation .connexion=${this.connexion} .file=${this.file}
-          .productId=${this.produitAManger}>
-        </home-stock-consommation>`;
-    }
-    if (this.ecran === 'journal') {
-      return html`
-        <home-stock-journal .connexion=${this.connexion} .file=${this.file}
-          .money=${this.connexion?.money()}
-          .large=${this.large} @file-changee=${this.surFileChangee}>
-        </home-stock-journal>`;
-    }
-    if (this.ecran === 'recettes') {
-      return html`
-        <home-stock-recettes .connexion=${this.connexion} .file=${this.file}
-          .enAttente=${this.enAttente} @file-changee=${this.surFileChangee}>
-        </home-stock-recettes>`;
-    }
-    if (this.ecran === 'recette' && this.recetteOuverte !== null) {
-      return html`
-        <home-stock-recette .connexion=${this.connexion} .file=${this.file}
-          .recipeId=${this.recetteOuverte} .mealId=${this.repasDeLaRecette}
-          @recette-fermee=${this.goUp}>
-        </home-stock-recette>`;
-    }
-    if (this.ecran === 'validation' && this.repasAValider !== null) {
-      return html`
-        <home-stock-validation .connexion=${this.connexion} .file=${this.file}
-          .mealId=${this.repasAValider} @file-changee=${this.surFileChangee}>
-        </home-stock-validation>`;
-    }
-    if (this.ecran === 'planning') {
-      return html`
-        <home-stock-planning .connexion=${this.connexion} .file=${this.file}
-          .hass=${this.hass}
-          .large=${this.large} @file-changee=${this.surFileChangee}>
-        </home-stock-planning>`;
-    }
-    if (this.ecran === 'piles') {
-      return html`
-        <home-stock-piles .connexion=${this.connexion} .file=${this.file}
-          .large=${this.large} @file-changee=${this.surFileChangee}>
-        </home-stock-piles>`;
-    }
-    if (this.ecran === 'equipements') {
-      return html`
-        <home-stock-equipements .connexion=${this.connexion} .file=${this.file}
-          .large=${this.large} @file-changee=${this.surFileChangee}>
-        </home-stock-equipements>`;
-    }
-    if (this.ecran === 'liste') {
-      return html`
-        <home-stock-liste .connexion=${this.connexion} .file=${this.file}
-          .money=${this.connexion?.money()}
-          .enAttente=${this.enAttente} .large=${this.large} @file-changee=${this.surFileChangee}>
-        </home-stock-liste>`;
-    }
-    if (this.ecran === 'ticket') {
-      return html`
-        <home-stock-ticket .connexion=${this.connexion} .file=${this.file}
-          .money=${this.connexion?.money()}
-          .enAttente=${this.enAttente} .ticket=${this.ticketOuvert}
-          .agentConfigure=${this.agentTicketConfigure} .large=${this.large}
-          @file-changee=${this.surFileChangee}>
-        </home-stock-ticket>`;
-    }
-    return html`
-      <home-stock-scanner .session=${this.session?.session ? { store: this.session.session.store } : null}
-        .money=${this.connexion?.money()}
-        .derniereFiche=${this.derniereFiche} .enAttente=${this.enAttente} @code-lu=${this.surCodeLu}>
-      </home-stock-scanner>`;
-  }
+  static styles = [tokens, shellStyles];
 
   render() {
-    // La fiche laisse l’écran à la caméra : sa barre de navigation reste
-    // masquée, et l’en-tête y passe en `compact` (titre, retour, bannière —
-    // pas de ligne secondaire).
-    //
-    // Mais l’en-tête, LUI, revient. La fiche n’est plus un cul-de-sac de
-    // passage : `/item/<code>` est une URL partageable, et c’est la cible
-    // délibérée de « Quitter quand même ». Sans en-tête, et sous la contrainte
-    // « aucun geste de navigation » (pas de balayage, pas de bouton système),
-    // on y entrait sans plus pouvoir en sortir — l’écran n’émet que
-    // `article-pret` et `manger-produit`, jamais un retour. Le retour de
-    // l’en-tête ramène à la racine de la famille, comme partout ailleurs.
-    const pleinEcran = this.ecran === 'fiche';
-    return html`
-      <div class="coquille ${this.large ? 'large' : ''}">
-        ${pleinEcran ? nothing : html`
-        <hs-nav-bar class="navigation" .current=${this.ecran} .rail=${this.large}
-          .badges=${this.pastilles} .action=${this.actionPrimaire}
-          @famille-choisie=${this.surFamilleChoisie}
-          @action-primaire=${() => this.demanderNavigation('scanner')}></hs-nav-bar>`}
-        <div class="colonne">
-          <hs-header .current=${this.ecran} .pending=${this.enAttente} .error=${this.erreurFile}
-            .compact=${pleinEcran}
-            @retour-demande=${this.goUp}
-            @erreur-acquittee=${this.surErreurAcquittee}
-            @ecran-choisi=${(e: CustomEvent<{ screen: Ecran }>) => this.demanderNavigation(e.detail.screen)}></hs-header>
-          <main class="contenu">${this.rendreEcran()}</main>
-        </div>
-        <!-- EN SURCOUCHE, jamais à la place : rendreEcran() s'exécute quand
-             même, donc l'écran de rangement reste MONTÉ. Le démonter jetterait
-             les emplacements que l'utilisateur vient de saisir à la main
-             (emplacementChoisi, un état local de home-stock-rangement) —
-             perdus par le bouton qui dit « je veux continuer », le pire des
-             deux pour perdre quelque chose. -->
-        ${this.navigationArmee ? this.rendreConfirmationQuitter() : nothing}
-      </div>`;
+    return renderShell({
+      current: this.ecran, tab: this.nav.tabFor(this.ecran), hass: this.hass, narrow: this.narrow, large: this.large,
+      pending: this.pendingCount, error: this.queueError,
+      badges: this.pastilles, action: this.actionPrimaire,
+      // The item sheet leaves the screen to the camera: no tab bar. The
+      // header stays — `/item/<code>` is a shareable URL and the deliberate
+      // target of the leave confirmation, so it needs a way out.
+      fullScreen: this.ecran === 'fiche',
+      content: renderScreen({
+        screen: this.ecran, hass: this.hass, connexion: this.connexion, file: this.file,
+        pending: this.pendingCount, large: this.large, session: this.session,
+        lookup: this.currentLookup, lastSheet: this.lastSheet,
+        linesToStore: this.lignesARanger, productToEat: this.produitAManger,
+        recipe: this.recetteOuverte, recipeMeal: this.repasDeLaRecette,
+        mealToValidate: this.repasAValider,
+        receipt: this.ticketOuvert, receiptAgentConfigured: this.agentTicketConfigure,
+        on: {
+          queueChanged: this.surFileChangee, codeRead: this.surCodeLu,
+          itemReady: this.surArticlePret, sessionChanged: this.surSessionChangee,
+          standaloneStored: this.surLigneAutonomeRangee, putAwayDone: this.surRangementTermine,
+          recipeClosed: this.goUp, navigate: (screen) => this.demanderNavigation(screen),
+          receiptChosen: this.surTicketChoisi,
+        },
+      }),
+      overlay: this.navigationArmee
+        ? renderLeaveConfirmation(this.confirmerNavigation, this.annulerNavigation) : nothing,
+      on: {
+        tab: this.surOngletChoisi,
+        action: () => this.demanderNavigation('scanner'),
+        back: this.goUp,
+        errorAcknowledged: this.onErrorAcknowledged,
+      },
+    });
   }
 
   /** Les références de `hass` qui témoignent d’un changement de THÈME, à la

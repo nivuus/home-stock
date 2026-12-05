@@ -20,7 +20,7 @@ import { LitElement, html, css, nothing, type PropertyValues } from 'lit';
 import { customElement, property, state } from 'lit/decorators.js';
 import type { Connexion } from '../connexion';
 import type { FileAttente } from '../file-attente';
-import type { DonneesSession, Magasin } from './panier';
+import type { SessionData, Magasin } from './panier';
 import { tokens } from '../shell/ui/tokens';
 import { formatMoney, type MoneyFormat } from '../money';
 
@@ -29,7 +29,7 @@ import { formatMoney, type MoneyFormat } from '../money';
 export class EcranSession extends LitElement {
   /** L'enveloppe de `session/current`, ou `null` quand aucune session
    *  n'existe — c'est ce qui décide de l'écran montré : ouvrir, ou clore. */
-  @property({ attribute: false }) donnees: DonneesSession | null = null;
+  @property({ attribute: false }) data: SessionData | null = null;
   @property({ attribute: false }) connexion?: Connexion;
   /** How amounts are written (locale and currency, from Home Assistant). Set
    *  by the panel from `Connexion.money()`. */
@@ -71,14 +71,14 @@ export class EcranSession extends LitElement {
    *  seul appui. Ré-armer coûte un appui ; ne pas désarmer coûte un
    *  voyage. */
   protected willUpdate(changed: PropertyValues): void {
-    if (changed.has('donnees')) this.clotureArmee = false;
+    if (changed.has('data')) this.clotureArmee = false;
   }
 
   private async chargerMagasins(): Promise<void> {
     this.erreurMagasins = null;
     // Ce que `session/current` a déjà rapporté, s'il y avait une session :
     // évite un écran vide le temps de la réponse.
-    if (this.donnees?.stores?.length) this.magasins = this.donnees.stores;
+    if (this.data?.stores?.length) this.magasins = this.data.stores;
     if (!this.connexion) return;
     try {
       const reponse = await this.connexion.appeler<{ stores: Magasin[] }>('home_stock/stores/list');
@@ -196,21 +196,21 @@ export class EcranSession extends LitElement {
     `;
   }
 
-  private rendreCloture(donnees: DonneesSession) {
-    const enCourses = donnees.session.state === 'shopping';
-    const restantes = donnees.totals.pending;
-    const total = formatMoney(donnees.totals.total, this.money!); // policy: allow-fr (existing parameter)
+  private rendreCloture(data: SessionData) {
+    const enCourses = data.session.state === 'shopping';
+    const restantes = data.totals.pending;
+    const total = formatMoney(data.totals.total, this.money!);
     return html`
       <h2 class="titre">${enCourses ? 'Session en cours' : 'Courses à ranger'}</h2>
-      <p class="magasin-retenu">${donnees.session.store ?? 'Sans enseigne'}</p>
+      <p class="magasin-retenu">${data.session.store ?? 'Sans enseigne'}</p>
       <p class="resume">
-        ${donnees.totals.lines} ligne${donnees.totals.lines > 1 ? 's' : ''} —
+        ${data.totals.lines} ligne${data.totals.lines > 1 ? 's' : ''} —
         ${total}
       </p>
-      ${enCourses && (donnees.totals.list_items ?? 0) > 0 ? html`
+      ${enCourses && (data.totals.list_items ?? 0) > 0 ? html`
         <button class="emporter-liste" @click=${() => this.dispatchEvent(
           new CustomEvent('aller-liste', { bubbles: true, composed: true }))}>
-          ${`Emporter la liste (${donnees.totals.list_items})`}
+          ${`Emporter la liste (${data.totals.list_items})`}
         </button>
       ` : nothing}
 
@@ -252,7 +252,7 @@ export class EcranSession extends LitElement {
       ${this.enAttente > 0 ? html`
         <p class="en-attente">${this.enAttente} envoi${this.enAttente > 1 ? 's' : ''} en attente de réseau</p>
       ` : nothing}
-      ${this.donnees ? this.rendreCloture(this.donnees) : this.rendreOuverture()}
+      ${this.data ? this.rendreCloture(this.data) : this.rendreOuverture()}
       ${this.message ? html`<p class="message">${this.message}</p>` : nothing}
     `;
   }

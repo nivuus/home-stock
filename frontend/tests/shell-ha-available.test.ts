@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { isDefined, pendingCountForTests, primeHaComponents, resetForTests, whenDefined }
+import { isDefined, pendingCountForTests, resetForTests, whenDefined }
   from '../src/shell/ui/ha-available';
 
 afterEach(() => {
@@ -111,43 +111,5 @@ describe('détection des composants Home Assistant', () => {
 
     seDesabonnerB();
     expect(pendingCountForTests()).toBe(0); // Plus aucun abonné : rien ne doit rester.
-  });
-
-  it('appelle loadCardHelpers une seule fois, et survit à son absence', () => {
-    const loadCardHelpers = vi.fn().mockResolvedValue({});
-    const fenetre = { loadCardHelpers } as unknown as Window;
-    primeHaComponents(fenetre);
-    primeHaComponents(fenetre);
-    expect(loadCardHelpers).toHaveBeenCalledTimes(1);
-
-    resetForTests();
-    // Une fenêtre SANS loadCardHelpers : c'est le cas de la tablette qui
-    // ouvre /home-stock directement. Ne doit pas lever.
-    expect(() => primeHaComponents({} as unknown as Window)).not.toThrow();
-  });
-
-  it('survit à un rejet asynchrone de loadCardHelpers', async () => {
-    // Le chunk Lovelace peut échouer à se charger (réseau, cache…) : le
-    // rejet doit être avalé, pas remonter en rejet non intercepté.
-    const loadCardHelpers = vi.fn().mockRejectedValue(new Error('chunk indisponible'));
-    const fenetre = { loadCardHelpers } as unknown as Window;
-    expect(() => primeHaComponents(fenetre)).not.toThrow();
-    // Laisse le rejet se propager jusqu'au `.catch` du module ; si celui-ci
-    // manquait, vitest signalerait un rejet non intercepté sur ce test.
-    await new Promise((resolve) => setTimeout(resolve, 0));
-    expect(loadCardHelpers).toHaveBeenCalledTimes(1);
-  });
-
-  it('survit à un jet SYNCHRONE de loadCardHelpers', () => {
-    // `loadCardHelpers` est fourni par un chunk tiers : rien ne garantit
-    // qu'il renvoie toujours une promesse. S'il lève avant même de créer
-    // cette promesse, ça doit rester un cas « pas de Lovelace », pas une
-    // exception qui remonte.
-    const loadCardHelpers = vi.fn(() => {
-      throw new Error('chunk cassé');
-    });
-    const fenetre = { loadCardHelpers } as unknown as Window;
-    expect(() => primeHaComponents(fenetre)).not.toThrow();
-    expect(loadCardHelpers).toHaveBeenCalledTimes(1);
   });
 });

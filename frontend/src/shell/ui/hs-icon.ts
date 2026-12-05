@@ -33,8 +33,9 @@ export class HsIcon extends LitElement {
 
   disconnectedCallback(): void {
     super.disconnectedCallback();
-    // Sans ça, chaque montage sur la tablette cuisine (ha-svg-icon n'y
-    // charge jamais) empilerait un rappel jamais résolu.
+    // Without this, every mount before `ha-svg-icon` is defined (it arrives
+    // late on the kitchen tablet, loaded by the sidebar) would leave its
+    // callback behind once the icon is gone.
     this.annulerAbonnementHaSvgIcon?.();
     this.annulerAbonnementHaSvgIcon = null;
   }

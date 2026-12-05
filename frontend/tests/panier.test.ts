@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import '../src/ecrans/panier';
-import { grouperParRayon, type DonneesSession, type LigneSession,
+import { grouperParRayon, type SessionData, type LigneSession,
          type Totaux as Totaux4 } from '../src/ecrans/panier';
 import type { Connexion } from '../src/connexion';
 
@@ -15,7 +15,7 @@ function ligne(partiel: Partial<LigneSession> & { id: number }): LigneSession {
   };
 }
 
-function donnees(lignes: LigneSession[], total: number): DonneesSession {
+function data(lignes: LigneSession[], total: number): SessionData {
   return {
     session: { id: 1, state: 'shopping', store: 'Leclerc', started_at: '2026-08-19T10:00:00', closed_at: null },
     lines: lignes,
@@ -62,15 +62,15 @@ describe('grouperParRayon : regroupe sans jamais retrier', () => {
   });
 });
 
-function monter(props: { donnees?: DonneesSession | null; connexion?: Connexion;
+function monter(props: { data?: SessionData | null; connexion?: Connexion;
                          file?: { ajouter: ReturnType<typeof vi.fn>; rejouer?: ReturnType<typeof vi.fn> };
                          enAttente?: number } = {}) {
   const element = document.createElement('home-stock-panier') as HTMLElement & {
-    donnees: DonneesSession | null; connexion?: Connexion; file?: unknown; enAttente: number;
+    data: SessionData | null; connexion?: Connexion; file?: unknown; enAttente: number;
     updateComplete: Promise<boolean>;
   };
   (element as unknown as { money: unknown }).money = { locale: 'fr', currency: 'EUR' };
-  element.donnees = props.donnees ?? null;
+  element.data = props.data ?? null;
   if (props.connexion) element.connexion = props.connexion;
   if (props.file) element.file = props.file;
   element.enAttente = props.enAttente ?? 0;
@@ -94,7 +94,7 @@ describe('<home-stock-panier>', () => {
       ligne({ id: 2, aisle_name: 'Boissons', product_name: 'Vin' }),
       ligne({ id: 3, aisle_name: 'Boissons', product_name: 'Eau' }),
     ];
-    const element = monter({ donnees: donnees(lignes, 12.5) });
+    const element = monter({ data: data(lignes, 12.5) });
     await element.updateComplete;
 
     const titres = Array.from(element.shadowRoot!.querySelectorAll('.rayon-nom')).map((n) => n.textContent);
@@ -108,7 +108,7 @@ describe('<home-stock-panier>', () => {
     // serveur affiché ici est délibérément différent (ristourne, arrondi
     // serveur...) pour prouver qu'il n'est pas recalculé.
     const lignes = [ligne({ id: 1, quantity: 500, unit_price: 0.005 })];
-    const element = monter({ donnees: donnees(lignes, 9.99) });
+    const element = monter({ data: data(lignes, 9.99) });
     await element.updateComplete;
 
     expect(element.shadowRoot!.querySelector('.total')!.textContent).toContain('9,99');
@@ -117,7 +117,7 @@ describe('<home-stock-panier>', () => {
   it('demande deux appuis avant de supprimer une ligne', async () => {
     const ajouter = vi.fn().mockReturnValue({ cle: 'cle-test', sort: Promise.resolve('envoyee') });
     const lignes = [ligne({ id: 1 })];
-    const element = monter({ donnees: donnees(lignes, 2.5), file: { ajouter, rejouer: vi.fn().mockResolvedValue(undefined) } });
+    const element = monter({ data: data(lignes, 2.5), file: { ajouter, rejouer: vi.fn().mockResolvedValue(undefined) } });
     await element.updateComplete;
 
     const boutonSupprimer = element.shadowRoot!.querySelector('.supprimer') as HTMLButtonElement;
@@ -138,7 +138,7 @@ describe('<home-stock-panier>', () => {
   it('annule l’armement sans rien envoyer', async () => {
     const ajouter = vi.fn().mockReturnValue({ cle: 'cle-test', sort: Promise.resolve('envoyee') });
     const lignes = [ligne({ id: 1 })];
-    const element = monter({ donnees: donnees(lignes, 2.5), file: { ajouter, rejouer: vi.fn().mockResolvedValue(undefined) } });
+    const element = monter({ data: data(lignes, 2.5), file: { ajouter, rejouer: vi.fn().mockResolvedValue(undefined) } });
     await element.updateComplete;
 
     (element.shadowRoot!.querySelector('.supprimer') as HTMLButtonElement).click();
@@ -152,12 +152,12 @@ describe('<home-stock-panier>', () => {
 
   it('n’affiche le compteur d’actions en attente que si la file n’est pas vide', async () => {
     const lignes = [ligne({ id: 1 })];
-    const sansAttente = monter({ donnees: donnees(lignes, 2.5), enAttente: 0 });
+    const sansAttente = monter({ data: data(lignes, 2.5), enAttente: 0 });
     await sansAttente.updateComplete;
     expect(sansAttente.shadowRoot!.querySelector('.en-attente')).toBeNull();
 
     document.body.innerHTML = '';
-    const avecAttente = monter({ donnees: donnees(lignes, 2.5), enAttente: 2 });
+    const avecAttente = monter({ data: data(lignes, 2.5), enAttente: 2 });
     await avecAttente.updateComplete;
     expect(avecAttente.shadowRoot!.querySelector('.en-attente')!.textContent).toContain('2');
   });
@@ -165,14 +165,14 @@ describe('<home-stock-panier>', () => {
   it('ajuste la quantité par paquet (net_quantity) via update_line', async () => {
     const ajouter = vi.fn().mockReturnValue({ cle: 'cle-test', sort: Promise.resolve('envoyee') });
     const lignes = [ligne({ id: 1, quantity: 1000, net_quantity: 500, base_unit: 'g' })];
-    const element = monter({ donnees: donnees(lignes, 5), file: { ajouter, rejouer: vi.fn().mockResolvedValue(undefined) } });
+    const element = monter({ data: data(lignes, 5), file: { ajouter, rejouer: vi.fn().mockResolvedValue(undefined) } });
     await element.updateComplete;
 
     (element.shadowRoot!.querySelector('.plus') as HTMLButtonElement).click();
     expect(ajouter).toHaveBeenCalledWith('home_stock/session/update_line', { line_id: 1, quantity: 1500 });
 
     (element.shadowRoot!.querySelector('.moins') as HTMLButtonElement).click();
-    // Le serveur n'a pas encore répondu (donnees.quantity reste 1000, la
+    // Le serveur n'a pas encore répondu (data.quantity reste 1000, la
     // prop ne bouge pas dans ce test) : un « − » après un « + » doit annuler
     // l'intention précédente, pas repartir de la base serveur comme si le
     // premier appui n'avait pas eu lieu.
@@ -182,9 +182,9 @@ describe('<home-stock-panier>', () => {
   it('accumule l’intention hors ligne : trois appuis sur « + » demandent bien trois paquets de plus, '
      + 'et l’affichage bouge à chaque appui', async () => {
     const ajouter = vi.fn().mockReturnValue({ cle: 'cle-test', sort: Promise.resolve('en-attente') });
-    const rejouer = vi.fn().mockResolvedValue(undefined); // ne se résout jamais vers un nouveau `donnees` : hors ligne
+    const rejouer = vi.fn().mockResolvedValue(undefined); // ne se résout jamais vers un nouveau `data` : hors ligne
     const lignes = [ligne({ id: 1, quantity: 1000, net_quantity: 500, base_unit: 'g' })];
-    const element = monter({ donnees: donnees(lignes, 5), file: { ajouter, rejouer } });
+    const element = monter({ data: data(lignes, 5), file: { ajouter, rejouer } });
     await element.updateComplete;
 
     const plus = element.shadowRoot!.querySelector('.plus') as HTMLButtonElement;
@@ -210,7 +210,7 @@ describe('<home-stock-panier>', () => {
   it('efface l’intention locale dès qu’une quantité serveur fraîche arrive pour la ligne', async () => {
     const ajouter = vi.fn().mockReturnValue({ cle: 'cle-test', sort: Promise.resolve('envoyee') });
     const lignes = [ligne({ id: 1, quantity: 1000, net_quantity: 500, base_unit: 'g' })];
-    const element = monter({ donnees: donnees(lignes, 5), file: { ajouter, rejouer: vi.fn().mockResolvedValue(undefined) } });
+    const element = monter({ data: data(lignes, 5), file: { ajouter, rejouer: vi.fn().mockResolvedValue(undefined) } });
     await element.updateComplete;
 
     (element.shadowRoot!.querySelector('.plus') as HTMLButtonElement).click();
@@ -219,7 +219,7 @@ describe('<home-stock-panier>', () => {
 
     // Le serveur a confirmé 1500 (nouvelle valeur reçue) : l'intention locale
     // n'a plus lieu d'être, l'affichage doit rester à 1500, pas grimper à 2000.
-    element.donnees = donnees([{ ...lignes[0], quantity: 1500 }], 7.5);
+    element.data = data([{ ...lignes[0], quantity: 1500 }], 7.5);
     await element.updateComplete;
     expect(element.shadowRoot!.querySelector('.valeur-quantite')!.textContent).toContain('1500');
   });
@@ -227,7 +227,7 @@ describe('<home-stock-panier>', () => {
   it('convertit le prix de paquet saisi en prix par unité de base avant l’envoi', async () => {
     const ajouter = vi.fn().mockReturnValue({ cle: 'cle-test', sort: Promise.resolve('envoyee') });
     const lignes = [ligne({ id: 1, base_unit: 'g', net_quantity: 500, unit_price: 0.004 })];
-    const element = monter({ donnees: donnees(lignes, 2), file: { ajouter, rejouer: vi.fn().mockResolvedValue(undefined) } });
+    const element = monter({ data: data(lignes, 2), file: { ajouter, rejouer: vi.fn().mockResolvedValue(undefined) } });
     await element.updateComplete;
 
     const champPrix = element.shadowRoot!.querySelector('.prix-champ') as HTMLInputElement;
@@ -240,13 +240,13 @@ describe('<home-stock-panier>', () => {
   });
 
   it('désactive le passage en caisse quand le panier est vide', async () => {
-    const element = monter({ donnees: donnees([], 0) });
+    const element = monter({ data: data([], 0) });
     await element.updateComplete;
     expect((element.shadowRoot!.querySelector('.checkout') as HTMLButtonElement).disabled).toBe(true);
   });
 
   it('affiche un message quand aucune session n’est ouverte', async () => {
-    const element = monter({ donnees: null });
+    const element = monter({ data: null });
     await element.updateComplete;
     expect(element.shadowRoot!.querySelector('.vide')).not.toBeNull();
   });
@@ -254,11 +254,11 @@ describe('<home-stock-panier>', () => {
   it('désactive le passage en caisse une fois la session sortie de « shopping » '
      + '(un second appui serait refusé pour toujours)', async () => {
     const lignes = [ligne({ id: 1 })];
-    const enCaisse: DonneesSession = {
-      ...donnees(lignes, 2.5),
-      session: { ...donnees(lignes, 2.5).session, state: 'to_store' },
+    const enCaisse: SessionData = {
+      ...data(lignes, 2.5),
+      session: { ...data(lignes, 2.5).session, state: 'to_store' },
     };
-    const element = monter({ donnees: enCaisse });
+    const element = monter({ data: enCaisse });
     await element.updateComplete;
     expect((element.shadowRoot!.querySelector('.checkout') as HTMLButtonElement).disabled).toBe(true);
   });
@@ -268,7 +268,7 @@ describe('<home-stock-panier>', () => {
     const appeler = vi.fn().mockResolvedValue({});
     const connexion = { appeler } as unknown as Connexion;
     const lignes = [ligne({ id: 1 })];
-    const element = monter({ donnees: donnees(lignes, 2.5), connexion });
+    const element = monter({ data: data(lignes, 2.5), connexion });
     await element.updateComplete;
 
     (element.shadowRoot!.querySelector('.plus') as HTMLButtonElement).click();
@@ -280,7 +280,7 @@ describe('<home-stock-panier>', () => {
   it('désarme une suppression en attente dès qu’une autre action a lieu (ajuster une quantité)', async () => {
     const lignes = [ligne({ id: 1 }), ligne({ id: 2 })];
     const element = monter({
-      donnees: donnees(lignes, 2.5),
+      data: data(lignes, 2.5),
       file: { ajouter: vi.fn().mockReturnValue({ cle: 'cle-test', sort: Promise.resolve('envoyee') }),
               rejouer: vi.fn().mockResolvedValue(undefined) },
     });
@@ -300,7 +300,7 @@ describe('<home-stock-panier>', () => {
 
   it('désarme une suppression en attente sur un rafraîchissement des données', async () => {
     const lignes = [ligne({ id: 1 })];
-    const element = monter({ donnees: donnees(lignes, 2.5) });
+    const element = monter({ data: data(lignes, 2.5) });
     await element.updateComplete;
 
     (element.shadowRoot!.querySelector('.supprimer') as HTMLButtonElement).click();
@@ -309,7 +309,7 @@ describe('<home-stock-panier>', () => {
 
     // Un rafraîchissement arrive (deux rayons plus loin, l'utilisateur a
     // continué de scanner) : l'armement ne doit pas survivre.
-    element.donnees = donnees(lignes, 2.5);
+    element.data = data(lignes, 2.5);
     await element.updateComplete;
 
     expect(element.shadowRoot!.querySelector('.confirmer-suppression')).toBeNull();
@@ -318,7 +318,7 @@ describe('<home-stock-panier>', () => {
   it('prévient plutôt que d’effacer en silence un prix tapé sur une ligne au poids sans poids connu', async () => {
     const ajouter = vi.fn().mockReturnValue({ cle: 'cle-test', sort: Promise.resolve('envoyee') });
     const lignes = [ligne({ id: 1, base_unit: 'g', net_quantity: null })];
-    const element = monter({ donnees: donnees(lignes, 2.5), file: { ajouter, rejouer: vi.fn().mockResolvedValue(undefined) } });
+    const element = monter({ data: data(lignes, 2.5), file: { ajouter, rejouer: vi.fn().mockResolvedValue(undefined) } });
     await element.updateComplete;
 
     const champPrix = element.shadowRoot!.querySelector('.prix-champ') as HTMLInputElement;
@@ -351,11 +351,11 @@ describe('<home-stock-panier> : ce que le lot 4 ajoute', () => {
       },
       stores: [{ id: 1, name: 'Leclerc', position: 0, active: 1,
                  observed_sessions: 3, last_seen: null }],
-    } as unknown as DonneesSession;
+    } as unknown as SessionData;
   }
 
   it('dit combien du total est estimé', async () => {
-    const element = monter({ donnees: donneesLot4([ligne({ id: 1 })]) });
+    const element = monter({ data: donneesLot4([ligne({ id: 1 })]) });
     await element.updateComplete;
     const total = element.shadowRoot!.querySelector('.repartition')!.textContent!;
     expect(total).toContain('12,30\u00a0€');
@@ -363,7 +363,7 @@ describe('<home-stock-panier> : ce que le lot 4 ajoute', () => {
   });
 
   it('signale les lignes sans prix sans les compter dans le total', async () => {
-    const element = monter({ donnees: donneesLot4([ligne({ id: 1 })]) });
+    const element = monter({ data: donneesLot4([ligne({ id: 1 })]) });
     await element.updateComplete;
     expect(element.shadowRoot!.querySelector('.repartition')!.textContent)
       .toContain('2 lignes sans prix');
@@ -371,7 +371,7 @@ describe('<home-stock-panier> : ce que le lot 4 ajoute', () => {
   });
 
   it('compte les lignes hors liste et permet de les isoler en un appui', async () => {
-    const element = monter({ donnees: donneesLot4([
+    const element = monter({ data: donneesLot4([
       ligne({ id: 1, product_name: 'Prévu' }),
       ligne({ id: 2, product_name: 'Imprévu' }),
     ]) });
@@ -386,21 +386,21 @@ describe('<home-stock-panier> : ce que le lot 4 ajoute', () => {
   });
 
   it('affiche la progression sur la liste', async () => {
-    const element = monter({ donnees: donneesLot4([ligne({ id: 1 })]) });
+    const element = monter({ data: donneesLot4([ligne({ id: 1 })]) });
     await element.updateComplete;
     expect(element.shadowRoot!.querySelector('.progression')!.textContent)
       .toContain('12 / 17');
   });
 
   it('n’affiche pas de progression quand la liste est vide', async () => {
-    const element = monter({ donnees: donneesLot4([ligne({ id: 1 })],
+    const element = monter({ data: donneesLot4([ligne({ id: 1 })],
                                                   { checked_items: 0, list_items: 0 }) });
     await element.updateComplete;
     expect(element.shadowRoot!.querySelector('.progression')).toBeNull();
   });
 
   it('reste lisible avec les totaux du lot 1, sans les clés nouvelles', async () => {
-    const element = monter({ donnees: donnees([ligne({ id: 1 })], 2.5) });
+    const element = monter({ data: data([ligne({ id: 1 })], 2.5) });
     await element.updateComplete;
     expect(element.shadowRoot!.querySelector('.total')!.textContent).toContain('2,50');
     expect(element.shadowRoot!.querySelector('.repartition')).toBeNull();

@@ -16,6 +16,11 @@ export type Hass = {
   locale?: { language: string };
   /** `currency` is the ISO 4217 code from General settings. */
   config: { currency: string };
+  /** The sidebar mode the user chose (Home Assistant frontend
+   *  `hass.dockedSidebar`): read by the header's menu-button fallback. */
+  dockedSidebar?: 'docked' | 'always_hidden' | 'auto';
+  /** True in Home Assistant's kiosk mode, where no sidebar toggle shows. */
+  kioskMode?: boolean;
   /** L'appel de service de Home Assistant, tel que le composant custom le
    *  reçoit déjà dans `hass` — aucune requête REST, aucun jeton à part. Ne
    *  sert aujourd'hui qu'à `home_stock.resync_off` (écran Réglages) : ce

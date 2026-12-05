@@ -1,3 +1,5 @@
+// policy: allow-long-file -- already 616 lines on main; this branch only renames identifiers
+// to English. The split is its own change (Task 12 of the panel redesign).
 /** La fiche article : ce que le scan rend, avant que l'article ne rejoigne le
  *  panier ou le rangement.
  *
@@ -65,7 +67,7 @@ export type RapportConversion = {
   articles_using_reference: unknown[];
 };
 
-export type ResultatLookup = {
+export type LookupResult = {
   code: string;
   known: boolean;
   article: Record<string, any> | null;
@@ -83,7 +85,7 @@ export type ResultatLookup = {
 
 type ArticleCree = { article_id: number; product_id: number; created: boolean; off_dropped_fields: string[] };
 
-export type ArticlePret = {
+export type ReadyItem = {
   articleId: number;
   quantite: number;
   prixUnitaire: number | null;
@@ -115,7 +117,7 @@ export function libellesChamps(colonnes: string[]): string {
  *  convertir. Au gramme/millilitre, il faut le poids du paquet — sans lui,
  *  aucune conversion n'est possible, et mieux vaut un champ vide qu'un
  *  chiffre faux. */
-export function prixPaquetAffiche(prixParBase: number | null | undefined,
+export function displayedPackPrice(prixParBase: number | null | undefined,
                                   unite: UniteBase | null, poids: number | null): string {
   if (prixParBase === null || prixParBase === undefined) return '';
   if (unite === 'piece') return prixParBase.toFixed(2).replace('.', ',');
@@ -151,8 +153,8 @@ function nombreDepuisSaisie(saisie: string): number | null {
  *  s'il existe déjà, celui qu'Open Food Facts donne pour le paquet scanné
  *  sinon (le même quel que soit le produit choisi — c'est le poids du
  *  paquet, pas du produit). */
-function poidsDejaConnu(resultat: ResultatLookup): number | null {
-  return resultat.known ? (resultat.article?.net_quantity ?? null) : (resultat.off?.net_quantity ?? null);
+function poidsDejaConnu(result: LookupResult): number | null {
+  return result.known ? (result.article?.net_quantity ?? null) : (result.off?.net_quantity ?? null);
 }
 
 function texteProvenancePrix(prix: Prix | null): string {
@@ -162,11 +164,11 @@ function texteProvenancePrix(prix: Prix | null): string {
   return 'dernier prix connu';
 }
 
-function kcalPour100g(resultat: ResultatLookup): number | null {
-  const direct = resultat.off?.nutrition_per_100?.kcal;
+function kcalPour100g(result: LookupResult): number | null {
+  const direct = result.off?.nutrition_per_100?.kcal;
   if (direct != null) return direct;
-  const parBase = resultat.article?.kcal_per_base_unit;
-  const unite = resultat.product?.base_unit;
+  const parBase = result.article?.kcal_per_base_unit;
+  const unite = result.product?.base_unit;
   if (parBase != null && (unite === 'g' || unite === 'ml')) return parBase * 100;
   return null;
 }
@@ -180,7 +182,7 @@ function messageErreur(err: unknown): string {
 
 @customElement('home-stock-fiche')
 export class FicheArticle extends LitElement {
-  @property({ attribute: false }) resultat!: ResultatLookup;
+  @property({ attribute: false }) result!: LookupResult;
   @property({ attribute: false }) mode: 'panier' | 'rangement' = 'rangement';
   @property({ attribute: false }) connexion?: Connexion;
   /** La file hors-ligne du panneau. Utilisée pour la correction de poids
@@ -190,8 +192,8 @@ export class FicheArticle extends LitElement {
   @property({ attribute: false }) file?: FileAttente;
 
   @state() private productChoisi: number | 'new' | null = null;
-  @state() private nomNouveauProduit = '';
-  @state() private uniteNouveauProduit: UniteBase = 'piece';
+  @state() private newProductName = '';
+  @state() private newProductUnit: UniteBase = 'piece';
   /** `null` tant que l'utilisateur n'a pas touché le champ : la valeur
    *  affichée suit alors le prix suggéré ET l'unité, qui peut se résoudre
    *  après coup (candidat existant, le temps que `products/list` réponde) —
@@ -207,11 +209,11 @@ export class FicheArticle extends LitElement {
   @state() private enCours = false;
 
   protected willUpdate(changed: PropertyValues): void {
-    if (changed.has('resultat') && this.resultat) {
-      this.productChoisi = this.resultat.preselected_product_id;
-      this.nomNouveauProduit = this.resultat.off?.generic_name ?? '';
-      this.uniteNouveauProduit = (this.resultat.off?.net_unit as UniteBase) ?? 'piece';
-      const poidsConnu = poidsDejaConnu(this.resultat);
+    if (changed.has('result') && this.result) {
+      this.productChoisi = this.result.preselected_product_id;
+      this.newProductName = this.result.off?.generic_name ?? '';
+      this.newProductUnit = (this.result.off?.net_unit as UniteBase) ?? 'piece';
+      const poidsConnu = poidsDejaConnu(this.result);
       this.poidsPaquet = poidsConnu !== null ? String(poidsConnu) : '';
       this.prixSaisi = null;
       this.quantitePaquets = 1;
@@ -230,8 +232,8 @@ export class FicheArticle extends LitElement {
     // résultat qui en a besoin — jamais pour deviner, seulement pour savoir.
     // `valeurPrix` relit `produitsBaseUnit` à chaque rendu, donc le champ
     // prix suit automatiquement cette résolution une fois qu'elle arrive.
-    if (changed.has('resultat') && this.resultat && !this.resultat.known
-        && this.resultat.candidates.length && this.connexion) {
+    if (changed.has('result') && this.result && !this.result.known
+        && this.result.candidates.length && this.connexion) {
       void this.chargerUnitesProduits();
     }
   }
@@ -257,8 +259,8 @@ export class FicheArticle extends LitElement {
   /** L'unité du produit visé, ou `null` tant qu'elle n'est pas connue —
    *  jamais devinée. */
   private uniteConnue(): UniteBase | null {
-    if (this.resultat.known) return (this.resultat.product?.base_unit as UniteBase) ?? null;
-    if (this.productChoisi === 'new') return this.uniteNouveauProduit;
+    if (this.result.known) return (this.result.product?.base_unit as UniteBase) ?? null;
+    if (this.productChoisi === 'new') return this.newProductUnit;
     if (typeof this.productChoisi === 'number') return this.produitsBaseUnit[this.productChoisi] ?? null;
     return null;
   }
@@ -274,15 +276,15 @@ export class FicheArticle extends LitElement {
     if (this.prixSaisi !== null) return this.prixSaisi;
     const unite = this.uniteConnue();
     const poids = unite === 'piece' ? null : this.poidsEffectif;
-    return prixPaquetAffiche(this.resultat.price?.price_per_base_unit, unite, poids);
+    return displayedPackPrice(this.result.price?.price_per_base_unit, unite, poids);
   }
 
   private get raisonBlocage(): string | null {
-    if (!this.resultat) return null;
-    if (!this.resultat.known) {
+    if (!this.result) return null;
+    if (!this.result.known) {
       if (!this.connexion) return 'Connexion indisponible.';
       if (this.productChoisi === null) return 'Choisissez un produit.';
-      if (this.productChoisi === 'new' && !this.nomNouveauProduit.trim()) {
+      if (this.productChoisi === 'new' && !this.newProductName.trim()) {
         return 'Donnez un nom au nouveau produit.';
       }
     }
@@ -320,21 +322,21 @@ export class FicheArticle extends LitElement {
     try {
       const unite = this.uniteConnue()!;
       const poids = unite === 'piece' ? null : this.poidsEffectif!;
-      const poidsEtaitInconnu = poidsDejaConnu(this.resultat) === null;
+      const poidsEtaitInconnu = poidsDejaConnu(this.result) === null;
       let articleId: number;
       let dropped: string[] = [];
 
-      if (this.resultat.known) {
-        articleId = this.resultat.article!.id;
+      if (this.result.known) {
+        articleId = this.result.article!.id;
         if (poids !== null && poidsEtaitInconnu) {
           this.enregistrerPoidsCorrige(articleId, poids);
         }
       } else {
-        const charge: Record<string, unknown> = { code: this.resultat.code };
-        if (this.resultat.off_raw) charge.off = this.resultat.off_raw;
-        if (this.resultat.off_source) charge.off_source = this.resultat.off_source;
+        const charge: Record<string, unknown> = { code: this.result.code };
+        if (this.result.off_raw) charge.off = this.result.off_raw;
+        if (this.result.off_source) charge.off_source = this.result.off_source;
         if (this.productChoisi === 'new') {
-          charge.new_product = { name: this.nomNouveauProduit.trim(), base_unit: this.uniteNouveauProduit };
+          charge.new_product = { name: this.newProductName.trim(), base_unit: this.newProductUnit };
         } else {
           charge.product_id = this.productChoisi;
         }
@@ -351,7 +353,7 @@ export class FicheArticle extends LitElement {
       }
 
       const quantite = unite === 'piece' ? this.quantitePaquets : poids! * this.quantitePaquets;
-      const detail: ArticlePret = {
+      const detail: ReadyItem = {
         articleId, quantite,
         prixUnitaire: prixBaseDepuisSaisie(this.valeurPrix, unite, poids),
         mode: this.mode, offDroppedFields: dropped,
@@ -373,7 +375,7 @@ export class FicheArticle extends LitElement {
   }
 
   private async voirEffetConversion(): Promise<void> {
-    const offre = this.resultat.conversion_offer;
+    const offre = this.result.conversion_offer;
     if (!offre || !this.connexion) return;
     this.erreurConversion = null;
     try {
@@ -388,7 +390,7 @@ export class FicheArticle extends LitElement {
   }
 
   private async appliquerConversion(): Promise<void> {
-    const offre = this.resultat.conversion_offer;
+    const offre = this.result.conversion_offer;
     if (!offre || !this.connexion || !this.rapportConversion) return;
     this.erreurConversion = null;
     try {
@@ -403,10 +405,10 @@ export class FicheArticle extends LitElement {
   }
 
   private rendreRattachement() {
-    if (this.resultat.known) return nothing;
+    if (this.result.known) return nothing;
     return html`
       <section class="rattachement">
-        ${this.resultat.candidates.map((c) => html`
+        ${this.result.candidates.map((c) => html`
           <label class="candidat">
             <input type="radio" name="produit" .value=${String(c.product_id)}
               .checked=${this.productChoisi === c.product_id}
@@ -422,11 +424,11 @@ export class FicheArticle extends LitElement {
         </label>
         ${this.productChoisi === 'new' ? html`
           <div class="nouveau-produit">
-            <input class="nom-nouveau" placeholder="Nom du produit" .value=${this.nomNouveauProduit}
-              @input=${(e: InputEvent) => { this.nomNouveauProduit = (e.target as HTMLInputElement).value; }} />
-            <select class="unite-nouveau" .value=${this.uniteNouveauProduit}
+            <input class="nom-nouveau" placeholder="Nom du produit" .value=${this.newProductName}
+              @input=${(e: InputEvent) => { this.newProductName = (e.target as HTMLInputElement).value; }} />
+            <select class="unite-nouveau" .value=${this.newProductUnit}
               @change=${(e: Event) => {
-                this.uniteNouveauProduit = (e.target as HTMLSelectElement).value as UniteBase;
+                this.newProductUnit = (e.target as HTMLSelectElement).value as UniteBase;
               }}>
               <option value="g">grammes</option>
               <option value="ml">millilitres</option>
@@ -443,7 +445,7 @@ export class FicheArticle extends LitElement {
   }
 
   private rendreAlerteOff() {
-    const r = this.resultat;
+    const r = this.result;
     if (r.known || r.off) return nothing;
     if (r.throttled) {
       return html`<p class="alerte-off">Open Food Facts limite les requêtes en ce moment — réessayez
@@ -457,7 +459,7 @@ export class FicheArticle extends LitElement {
   }
 
   private rendreConversion() {
-    const offre = this.resultat.conversion_offer;
+    const offre = this.result.conversion_offer;
     if (!offre) return nothing;
     return html`
       <section class="conversion-offre">
@@ -484,8 +486,8 @@ export class FicheArticle extends LitElement {
   }
 
   render() {
-    if (!this.resultat) return nothing;
-    const r = this.resultat;
+    if (!this.result) return nothing;
+    const r = this.result;
     const nom = r.off?.label ?? r.article?.label ?? r.product?.name ?? 'Article';
     const marque = r.off?.brand ?? r.article?.brand ?? null;
     const poidsAffiche = r.article?.net_quantity ?? r.off?.net_quantity ?? null;

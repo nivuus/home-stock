@@ -22,7 +22,7 @@ describe('file d’attente hors ligne', () => {
   it('survit à un rechargement de la page', () => {
     const stockage = new StockageFactice();
     new FileAttente(stockage, async () => {}).ajouter('t', { a: 1 });
-    expect(new FileAttente(stockage, async () => {}).taille()).toBe(1);
+    expect(new FileAttente(stockage, async () => {}).size()).toBe(1);
   });
 
   it('rejoue dans l’ordre où les scans ont eu lieu', async () => {
@@ -37,7 +37,7 @@ describe('file d’attente hors ligne', () => {
     await file.rejouer();
 
     expect(vus).toEqual([1, 2, 3]);
-    expect(file.taille()).toBe(0);
+    expect(file.size()).toBe(0);
   });
 
   it('garde l’action qui échoue et s’arrête là', async () => {
@@ -51,7 +51,7 @@ describe('file d’attente hors ligne', () => {
 
     await file.rejouer();
 
-    expect(file.taille()).toBe(2);
+    expect(file.size()).toBe(2);
   });
 
   it('renvoie la même clé si la même action est rejouée', async () => {
@@ -79,7 +79,7 @@ describe('file d’attente hors ligne', () => {
     stockage.setItem('home_stock.file', '{ceci n’est pas du JSON valide');
 
     expect(() => new FileAttente(stockage, async () => {})).not.toThrow();
-    expect(new FileAttente(stockage, async () => {}).taille()).toBe(0);
+    expect(new FileAttente(stockage, async () => {}).size()).toBe(0);
   });
 });
 
@@ -100,7 +100,7 @@ describe('file d’attente hors ligne : refus du serveur contre panne réseau', 
     await file.rejouer();
 
     expect(vus).toEqual([2]);          // la bonne action est bien partie
-    expect(file.taille()).toBe(0);     // les deux ont quitté la file (l'une refusée, l'autre envoyée)
+    expect(file.size()).toBe(0);     // les deux ont quitté la file (l'une refusée, l'autre envoyée)
   });
 
   it('prévient l’appelant avec le message du serveur quand une action est refusée', async () => {
@@ -126,7 +126,7 @@ describe('file d’attente hors ligne : refus du serveur contre panne réseau', 
 
     await file.rejouer();
 
-    expect(file.taille()).toBe(1);
+    expect(file.size()).toBe(1);
   });
 
   it('ne montre jamais le texte brut d’un refus de schéma (voluptuous, en anglais, avec '
@@ -212,7 +212,7 @@ describe('file d’attente : un seul rejeu à la fois', () => {
     await Promise.all([premier, second]);
 
     expect(envoyes).toEqual(['lent', 'home_stock/article/update']);
-    expect(file.taille()).toBe(0);
+    expect(file.size()).toBe(0);
   });
 
   it('rend la main seulement quand l’action de l’appelant a été tentée', async () => {
@@ -263,7 +263,7 @@ describe('file d’attente : le passage de relais par clé', () => {
     const suivi = file.ajouter('home_stock/stock/consume', { product_id: 1 });
     await file.rejouer();
     expect(await suivi.sort).toBe('en-attente');
-    expect(file.taille()).toBe(1);
+    expect(file.size()).toBe(1);
   });
 
   it('résout « refusee » sur un refus du serveur et retire l’action', async () => {
@@ -273,7 +273,7 @@ describe('file d’attente : le passage de relais par clé', () => {
     const suivi = file.ajouter('home_stock/stock/consume', { product_id: 1 });
     await file.rejouer();
     expect(await suivi.sort).toBe('refusee');
-    expect(file.taille()).toBe(0);
+    expect(file.size()).toBe(0);
   });
 
   it('une action restaurée du stockage local n’attend personne', async () => {
@@ -282,7 +282,7 @@ describe('file d’attente : le passage de relais par clé', () => {
       [{ type: 'home_stock/stock/add', charge: { idempotency_key: 'x' } }]));
     const file = new FileAttente(stockage, async () => undefined);
     await expect(file.rejouer()).resolves.toBeUndefined();
-    expect(file.taille()).toBe(0);
+    expect(file.size()).toBe(0);
   });
 });
 
@@ -333,16 +333,16 @@ describe('offline queue: a transient server answer is retried, never dropped', (
 
       await file.rejouer();
 
-      expect(file.taille()).toBe(1);
+      expect(file.size()).toBe(1);
       expect(await suivi.sort).toBe('en-attente');
       // Still in local storage: a reload during the window keeps it too.
-      expect(new FileAttente(stockage, async () => {}).taille()).toBe(1);
+      expect(new FileAttente(stockage, async () => {}).size()).toBe(1);
 
       await file.rejouer();
 
       expect(envoyer).toHaveBeenCalledTimes(2);
       expect(envoyer.mock.calls[1][1]).toEqual(envoyer.mock.calls[0][1]);
-      expect(file.taille()).toBe(0);
+      expect(file.size()).toBe(0);
       expect(surRefus).not.toHaveBeenCalled();
     });
   }
@@ -358,7 +358,7 @@ describe('offline queue: a transient server answer is retried, never dropped', (
     file.ajouter('t', { n: 2 });
 
     await file.rejouer();
-    expect(file.taille()).toBe(2);
+    expect(file.size()).toBe(2);
 
     chargee = true;
     await file.rejouer();
@@ -374,7 +374,7 @@ describe('offline queue: a transient server answer is retried, never dropped', (
 
     await file.rejouer();
 
-    expect(file.taille()).toBe(1);
+    expect(file.size()).toBe(1);
     expect(surRefus).not.toHaveBeenCalled();
   });
 });
