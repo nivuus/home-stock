@@ -347,13 +347,15 @@ class ShoppingService:
                 raise ShoppingError(
                     "Cette ligne est déjà rangée : corrigez le lot, pas la liste."
                 )
-            self._sync_list_tick(conn, product_id=line["product_id"],
-                                 session_id=line["session_id"],
-                                 removing_line_id=line_id)
-            repo.remove_line(conn, line_id)
-            # A line dismissed from the put-away card never became stock: no
-            # movement. Its trip ends as a put-away of its last line ends it.
             session = repo.get_session(conn, line["session_id"])
+            ids = {"product_id": line["product_id"], "session_id": line["session_id"]}
+            if session["state"] == "shopping":
+                self._sync_list_tick(conn, **ids, removing_line_id=line_id)
+            else:
+                # Dismissed from the put-away card: bought, never stock (no
+                # movement); the list keeps it bought (`detach_line`).
+                list_scans.detach_line(conn, line_id=line_id, **ids)
+            repo.remove_line(conn, line_id)
             if (session["state"] == "to_store"
                     and repo.session_totals(conn, session["id"])["pending"] == 0):
                 self.close_within(conn, session)

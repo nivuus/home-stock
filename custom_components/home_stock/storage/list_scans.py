@@ -66,3 +66,22 @@ def scan_ticked_item(conn, *, session_id: int,
         " ORDER BY sl.id LIMIT 1",
         (product_id, session_id)).fetchone()
     return dict(row) if row is not None else None
+
+
+def detach_line(conn, *, line_id: int, session_id: int, product_id: int) -> None:
+    """Free a line of a FINISHED trip for deletion (dismissed from the
+    put-away card), leaving what it points at as it is.
+
+    A list item it ticked stays ticked and off the list (bought, just not
+    tracked in stock): it points at another line of the product in the trip
+    when one stays, else at none. A receipt line matched to it goes back to
+    unmatched, as a hand unmatch would leave it.
+    """
+    other = conn.execute(
+        "SELECT MAX(l.id) AS id FROM shopping_line l JOIN article a ON a.id = l.article_id"
+        " WHERE l.session_id = ? AND a.product_id = ? AND l.id <> ?",
+        (session_id, product_id, line_id)).fetchone()["id"]
+    conn.execute("UPDATE shopping_list_item SET line_id = ? WHERE line_id = ?",
+                 (other, line_id))
+    conn.execute("UPDATE receipt_line SET line_id = NULL, match_state = 'unmatched'"
+                 " WHERE line_id = ?", (line_id,))

@@ -145,3 +145,82 @@ async def test_the_command_requires_the_trip_and_closes_that_one(
     unknown = await _send(client, 4, "home_stock/session/close", session_id=4242)
     assert unknown["success"] is False
     assert unknown["error"]["code"] == "shopping_refused"
+
+
+def _item_row(service, item_id):
+    return dict(service.manager.db.read().execute(
+        "SELECT * FROM shopping_list_item WHERE id = ?", (item_id,)).fetchone())
+
+
+def test_dismissing_a_listed_leftover_keeps_its_item_as_bought(service):
+    """The finish ticked and removed the list item, pointing at the line.
+    Dismissing the line says « do not track it in stock », not « I did not
+    buy it »: the item stays ticked and off the list, only no longer tied to
+    a line that is gone (no foreign key left dangling, no refusal)."""
+    with service.manager.db.write() as conn:
+        item_id = repo.insert_list_item(conn, product_id=3, added_at="2026-12-05T08:00:00")
+    session = service.start(store="Leclerc")
+    (mystery,) = _scan(service, MYSTERY)
+    finish_shopping(service, session["id"], today=TODAY)
+    before = _item_row(service, item_id)
+    assert before["line_id"] == mystery and before["removed_at"] is not None
+
+    service.remove_line(mystery)
+
+    after = _item_row(service, item_id)
+    assert after == {**before, "line_id": None}
+    assert _state(service, session["id"]) == "done"
+    # Replayed, the finish reads the item back as one that left the list
+    # without a line in stock: what it now is.
+    assert finish_shopping(service, session["id"], today=TODAY)["unticked_removed"] == 1
+
+
+def test_dismissing_one_of_two_listed_leftovers_points_the_item_at_the_other(service):
+    with service.manager.db.write() as conn:
+        item_id = repo.insert_list_item(conn, product_id=3, added_at="2026-12-05T08:00:00")
+    session = service.start(store="Leclerc")
+    first, second = _scan(service, MYSTERY, MYSTERY)
+    finish_shopping(service, session["id"], today=TODAY)
+    before = _item_row(service, item_id)
+
+    service.remove_line(before["line_id"])
+
+    remaining = second if before["line_id"] == first else first
+    assert _item_row(service, item_id) == {**before, "line_id": remaining}
+
+
+def test_dismissing_a_leftover_never_ticks_the_list_for_a_finished_trip(service):
+    """The cart rule (§ 8) ticks an item as the cart fills: it is the open
+    trip's, never a finished one's. A product listed again after the finish
+    stays to buy, whatever the dismissed trip still holds."""
+    session = service.start(store="Leclerc")
+    first, _second = _scan(service, MYSTERY, MYSTERY)
+    finish_shopping(service, session["id"], today=TODAY)
+    with service.manager.db.write() as conn:
+        item_id = repo.insert_list_item(conn, product_id=3, added_at="2026-12-05T18:00:00")
+
+    service.remove_line(first)
+
+    item = _item_row(service, item_id)
+    assert item["checked_at"] is None and item["line_id"] is None and item["removed_at"] is None
+
+
+def test_dismissing_a_leftover_matched_on_a_receipt_unmatches_that_receipt_line(service):
+    """A receipt photographed after the finish may already point at the
+    leftover: the receipt line goes back to unmatched, as a hand unmatch
+    would leave it, and the dismissal is not refused."""
+    session = service.start(store="Leclerc")
+    (mystery,) = _scan(service, MYSTERY)
+    finish_shopping(service, session["id"], today=TODAY)
+    with service.manager.db.write() as conn:
+        conn.execute("INSERT INTO receipt (id, session_id, media_content_id, captured_at, state)"
+                     " VALUES (1, ?, 'media-source://x', '2026-12-05T18:00:00', 'read')",
+                     (session["id"],))
+        conn.execute("INSERT INTO receipt_line (id, receipt_id, position, label, line_id,"
+                     " match_state) VALUES (1, 1, 1, 'TRUC', ?, 'auto')", (mystery,))
+
+    service.remove_line(mystery)
+
+    row = service.manager.db.read().execute(
+        "SELECT line_id, match_state FROM receipt_line WHERE id = 1").fetchone()
+    assert (row["line_id"], row["match_state"]) == (None, "unmatched")
