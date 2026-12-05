@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { DESTINATIONS, FAMILIES, destinationOf, familyOf, familyScreens }
+import { DESTINATIONS, FAMILIES, destinationOf, familyOf, familyScreens, isTabRoot, parentOf }
   from '../src/shell/destinations';
 import type { Ecran } from '../src/panneau';
 
@@ -80,5 +80,59 @@ describe('sous-navigation de famille', () => {
     const masquesExplicitement = DESTINATIONS.filter((d) => d.hiddenInFamilyNav).map((d) => d.screen);
     const sansParametre = DESTINATIONS.filter((d) => !d.param).map((d) => d.screen);
     expect([...dansLaNav, ...masquesExplicitement].sort()).toEqual([...sansParametre].sort());
+  });
+});
+
+describe('hiérarchie des écrans', () => {
+  it('donne à chaque écran le parent voulu', () => {
+    expect(parentOf('recette')).toBe('recettes');
+    expect(parentOf('validation')).toBe('planning');
+    expect(parentOf('ticket')).toBe('session');
+    expect(parentOf('fiche')).toBe('liste');
+    expect(parentOf('consommation')).toBe('catalogue');
+  });
+
+  it('rattache les écrans de ligne secondaire à la racine de leur famille', () => {
+    expect(parentOf('journal')).toBe('catalogue');
+    expect(parentOf('reglages')).toBe('piles');
+    expect(parentOf('equipements')).toBe('piles');
+    expect(parentOf('recettes')).toBe('planning');
+    for (const s of ['session', 'panier', 'rangement', 'scanner'] as Ecran[]) {
+      expect(parentOf(s)).toBe('liste');
+    }
+  });
+
+  it('laisse les racines d’onglet sans parent', () => {
+    expect(parentOf('liste')).toBeNull();
+    for (const f of FAMILIES) {
+      expect(parentOf(f.root)).toBeNull();
+      expect(isTabRoot(f.root)).toBe(true);
+    }
+    expect(isTabRoot('fiche')).toBe(false);
+  });
+
+  it('atteint une racine en trois pas au plus, sans cycle', () => {
+    for (const d of DESTINATIONS) {
+      let ecran: Ecran = d.screen;
+      let pas = 0;
+      while (parentOf(ecran) !== null) {
+        ecran = parentOf(ecran) as Ecran;
+        pas += 1;
+        expect(pas).toBeLessThanOrEqual(3);
+      }
+      expect(isTabRoot(ecran)).toBe(true);
+    }
+  });
+
+  it('ne dit jamais deux choses différentes avec `root` et `parent`', () => {
+    // `root` and `parent` encode the same fact; this keeps them from drifting.
+    for (const d of DESTINATIONS) expect(d.root, d.screen).toBe(d.parent === null);
+  });
+
+  it('garde le parent dans la même famille', () => {
+    for (const d of DESTINATIONS) {
+      const parent = parentOf(d.screen);
+      if (parent) expect(familyOf(parent)).toBe(d.family);
+    }
   });
 });

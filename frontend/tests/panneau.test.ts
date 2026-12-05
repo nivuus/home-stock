@@ -33,6 +33,10 @@ async function cliquerFamille(element: any, famille: string): Promise<void> {
 /** Home Assistant repasse la route au panneau : c'est par là qu'arrivent
  *  aussi le bouton Retour du navigateur et le geste système d'Android. */
 function allerA(element: any, chemin: string): void {
+  // Home Assistant has the URL in place before it passes the route, with no
+  // state of ours; jsdom keeps one history for the whole file, so without
+  // this a test would read an entry left by an earlier one.
+  window.history.replaceState(null, '', `/home-stock${chemin}`);
   element.route = { prefix: '/home-stock', path: chemin };
 }
 

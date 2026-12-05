@@ -1,5 +1,5 @@
-// policy: allow-long-file -- already 907 lines on main; this branch only hands
-// each screen the household's money format. Splitting the panel is its own change.
+// policy: allow-long-file -- 893 lines (915 before history moved to shell/navigation.ts).
+// Splitting the panel along its screens is its own change.
 import { LitElement, html, css, nothing, type PropertyValues } from 'lit';
 import { customElement, property, state } from 'lit/decorators.js';
 import { Connexion, type Hass } from './connexion';
@@ -31,8 +31,9 @@ import './shell/header';
 import { primeHaComponents } from './shell/ui/ha-available';
 import { appliquerCouleursDeTexte } from './shell/ui/on-color';
 import { tokens } from './shell/ui/tokens';
-import { FAMILIES, destinationOf, familyOf, type FamilyId } from './shell/destinations';
-import { DEFAULT_SCREEN, parsePath, pathOf } from './shell/router';
+import { FAMILIES, familyOf, parentOf, type FamilyId } from './shell/destinations';
+import { Navigator } from './shell/navigation';
+import { DEFAULT_SCREEN, parsePath } from './shell/router';
 import type { IconName } from './shell/ui/icons';
 
 export type Ecran = 'scanner' | 'fiche' | 'panier' | 'rangement' | 'session'
@@ -118,29 +119,44 @@ export class PanneauGardeManger extends LitElement {
    *  OBJET `route` neuf à chaque fois qu'il redessine le panneau, même quand
    *  l'URL n'a pas bougé : sans cette comparaison sur la valeur, un simple
    *  changement de thème ramènerait l'utilisateur à l'écran de son URL. */
-  private dernierChemin: string | null = null;
+  private lastAppliedPath: string | null = null;
+
+  /** Every navigation writes the URL through here (push down, replace
+   *  sideways, pop up); `lastAppliedPath` is set from what it wrote, so HA's
+   *  echo of that route changes nothing. */
+  private nav = new Navigator(
+    () => this.route?.prefix ?? '/home-stock',
+    (screen, path) => {
+      if (path !== null) this.lastAppliedPath = path;
+      this.ecran = screen;
+    });
+
+  /** Shows a screen the route asked for, without writing the URL. */
+  private showScreen(screen: Ecran): void {
+    this.ecran = screen;
+    this.nav.sync(screen);
+  }
 
   willUpdate(changees: PropertyValues): void {
     if (!changees.has('route')) return;
-    const chemin = this.route?.path ?? '';
-    if (chemin === this.dernierChemin) return;
-    this.dernierChemin = chemin;
-    this.appliquerChemin(chemin);
+    const path = this.route?.path ?? '';
+    // The pop of an unwind lands on an entry about to be replaced: showing
+    // it would mount a screen (or arm the put-away guard) for nothing.
+    if (this.nav.consumeUnwindEcho(path)) return;
+    if (path === this.lastAppliedPath) return;
+    this.lastAppliedPath = path;
+    this.appliquerChemin(path);
   }
 
-  /** Traduit un chemin en état — LE seul endroit qui le sache, et le seul qui
-   *  applique le paramètre d'un écran paramétré.
-   *
-   *  `avecGardeFou` n'est faux qu'au rejeu d'un départ confirmé : le garde-fou
-   *  vient précisément d'être levé par le second appui, le rejouer réarmerait
-   *  la même confirmation en boucle. */
-  private appliquerChemin(chemin: string, avecGardeFou = true): void {
+  /** Turns a path handed in by Home Assistant into panel state, through the
+   *  put-away guard. */
+  private appliquerChemin(chemin: string): void {
     const route = parsePath(chemin);
     // Une route inconnue vaut la racine — mais elle la vaut EN PASSANT PAR LE
     // MÊME GARDE-FOU : c'était le second contournement, aussi silencieux que
     // le premier.
     const cible: Ecran = route ? route.screen : DEFAULT_SCREEN;
-    if (avecGardeFou && this.departARisque(cible)) {
+    if (this.departARisque(cible)) {
       // On retient le CHEMIN, pas la cible : lui seul porte le paramètre, et
       // le rejouer tel quel évite d'avoir un second endroit qui sait traduire
       // un chemin en état. Sans ça, confirmer un départ vers `/item/<code>`
@@ -151,27 +167,28 @@ export class PanneauGardeManger extends LitElement {
       // on repose donc celle du rangement, pour qu'écran et URL ne divergent
       // jamais. `replace`, pas `push` — un départ refusé ne mérite aucune
       // entrée d'historique.
+      // The replaced entry keeps what it knew of the one beneath it, which
+      // has not moved.
       //
-      // PAS DE BOUCLE, et le mérite n'en revient PAS à `dernierChemin` : le
-      // chemin qu'on repose est celui du rangement, donc l'écho que Home
-      // Assistant nous renverra reparse vers `rangement` — la cible EST
-      // l'écran courant, `departARisque` y est faux, il n'y a rien à
-      // réarmer. Ce verrou-là tient même si HA nous rend le chemin sous une
-      // autre forme (`/put-away/`, un segment de trop) ; `dernierChemin`,
-      // lui, ne ferait qu'épargner un rendu. Le test
-      // « un écho de route qui désigne le rangement autrement » vise
-      // précisément ce verrou-ci, en défaisant l'égalité de chemins.
-      this.naviguerVers('rangement', null, true);
+      // NO LOOP, and `lastAppliedPath` is NOT what prevents it: the path we
+      // re-post is the put-away one, so the echo Home Assistant sends back
+      // parses to `rangement`. The target IS the current screen,
+      // `departARisque` is false, nothing re-arms. This lock holds even if
+      // HA hands the path back in another form (`/put-away/`, an extra
+      // segment); `lastAppliedPath` would only save a render. The test
+      // about a route echo naming the put-away screen differently targets
+      // exactly this lock, by breaking path equality.
+      this.nav.go('rangement', null, { replace: true });
       return;
     }
     if (!route) {
       // `replace` : une route inconnue ne mérite pas une entrée d'historique
       // dans laquelle le bouton Retour viendrait retomber.
-      this.naviguerVers(DEFAULT_SCREEN, null, true);
+      this.nav.go(DEFAULT_SCREEN, null, { replace: true });
       return;
     }
-    this.ecran = route.screen;
-    this.appliquerParametre(route.screen, route.param);
+    this.showScreen(route.screen);
+    this.applyRouteParam(route.screen, route.param);
   }
 
   /** Chaque écran paramétré range son paramètre là où son composant le lit.
@@ -179,7 +196,7 @@ export class PanneauGardeManger extends LitElement {
    *  (`recette-ouverte`, `ticket-ouvert`…) posent déjà la donnée eux-mêmes,
    *  et bien mieux que ce qu'un segment d'URL peut en dire — un ticket
    *  arrive en objet complet, un identifiant demande un aller-retour. */
-  private appliquerParametre(ecran: Ecran, param: string | null): void {
+  private applyRouteParam(ecran: Ecran, param: string | null): void {
     if (param === null) return;
     if (ecran === 'recette') this.recetteOuverte = Number(param);
     else if (ecran === 'validation') this.repasAValider = Number(param);
@@ -324,8 +341,8 @@ export class PanneauGardeManger extends LitElement {
       const resultat = await this.connexion!.appeler<ResultatLookup>(
         'home_stock/lookup', { code });
       this.resultatCourant = resultat;
-      if (naviguer) this.naviguerVers('fiche', code);
-      else this.ecran = 'fiche';
+      if (naviguer) this.nav.go('fiche', code);
+      else this.showScreen('fiche');
     } catch {
       this.derniereFiche = {
         nom: code, marque: null, image: null,
@@ -334,7 +351,7 @@ export class PanneauGardeManger extends LitElement {
       // Un `/item/<code>` que le serveur ne sait pas résoudre n'a rien à
       // montrer : on retombe sur le scanner, où le message ci-dessus
       // s'affiche — en `replace`, pour ne pas piéger le bouton Retour.
-      if (!naviguer) this.naviguerVers('scanner', null, true);
+      if (!naviguer) this.nav.go('scanner', null, { replace: true });
     }
   }
 
@@ -361,13 +378,13 @@ export class PanneauGardeManger extends LitElement {
       });
       this.derniereFiche = resumeDe(this.resultatCourant, 'Ajouté au panier.', offDroppedFields);
       this.resultatCourant = null;
-      this.naviguerVers('scanner');
+      this.nav.go('scanner');
       return;
     }
     const ligne = ligneAutonomeDepuis(this.resultatCourant, articleId, quantite, prixUnitaire);
     this.enAttenteRangement = [...this.enAttenteRangement, ligne];
     this.resultatCourant = null;
-    this.naviguerVers('rangement');
+    this.nav.go('rangement');
   };
 
   /** L'écran « Courses » vient d'ouvrir ou de clore une session côté
@@ -376,7 +393,7 @@ export class PanneauGardeManger extends LitElement {
    *  n'a qu'un but, scanner en rayon ; la clore n'en laisse plus aucun. */
   private surSessionChangee = async (): Promise<void> => {
     await this.actualiserSession();
-    this.naviguerVers('scanner');
+    this.nav.go('scanner');
   };
 
   /** La fiche ou le catalogue désignent un produit à manger : on le retient
@@ -392,7 +409,7 @@ export class PanneauGardeManger extends LitElement {
    *  comme l'ajout au panier depuis la fiche. */
   private surConsommationEnregistree = (): void => {
     this.produitAManger = null;
-    this.naviguerVers('scanner');
+    this.nav.go('scanner');
   };
 
   private surLigneAutonomeRangee = (evenement: CustomEvent<{ id: string }>): void => {
@@ -404,7 +421,7 @@ export class PanneauGardeManger extends LitElement {
     // mais un départ resté armé d'un geste précédent ne doit pas survivre à
     // un écran qui n'existe plus.
     this.navigationArmee = null;
-    this.naviguerVers('scanner');
+    this.nav.go('scanner');
   };
 
   /** Le panier et le rangement écrivent directement dans la file (chacun
@@ -481,8 +498,8 @@ export class PanneauGardeManger extends LitElement {
                                               agent_configure?: boolean }>): void => {
     this.ticketOuvert = e.detail.ticket;
     this.agentTicketConfigure = e.detail.agent_configure ?? true;
-    // `null` quand on vient photographier un ticket qui n'existe pas encore :
-    // aucun `/receipt/<id>` ne le désigne alors, et `cheminDe` le sait.
+    // `null` when photographing a receipt that does not exist yet: no
+    // `/receipt/<id>` names it, so `Navigator.go` leaves the URL alone.
     this.demanderNavigation('ticket', e.detail.ticket?.id ?? null);
   };
 
@@ -515,9 +532,6 @@ export class PanneauGardeManger extends LitElement {
    *  — `null` pour un geste de l'application. Voir `armer`. */
   private cheminArme: string | null = null;
 
-  /** Change d'écran, sauf s'il faut d'abord prévenir (voir plus haut). Le
-   *  garde-fou s'arme AVANT toute navigation : ni l'URL, ni l'historique, ni
-   *  `ecran` ne bougent tant que le second appui n'est pas venu. */
   /** Vrai quand quitter l'écran courant pour cette cible-là perdrait des
    *  articles rapportés seuls. Partagé par les DEUX portes d'entrée de la
    *  navigation — les gestes de l'application et les routes d'URL — parce
@@ -538,55 +552,26 @@ export class PanneauGardeManger extends LitElement {
     this.cheminArme = chemin;
   }
 
+  /** Changes screen, unless leaving must be confirmed first. The guard arms
+   *  BEFORE any navigation: neither the URL, the history nor `ecran` move
+   *  until the second tap. The parent of the shown screen is reached by
+   *  popping (see `Navigator.go`), so the header back button, closing a
+   *  recipe and a validated meal all go up the same way. */
   private demanderNavigation(cible: Ecran, param: string | number | null = null): void {
-    // Ici, rien n'a encore bougé : ni l'URL ni l'historique n'ont à être
-    // reposés, contrairement à `appliquerChemin`.
     if (this.departARisque(cible)) {
       this.armer(cible, param);
       return;
     }
-    this.naviguerVers(cible, param);
+    this.nav.go(cible, param);
   }
 
-  /** Le chemin d'un écran, ou `null` quand il n'en a pas : un ticket qu'on
-   *  vient d'ouvrir pour le photographier n'existe pas encore côté serveur,
-   *  donc aucun `/receipt/<id>` ne le désigne. On y va alors sans toucher à
-   *  l'URL, plutôt que de laisser `pathOf` lever sur un cas légitime. */
-  private cheminDe(ecran: Ecran, param: string | number | null): string | null {
-    if (destinationOf(ecran).param && (param === null || param === undefined)) return null;
-    return pathOf(ecran, param);
-  }
-
-  /** La navigation passe TOUJOURS par l'URL : `history.pushState` puis
-   *  `location-changed`, la convention du frontend HA. Home Assistant nous
-   *  repasse alors `route`, et `willUpdate` applique l'écran. Un seul chemin
-   *  de navigation, donc le bouton Retour du navigateur et le geste système
-   *  d'Android marchent sans une ligne de plus.
-   *
-   *  Le paramètre ne sert qu'à fabriquer l'URL : l'appelant a déjà posé la
-   *  donnée (`recetteOuverte`, `ticketOuvert`…) avant d'appeler — la relire
-   *  depuis une chaîne d'URL rejouerait un aller-retour serveur pour rien. */
-  /** Écrit l'URL et prévient Home Assistant, sans rien décider de l'écran.
-   *  `dernierChemin` est posé ici : HA nous repassera `route`, et cet écho
-   *  n'a pas à refaire un rendu pour ce qu'on vient d'appliquer. */
-  private pousserUrl(chemin: string, remplacer = false): void {
-    const url = `${this.route?.prefix ?? '/home-stock'}${chemin}`;
-    if (remplacer) window.history.replaceState(null, '', url);
-    else window.history.pushState(null, '', url);
-    window.dispatchEvent(new CustomEvent('location-changed', {
-      detail: { replace: remplacer }, bubbles: true, composed: true,
-    }));
-    this.dernierChemin = chemin;
-  }
-
-  private naviguerVers(ecran: Ecran, param: string | number | null = null,
-                       remplacer = false): void {
-    const chemin = this.cheminDe(ecran, param);
-    // HA ne nous repassera `route` que s'il écoute vraiment ; en test, et si
-    // une version future changeait de convention, on applique nous-mêmes.
-    if (chemin !== null) this.pousserUrl(chemin, remplacer);
-    this.ecran = ecran;
-  }
+  /** The header ←: one level up, through the same guard. */
+  private goUp = (): void => {
+    const parent = parentOf(this.ecran);
+    if (parent === null) return;
+    if (this.departARisque(parent)) this.armer(parent, null);
+    else this.nav.back(this.ecran);
+  };
 
   private confirmerNavigation = (): void => {
     const cible = this.navigationArmee;
@@ -597,19 +582,20 @@ export class PanneauGardeManger extends LitElement {
     this.cheminArme = null;
     if (!cible) return;
     if (chemin !== null) {
-      // Départ armé par une ROUTE : on la rejoue à la lettre, par le seul
-      // endroit qui sait traduire un chemin en état. C'est lui, et lui seul,
-      // qui applique le paramètre — `naviguerVers` ne le fait pas, exprès (un
-      // geste de l'application a déjà posé sa donnée, et la relire d'une URL
-      // rejouerait un aller-retour serveur pour rien). Garde-fou débranché :
-      // le second appui vient de le lever.
-      this.pousserUrl(chemin);
-      this.appliquerChemin(chemin, false);
+      // Armed by a ROUTE: the browser had already left this entry and we
+      // re-posted the put-away path over it, so the target REPLACES it. The
+      // route's parameter is applied by `applyRouteParam`, the one place
+      // that reads state from a path; a gesture of the app, below, has
+      // already set its own data. No guard here: the second tap lifted it.
+      const route = parsePath(chemin);
+      const screen = route ? route.screen : DEFAULT_SCREEN;
+      this.nav.go(screen, route?.param ?? null, { replace: true });
+      if (route) this.applyRouteParam(route.screen, route.param);
       return;
     }
     // Armé par un geste de l'application : l'appelant a déjà posé sa donnée,
     // il ne reste que l'URL et l'écran.
-    this.naviguerVers(cible, param);
+    this.nav.go(cible, param);
   };
 
   private annulerNavigation = (): void => {
@@ -659,14 +645,6 @@ export class PanneauGardeManger extends LitElement {
    *  vient : c’est ce qui rend la barre prévisible. */
   private surFamilleChoisie = (evenement: CustomEvent<{ family: FamilyId }>): void => {
     const famille = FAMILIES.find((f) => f.id === evenement.detail.family);
-    if (famille) this.demanderNavigation(famille.root);
-  };
-
-  /** Le retour remonte à la racine de la famille courante — jamais à
-   *  `history.back()`, qui ramènerait à l’écran précédent quelle que soit sa
-   *  famille et ferait sauter l’utilisateur d’un bout à l’autre du panneau. */
-  private surRetour = (): void => {
-    const famille = FAMILIES.find((f) => f.id === familyOf(this.ecran));
     if (famille) this.demanderNavigation(famille.root);
   };
 
@@ -782,7 +760,7 @@ export class PanneauGardeManger extends LitElement {
       return html`
         <home-stock-recette .connexion=${this.connexion} .file=${this.file}
           .recipeId=${this.recetteOuverte} .mealId=${this.repasDeLaRecette}
-          @recette-fermee=${() => this.demanderNavigation('recettes')}>
+          @recette-fermee=${this.goUp}>
         </home-stock-recette>`;
     }
     if (this.ecran === 'validation' && this.repasAValider !== null) {
@@ -856,7 +834,7 @@ export class PanneauGardeManger extends LitElement {
         <div class="colonne">
           <hs-header .current=${this.ecran} .pending=${this.enAttente} .error=${this.erreurFile}
             .compact=${pleinEcran}
-            @retour-demande=${this.surRetour}
+            @retour-demande=${this.goUp}
             @erreur-acquittee=${this.surErreurAcquittee}
             @ecran-choisi=${(e: CustomEvent<{ screen: Ecran }>) => this.demanderNavigation(e.detail.screen)}></hs-header>
           <main class="contenu">${this.rendreEcran()}</main>
