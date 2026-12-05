@@ -6,10 +6,11 @@ screen's « Déplacer ». Both are thin: the rule is
 accept exactly the same inputs, and an unknown batch or location is the same
 translated refusal on both sides.
 
-`idempotency_key` is accepted and ignored, as on the other batch gestures:
-the panel's offline queue stamps a key on every action. A replayed move
-lands the batch where it already is; the journal gets one more zero-quantity
-transfer row, which changes no quantity.
+`idempotency_key` is stored on the transfer movement (namespaced
+`transfer_batch:`): the panel's offline queue stamps a key on every action
+and replays in order, and a replayed key answers the first move without
+moving the batch again or writing a second journal row — even if a later
+move has taken the batch elsewhere since.
 
 Not admin-only, like `open_batch` and `set_best_before`: the wall tablet
 moves a jar from the freezer to the fridge.
@@ -55,7 +56,8 @@ def _entry(hass: HomeAssistant):
 
 def _transfer(entry, data):
     return partial(entry.runtime_data.manager.transfer_batch,
-                   data["batch_id"], data["location_id"])
+                   data["batch_id"], data["location_id"],
+                   idempotency_key=data.get("idempotency_key"))
 
 
 @websocket_api.websocket_command({vol.Required("type"): COMMAND, **FIELDS})

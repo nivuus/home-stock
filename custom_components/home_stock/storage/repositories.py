@@ -445,6 +445,13 @@ def set_batch_opened(conn, batch_id: int, opened_at: str, best_before: str | Non
 
 
 def set_batch_location(conn, batch_id: int, location_id: int) -> None:
+    """Refuses an unknown location by name: left to the foreign key, it
+    surfaced as a raw IntegrityError on every caller's surface."""
+    if conn.execute("SELECT 1 FROM location WHERE id = ?",
+                    (location_id,)).fetchone() is None:
+        raise NotFoundError(f"unknown location {location_id}",
+                            translation_key="location_not_found",
+                            location_id=location_id)
     conn.execute("UPDATE batch SET location_id = ? WHERE id = ?", (location_id, batch_id))
 
 
@@ -513,6 +520,13 @@ def movement_exists(conn, idempotency_key: str) -> bool:
         "SELECT 1 FROM movement WHERE idempotency_key = ? LIMIT 1", (idempotency_key,)
     ).fetchone()
     return row is not None
+
+
+def movement_id_by_key(conn, idempotency_key: str) -> int | None:
+    row = conn.execute(
+        "SELECT id FROM movement WHERE idempotency_key = ?", (idempotency_key,)
+    ).fetchone()
+    return int(row["id"]) if row is not None else None
 
 
 def get_movement(conn, movement_id: int) -> dict[str, Any] | None:
@@ -1000,9 +1014,17 @@ def session_totals(conn, session_id: int) -> dict[str, Any]:
                COALESCE(SUM(CASE WHEN unit_price IS NULL THEN 1 END), 0)
                  AS unpriced_lines,
                COALESCE(SUM(CASE WHEN NOT EXISTS (
-                   SELECT 1 FROM shopping_list_item sl WHERE sl.line_id = l.id
+                   -- On the list by its PRODUCT, never by `line_id`: every
+                   -- scan of a listed product, the partial ones (2/8) and
+                   -- the repeats included. Listed = an open item, or one
+                   -- this trip ticked or cleared.
+                   SELECT 1 FROM shopping_list_item sl
+                   WHERE sl.product_id = a.product_id
+                     AND (sl.session_id = l.session_id
+                          OR (sl.checked_at IS NULL AND sl.removed_at IS NULL))
                ) THEN 1 END), 0) AS off_list_lines
-        FROM shopping_line l WHERE l.session_id = ?
+        FROM shopping_line l JOIN article a ON a.id = l.article_id
+        WHERE l.session_id = ?
         """,
         (session_id,),
     ).fetchone()

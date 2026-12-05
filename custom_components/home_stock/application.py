@@ -511,11 +511,13 @@ class StockManager:
                     best_before = shortened
             repo.set_batch_opened(conn, batch_id, moment, best_before)
 
-    def transfer_batch(self, batch_id: int, location_id: int, *,
-                       occurred_at: str | None = None) -> int:
-        """Move a batch to another location. Nothing is consumed."""
-        moment = occurred_at or _now()
+    def transfer_batch(self, batch_id: int, location_id: int, *, occurred_at: str | None = None,
+                       idempotency_key: str | None = None) -> int:
+        """Move a batch elsewhere, consuming nothing; a replayed key moves nothing."""
+        moment, stored_key = occurred_at or _now(), _namespaced_key("transfer_batch", idempotency_key)
         with self.db.write() as conn:
+            if stored_key and (done := repo.movement_id_by_key(conn, stored_key)):
+                return done
             row = conn.execute(
                 "SELECT b.article_id, a.product_id FROM batch b"
                 " JOIN article a ON a.id = b.article_id WHERE b.id = ?",
@@ -523,20 +525,13 @@ class StockManager:
             ).fetchone()
             if row is None:
                 raise NotFoundError(f"unknown batch {batch_id}", translation_key="batch_not_found", batch_id=batch_id)
-            # Checked here, under the write lock: left to the foreign key, an
-            # unknown location surfaced as a raw IntegrityError.
-            if conn.execute("SELECT 1 FROM location WHERE id = ?",
-                            (location_id,)).fetchone() is None:
-                raise NotFoundError(f"unknown location {location_id}",
-                                    translation_key="location_not_found",
-                                    location_id=location_id)
             repo.set_batch_location(conn, batch_id, location_id)
             base_unit = repo.product_base_unit(conn, row["product_id"])
             return repo.insert_movement(
                 conn, occurred_at=moment, product_id=row["product_id"],
                 article_id=row["article_id"], batch_id=batch_id, quantity=0,
                 reason=REASON_TRANSFER, base_unit=base_unit,
-                ref_type="location", ref_id=location_id,
+                ref_type="location", ref_id=location_id, idempotency_key=stored_key,
             )
 
     def adjust_inventory(self, *, article_id: int, location_id: int,

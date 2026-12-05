@@ -144,7 +144,9 @@ transfer_batch:
       selector: { number: { min: 1, mode: box } }
     idempotency_key:
       name: Clé d'idempotence
-      description: Facultative, acceptée et ignorée.
+      description: >-
+        Facultative. Rejouée, elle rend le premier déplacement sans déplacer
+        le lot une seconde fois.
       required: false
       selector: { text: }
 

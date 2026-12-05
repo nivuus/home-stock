@@ -440,12 +440,14 @@ def test_a_store_sourced_price_counts_as_estimated(conn, source):
 
 def test_the_off_list_counter_counts_lines_not_units(conn):
     """« n hors liste » sert à UNE chose : savoir, à la caisse, combien
-    d'articles se sont invités."""
+    d'articles se sont invités. A line is on the list by its PRODUCT: every
+    scan of a listed product is on the list, not only the one that ticked."""
     item_id = repo.insert_list_item(conn, added_at="2026-08-21T09:00:00",
                                     product_id=1)
     session_id = _cart(conn, lines=[
         (1, 500, 0.004, "manual"),
         (1, 500, 0.004, "manual"),
+        (2, 4, 0.5, "manual"),
         (2, 4, 0.5, "manual"),
     ])
     line_id = conn.execute("SELECT MIN(id) AS id FROM shopping_line").fetchone()["id"]
@@ -454,8 +456,30 @@ def test_the_off_list_counter_counts_lines_not_units(conn):
 
     totals = repo.session_totals(conn, session_id)
 
-    # Trois lignes, une seule a coché la liste : deux se sont invitées.
+    # Product 2 was never listed: its two lines invited themselves.
     assert totals["off_list_lines"] == 2
+
+
+def test_a_partly_scanned_item_is_on_the_list(conn):
+    """« Yaourts 2/8 »: no item points at these lines yet, and the item is
+    still open — they are on the list all the same."""
+    repo.insert_list_item(conn, added_at="2026-08-21T09:00:00",
+                          product_id=1, quantity=8000)
+    session_id = _cart(conn, lines=[(1, 500, 0.004, "manual"),
+                                    (1, 500, 0.004, "manual")])
+
+    assert repo.session_totals(conn, session_id)["off_list_lines"] == 0
+
+
+def test_an_item_ticked_by_another_trip_does_not_list_this_one(conn):
+    """Only an open item, or one this trip ticked, puts a line on the list."""
+    item_id = repo.insert_list_item(conn, added_at="2026-08-21T09:00:00",
+                                    product_id=1)
+    repo.check_list_item(conn, item_id, at="2026-08-21T09:30:00",
+                         session_id=None, line_id=None)
+    session_id = _cart(conn, lines=[(1, 500, 0.004, "manual")])
+
+    assert repo.session_totals(conn, session_id)["off_list_lines"] == 1
 
 
 def test_the_progress_counts_checked_over_open(conn):
