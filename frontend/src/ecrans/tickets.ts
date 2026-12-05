@@ -11,6 +11,8 @@ import { customElement, property, state } from 'lit/decorators.js';
 import type { Connexion } from '../connexion';
 import { formatMoney, type MoneyFormat } from '../money';
 import { tokens } from '../shell/ui/tokens';
+import { controlStyles } from '../shell/ui/control-styles';
+import '../shell/ui/hs-spinner';
 import { RECEIPT_STATE_LABELS, type ReceiptData } from './ticket';
 import '../shell/ui/hs-card';
 import '../shell/ui/hs-nav-list';
@@ -40,13 +42,14 @@ export class EcranTickets extends LitElement {
   @state() private tickets: ReceiptSummary[] | null = null;
   @state() private error: string | null = null;
 
-  static styles = [tokens, css`
+  static styles = [tokens, controlStyles, css`
     :host {
       display: block;
       max-width: 600px; margin: 0 auto;
       padding: var(--hs-space-4) var(--hs-space-3) var(--hs-space-6);
     }
-    .empty, .error { margin: var(--hs-space-4) var(--hs-space-2); color: var(--hs-text-2); }
+    .error { margin: var(--hs-space-4) var(--hs-space-2); }
+    .chargement { display: flex; justify-content: center; padding: var(--hs-space-6) 0; }
   `];
 
   connectedCallback(): void {
@@ -75,10 +78,12 @@ export class EcranTickets extends LitElement {
   };
 
   render() {
-    if (this.error) return html`<p class="error" role="alert">${this.error}</p>`;
-    if (this.tickets === null) return html``;
+    if (this.error) return html`<p class="error hs-error" role="alert">${this.error}</p>`;
+    if (this.tickets === null) {
+      return html`<p class="chargement"><hs-spinner label="Chargement…"></hs-spinner></p>`;
+    }
     if (this.tickets.length === 0) {
-      return html`<p class="empty">Aucun ticket pour l’instant : photographiez-le à la fin des courses.</p>`;
+      return html`<p class="empty hs-empty">Aucun ticket pour l’instant : photographiez-le à la fin des courses.</p>`;
     }
     const locale = this.money?.locale ?? navigator.language;
     const items = this.tickets.map((t) => ({
