@@ -24,6 +24,8 @@ import type { SourcePortion } from '../portion';
 import { consigneDeTri } from '../tri';
 import type { Bac } from '../tri';
 import { tokens } from '../shell/ui/tokens';
+import { controlStyles } from '../shell/ui/control-styles';
+import '../shell/ui/hs-card';
 
 export type Motif = 'consumption' | 'waste' | 'expired';
 
@@ -196,7 +198,7 @@ export class EcranConsommation extends LitElement {
     return html`
       <section class="motifs">
         ${(Object.keys(LIBELLE_MOTIF) as Motif[]).map((m) => html`
-          <button type="button" class="motif ${this.motif === m ? 'motif-actif' : ''}"
+          <button type="button" class="motif ${this.motif === m ? 'motif-actif hs-primary' : 'hs-neutral'}"
             @click=${() => { this.motif = m; }}>
             ${LIBELLE_MOTIF[m]}
           </button>
@@ -208,7 +210,7 @@ export class EcranConsommation extends LitElement {
   private rendreParts() {
     if (this.motif !== 'consumption') return nothing;
     return html`
-      <section class="parts">
+      <hs-card class="parts"><div class="hs-card-content">
         <label class="partage-bascule">
           <input type="checkbox" .checked=${this.partage}
             @change=${(e: Event) => { this.partage = (e.target as HTMLInputElement).checked; }} />
@@ -216,7 +218,7 @@ export class EcranConsommation extends LitElement {
         </label>
         ${this.partage ? html`
           <div class="compteurs">
-            <label class="compteur">
+            <label class="compteur hs-field">
               Parts servies
               <input class="parts-total" type="number" inputmode="numeric" min="1" max=${PARTS_MAX}
                 .value=${String(this.partsTotal)}
@@ -225,7 +227,7 @@ export class EcranConsommation extends LitElement {
                   if (Number.isFinite(valeur)) this.partsTotal = valeur;
                 }} />
             </label>
-            <label class="compteur">
+            <label class="compteur hs-field">
               Les miennes
               <input class="parts-moi" type="number" inputmode="numeric" min="0" max=${this.partsTotal}
                 .value=${String(this.partsMoi)}
@@ -235,7 +237,7 @@ export class EcranConsommation extends LitElement {
                 }} />
             </label>
           </div>` : nothing}
-      </section>
+      </div></hs-card>
     `;
   }
 
@@ -256,7 +258,7 @@ export class EcranConsommation extends LitElement {
     if (this.productId === null) {
       // Opened bare from Plus: no product named yet. Interim until the eaten
       // log exists — never a blank page.
-      return html`<p class="sans-produit">${NO_PRODUCT_HINT}</p>`;
+      return html`<p class="sans-produit hs-empty">${NO_PRODUCT_HINT}</p>`;
     }
     if (!this.produit) return nothing;
 
@@ -265,7 +267,7 @@ export class EcranConsommation extends LitElement {
         <section class="entete">
           <h2 class="nom">${this.produit.name}</h2>
         </section>
-        <p class="plus-rien">Plus rien en stock.</p>
+        <p class="plus-rien hs-empty">Plus rien en stock.</p>
       `;
     }
 
@@ -284,7 +286,7 @@ export class EcranConsommation extends LitElement {
 
       <section class="raccourcis">
         ${raccourcis.map((r) => html`
-          <button type="button" class="raccourci" @click=${() => this.choisirRaccourci(r.quantite)}>
+          <button type="button" class="raccourci hs-primary" @click=${() => this.choisirRaccourci(r.quantite)}>
             ${r.libelle}
           </button>
         `)}
@@ -292,7 +294,7 @@ export class EcranConsommation extends LitElement {
 
       ${consigne ? html`<p class="tri">Emballage : ${consigne}</p>` : nothing}
 
-      <label class="pave-label">
+      <label class="pave-label hs-field">
         Autre quantité
         <input class="pave" inputmode="decimal" .value=${this.texteQuantite}
           @input=${(e: Event) => this.saisirQuantite((e.target as HTMLInputElement).value)} />
@@ -301,54 +303,34 @@ export class EcranConsommation extends LitElement {
       ${this.rendreMotifs()}
       ${this.rendreParts()}
 
-      ${this.erreur ? html`<p class="erreur">${this.erreur}</p>` : nothing}
+      ${this.erreur ? html`<p class="erreur hs-error">${this.erreur}</p>` : nothing}
       ${this.enAttenteEnvoi ? html`
-        <p class="en-attente">Pas encore envoyé — ça repartira dès que le réseau revient.</p>
+        <p class="en-attente hs-error">Pas encore envoyé — ça repartira dès que le réseau revient.</p>
       ` : nothing}
 
-      <button type="button" class="enregistrer" ?disabled=${this.enCours} @click=${this.enregistrer}>
+      <button type="button" class="enregistrer hs-primary hs-full" ?disabled=${this.enCours} @click=${this.enregistrer}>
         ${LIBELLE_MOTIF[this.motif]}
       </button>
     `;
   }
 
-  static styles = [tokens, css`
-    :host { display: block; padding: 12px; box-sizing: border-box; color: var(--hs-text); }
-    .nom { margin: 0; font-size: 1.2rem; }
+  static styles = [tokens, controlStyles, css`
+    :host { display: block; padding: var(--hs-space-3); box-sizing: border-box; color: var(--hs-text); }
+    .nom { margin: 0; font-size: 1.375rem; font-weight: 400; }
     .reste { margin: 2px 0; color: var(--hs-text-2); }
-    .plus-rien { color: var(--hs-text-2); }
-    .sans-produit { margin: var(--hs-space-4); color: var(--hs-text-2); }
-    .tri { margin: 4px 0; color: var(--hs-text); font-size: 0.95rem; }
-    .raccourcis { display: flex; flex-wrap: wrap; gap: 8px; margin: 12px 0; }
-    .raccourci {
-      min-height: var(--hs-touch); min-width: var(--hs-touch); flex: 1 1 auto; font-size: 1rem; border-radius: 8px; border: none;
-      background: var(--hs-accent); color: var(--hs-on-accent); padding: 4px 8px;
-    }
-    .pave-label { display: block; margin: 8px 0; }
-    .pave { min-height: var(--hs-touch); font-size: 1rem; padding: 4px 8px; box-sizing: border-box; width: 100%; }
-    .motifs { display: flex; gap: 8px; margin: 12px 0; }
-    .motif {
-      min-height: var(--hs-touch); flex: 1 1 auto; font-size: 1rem; border-radius: 8px; border: none;
-      background: var(--hs-surface-2); color: var(--hs-text);
-    }
-    .motif-actif { background: var(--hs-accent); color: var(--hs-on-accent); }
-    .parts { margin: 12px 0; padding: 8px; border-radius: 8px; background: var(--hs-surface-2); }
-    .partage-bascule { display: flex; align-items: center; gap: 8px; min-height: var(--hs-touch); }
-    .partage-bascule input { width: 22px; height: 22px; }
-    .compteurs { display: flex; gap: 12px; margin-top: 8px; }
-    .compteur { flex: 1 1 auto; display: block; }
-    .parts-total, .parts-moi { min-height: var(--hs-touch); font-size: 1rem; padding: 4px 8px; box-sizing: border-box; width: 100%; }
-    /* Pas d'aplat sous du texte (§ 6.1 ter) : le texte reste --hs-text, la
-       bordure porte --hs-danger. */
-    .erreur, .en-attente {
-      color: var(--hs-text); border-left: 3px solid var(--hs-danger);
-      padding-left: 8px; font-size: 0.9rem;
-    }
-    .enregistrer {
-      display: block; width: 100%; min-height: var(--hs-touch); font-size: 1.2rem; border-radius: 12px;
-      border: none; background: var(--hs-accent); color: var(--hs-on-accent);
-      margin-top: 12px;
-    }
-    .enregistrer:disabled { opacity: 0.5; }
+    .tri { margin-block: var(--hs-space-1); color: var(--hs-text); font-size: 0.95rem; }
+    .raccourcis { display: flex; flex-wrap: wrap; gap: var(--hs-space-2); margin-block: var(--hs-space-3); }
+    .raccourci { min-height: var(--hs-touch); min-width: var(--hs-touch); flex: 1 1 auto; padding: 4px var(--hs-space-2); }
+    .pave-label { margin-block: var(--hs-space-2); }
+    .pave { min-height: var(--hs-touch); width: 100%; }
+    .motifs { display: flex; gap: var(--hs-space-2); margin-block: var(--hs-space-3); }
+    .motif { min-height: var(--hs-touch); flex: 1 1 auto; }
+    .parts { display: block; margin-block: var(--hs-space-3); }
+    .partage-bascule { display: flex; align-items: center; gap: var(--hs-space-3); min-height: var(--hs-touch); }
+    .compteurs { display: flex; gap: var(--hs-space-3); margin-block-start: var(--hs-space-2); }
+    .compteur { flex: 1 1 auto; }
+    .parts-total, .parts-moi { min-height: var(--hs-touch); width: 100%; }
+    .erreur, .en-attente { font-size: 0.9rem; }
+    .enregistrer { min-height: var(--hs-touch); font-size: 1.125rem; margin-block-start: var(--hs-space-3); }
   `];
 }
