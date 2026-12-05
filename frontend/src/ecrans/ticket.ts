@@ -6,7 +6,9 @@
  *  mauvais. Cet écran ne bloque donc jamais rien.
  *
  *  Opened from Courses to photograph a new receipt (no id yet), or from
- *  Plus → Tickets to read an existing one (`/more/receipt/<id>`).
+ *  Plus → Tickets to read an existing one (`/more/receipt/<id>`). A new
+ *  photo is tied to the trip just finished (`sessionId`, passed explicitly):
+ *  with no trip named, no photo is offered, never a session-less one.
  *
  *  Appliquer demande DEUX appuis, parce que ça peut écrire des
  *  contrepassations dans un journal en ajout seul ; rapprocher une ligne
@@ -106,6 +108,9 @@ export function messageTeleversement(erreur: unknown): string {
 /** Jamais sous `www/` : tout ce qui y vit est servi sur `/local/` SANS
  *  authentification, et un ticket porte un magasin, une heure et des
  *  habitudes. */
+/** A bare `/more/receipt`: no trip named, so nothing to photograph for. */
+const NO_TRIP = 'Aucun ticket ouvert. On photographie un ticket depuis Courses, une fois les courses terminées.';
+
 export const DOSSIER_TICKETS = 'media-source://media_source/local/home_stock/receipts';
 
 @customElement('home-stock-ticket')
@@ -125,6 +130,8 @@ export class EcranTicket extends LitElement {
   /** Faux quand aucune entité `ai_task` n'est réglée : on n'affiche alors
    *  pas de bouton mort, on dit pourquoi. Un réglage, pas une panne. */
   @property({ attribute: false }) agentConfigure = true;
+  /** The finished trip a new photo belongs to; `null` offers no photo. */
+  @property({ attribute: false }) sessionId: number | null = null;
   /** Le téléversement, injecté : la vue de Home Assistant est du HTTP, pas
    *  du websocket, et un test n'a aucune raison d'ouvrir une socket. */
   @property({ attribute: false }) televerser?: (fichier: File) => Promise<string>;
@@ -148,7 +155,7 @@ export class EcranTicket extends LitElement {
     const fichier = champ.files?.[0];
     const envoyer = this.televerser
       ?? ((f: File) => this.connexion!.televerserMedia(f, DOSSIER_TICKETS));
-    if (!fichier || (!this.televerser && !this.connexion)) return;
+    if (!fichier || this.sessionId === null || (!this.televerser && !this.connexion)) return; // policy: allow-fr
     this.erreur = null;
     let identifiant: string;
     try {
@@ -160,7 +167,8 @@ export class EcranTicket extends LitElement {
       this.erreur = messageTeleversement(erreur);
       return;
     }
-    this.ecrire('home_stock/receipt/submit', { media_content_id: identifiant });
+    this.ecrire('home_stock/receipt/submit', { // policy: allow-fr (existing method)
+      media_content_id: identifiant, session_id: this.sessionId }); // policy: allow-fr
   }
 
   private rapprocher(ligne: LigneTicket, lineId: number): void {
@@ -248,7 +256,9 @@ export class EcranTicket extends LitElement {
         </p>
       ` : nothing}
 
-      ${ticket === null ? html`
+      ${ticket === null && this.sessionId === null ? html`
+        <p class="vide">${NO_TRIP}</p>
+      ` : ticket === null ? html`
         <section class="bloc-principal">
           <label class="prendre-photo">
             Photographier le ticket

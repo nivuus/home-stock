@@ -1,15 +1,22 @@
-// policy: allow-long-file -- 713 lines (893 before the shell and the screen switch moved
-// to shell/layout.ts and screens.ts). What is left is one controller: route ⇄ state, the
-// offline queue, the session and the put-away guard; splitting it further is Task 10's job.
+/** `<home-stock-panel>`: the custom panel Home Assistant mounts.
+ *
+ *  What it still owns: the route ⇄ screen mapping, the Navigator, the
+ *  subscription to the server's summary, the measured width and the theme's
+ *  text colours. The rest lives along its seams, as Lit controllers:
+ *  - `panel/queue.ts`: the offline queue, its count and the error banner;
+ *  - `panel/shopping.ts`: the open trip, the finished trip, scans into the
+ *    cart, the « Courses » badge;
+ *  - `panel/details.ts`: the data of the detail screens (item sheet,
+ *    « manger », recipe, meal, receipt) and the gestures that open them.
+ *  `screens.ts` maps the screen on display to its element, `shell/layout.ts`
+ *  draws the frame around it. */
 import { LitElement, type PropertyValues } from 'lit';
 import { customElement, property, state } from 'lit/decorators.js';
 import { Connexion, type Hass } from './connexion';
-import { FileAttente } from './file-attente';
-import type { ResumeDerniereFiche } from './ecrans/scanner';
-import type { ReadyItem, LookupResult } from './ecrans/fiche'; // policy: allow-fr
-import type { SessionData } from './ecrans/panier';
+import type { ReadyItem } from './ecrans/fiche';
 import type { ReceiptData } from './ecrans/ticket';
-import type { PutAwayDone } from './ecrans/fiche-rangement';
+import type { FinishedTrip } from './courses-etat';
+import type { Settlement } from './file-attente';
 import { renderScreen } from './screens';
 import { renderShell, shellStyles } from './shell/layout';
 import { appliquerCouleursDeTexte } from './shell/ui/on-color';
@@ -18,69 +25,68 @@ import { TABS, type Ecran, type TabId } from './shell/destinations';
 import { Navigator } from './shell/navigation';
 import { DEFAULT_SCREEN, parsePath } from './shell/router';
 import type { IconName } from './shell/ui/icons';
+import { QueueController } from './panel/queue';
+import { ShoppingController } from './panel/shopping';
+import { DetailsController } from './panel/details';
 
 export type { Ecran } from './shell/destinations';
 
-/** Ce que la bannière et la dernière-fiche affichent : un résumé, pas la
- *  réponse brute de `lookup`. */
-function resumeDe(result: LookupResult | null, statut: string, ignores: string[] = []): ResumeDerniereFiche | null {
-  if (!result) return null;
-  const nom = result.off?.label ?? result.article?.label ?? result.product?.name ?? result.code;
-  const marque = result.off?.brand ?? result.article?.brand ?? null;
-  const image = result.off?.image ?? result.article?.image ?? null;
-  return { nom, marque, image, statut, ignores };
-}
-
 @customElement('home-stock-panel')
-export class PanneauGardeManger extends LitElement {
+export class HomeStockPanel extends LitElement {
   @property({ attribute: false }) hass!: Hass;
   @property({ attribute: false }) narrow = false;
-  /** Posée par `ha-panel-custom` : `{prefix: '/home-stock', path: '/list'}`.
-   *  C'est aussi par elle que revient le bouton Retour du navigateur — HA
-   *  écoute `popstate` et nous repasse la route, donc rien à écouter ici. */
+  /** Set by `ha-panel-custom`: `{prefix: '/home-stock', path: '/list'}`. The
+   *  browser's Back comes this way too: HA listens to `popstate` and hands
+   *  the route back, so there is nothing to listen to here. */
   @property({ attribute: false }) route?: { prefix: string; path: string };
   @state() ecran: Ecran = 'scanner';
-  @state() pendingCount = 0;
-  @state() private session: SessionData | null = null;
-  @state() private currentLookup: LookupResult | null = null;
-  @state() private lastSheet: ResumeDerniereFiche | null = null;
-  /** Le dernier refus du serveur, en français — jusqu'à ce qu'on l'accuse
-   *  réception ou qu'un nouveau le remplace. Deux sources depuis le lot 7 :
-   *  une ÉCRITURE en file refusée (c'est alors déjà le message du serveur),
-   *  et une LECTURE que la route a demandée et qui n'a rien rendu (un
-   *  `/receipt/<id>` introuvable — voir `chargerTicket`). Le nom garde son
-   *  histoire ; la bannière, elle, n'est plus réservée à la file. */
-  @state() private queueError: string | null = null;
-  /** The product of the « manger » screen, set by the item sheet or the
-   *  catalogue through `manger-produit`; `null` until one is named, which
-   *  the screen then says. */
-  @state() private produitAManger: number | null = null;
-  /** The batch named with it by the Stock tab's batch sheet; `null` lets
-   *  the screen aim at FIFO's. Never in the URL: `/eat/<id>` names the
-   *  product only, so a route clears it. */
-  @state() private batchToEat: number | null = null;
+  /** Measured on every `resize`, never guessed from a user agent: it is also
+   *  what makes it true in the render checker, which passes no `narrow`. */
+  @state() private measuredWide = typeof window !== 'undefined' && window.innerWidth >= 1000;
 
   private connexion?: Connexion;
-  private file?: FileAttente;
-  private desabonner?: () => void;
+  private unsubscribe?: () => void;
 
-  /** Le dernier `path` déjà appliqué : sans lui, chaque rendu rejouerait la
-   *  route et écraserait une navigation faite entre-temps par un événement
-   *  métier (`recette-ouverte`, par exemple). Home Assistant repasse un
-   *  OBJET `route` neuf à chaque fois qu'il redessine le panneau, même quand
-   *  l'URL n'a pas bougé : sans cette comparaison sur la valeur, un simple
-   *  changement de thème ramènerait l'utilisateur à l'écran de son URL. */
+  private readonly call = <T>(type: string, payload: object = {}): Promise<T> =>
+    this.connexion!.appeler<T>(type, payload); // policy: allow-fr (existing API)
+
+  private readonly queue = new QueueController(this, (type, payload) => this.call(type, payload));
+  private readonly shopping = new ShoppingController(this, this.call, this.queue);
+
+  /** The last `path` applied. Home Assistant passes a NEW `route` object
+   *  every time it redraws the panel, URL unchanged: without comparing the
+   *  value, a theme switch would send the user back to the screen of the
+   *  URL, over a navigation an event made in between. */
   private lastAppliedPath: string | null = null;
 
   /** Every navigation writes the URL through here (push down, replace
    *  sideways, pop up); `lastAppliedPath` is set from what it wrote, so HA's
    *  echo of that route changes nothing. */
-  private nav = new Navigator(
+  private readonly nav = new Navigator(
     () => this.route?.prefix ?? '/home-stock',
     (screen, path) => {
       if (path !== null) this.lastAppliedPath = path;
       this.ecran = screen;
     });
+
+  private readonly details = new DetailsController(this, {
+    call: this.call, nav: this.nav, show: (screen) => this.showScreen(screen),
+    goUp: () => this.goUp(), report: (message) => this.queue.report(message),
+  });
+
+  /** Read by tests and the render checker; the state lives in controllers. */
+  get pendingCount(): number { return this.queue.pending; }
+  get recetteOuverte(): number | null { return this.details.recipe; }
+  get repasAValider(): number | null { return this.details.mealToValidate; }
+  get ticketOuvert(): ReceiptData | null { return this.details.receipt; } // policy: allow-fr
+
+  /** Wider than 1000 px, unless the host says it is narrow: the sidebar
+   *  unfolded on a wide tablet leaves the panel far less than `innerWidth`,
+   *  and a dense layout squeezed into 400 px is worse than the narrow one.
+   *  The host wins over the measure, never the reverse. */
+  get large(): boolean {
+    return this.measuredWide && !this.narrow;
+  }
 
   /** Shows a screen the route asked for, without writing the URL. */
   private showScreen(screen: Ecran): void {
@@ -88,349 +94,86 @@ export class PanneauGardeManger extends LitElement {
     this.nav.sync(screen);
   }
 
-  willUpdate(changees: PropertyValues): void {
-    if (!changees.has('route')) return;
+  willUpdate(changed: PropertyValues): void {
+    if (!changed.has('route')) return;
     const path = this.route?.path ?? '';
     // The pop of an unwind lands on an entry about to be replaced: showing
     // it would mount a screen for nothing.
     if (this.nav.consumeUnwindEcho(path)) return;
     if (path === this.lastAppliedPath) return;
     this.lastAppliedPath = path;
-    this.appliquerChemin(path);
+    this.applyPath(path);
   }
 
   /** Turns a path handed in by Home Assistant into panel state. */
-  private appliquerChemin(chemin: string): void {
-    const route = parsePath(chemin);
+  private applyPath(path: string): void {
+    const route = parsePath(path);
     if (!route) {
-      // `replace` : une route inconnue ne mérite pas une entrée d'historique
-      // dans laquelle le bouton Retour viendrait retomber.
+      // An unknown route lands on the root, replaced: Back must not fall
+      // into it again.
       this.nav.go(DEFAULT_SCREEN, null, { replace: true });
       return;
     }
     if (route.legacy) {
-      // A pre-four-tabs URL (bookmark, automation): right screen, old path.
-      // Rewritten in place, never pushed: the user did not move.
+      // A pre-four-tabs URL (bookmark, automation): right screen, old path,
+      // rewritten in place, never pushed: the user did not move.
       this.nav.go(route.screen, route.param, { replace: true });
     } else {
       this.showScreen(route.screen);
     }
-    this.applyRouteParam(route.screen, route.param);
-  }
-
-  /** Chaque écran paramétré range son paramètre là où son composant le lit.
-   *  Appelé PAR LA ROUTE seulement : les événements métier
-   *  (`recette-ouverte`, `ticket-ouvert`…) posent déjà la donnée eux-mêmes,
-   *  et bien mieux que ce qu'un segment d'URL peut en dire — un ticket
-   *  arrive en objet complet, un identifiant demande un aller-retour. */
-  private applyRouteParam(ecran: Ecran, param: string | null): void {
-    if (param === null) {
-      // Opened bare from its URL (`/more/receipt`, `/more/eat`): whatever a
-      // previous gesture left there is not what this URL names.
-      if (ecran === 'ticket') { this.ticketOuvert = null; this.agentTicketConfigure = true; }
-      else if (ecran === 'consommation') { this.produitAManger = null; this.batchToEat = null; }
-      return;
-    }
-    if (ecran === 'recette') this.recetteOuverte = Number(param);
-    else if (ecran === 'validation') this.repasAValider = Number(param);
-    else if (ecran === 'consommation') { this.produitAManger = Number(param); this.batchToEat = null; }
-    else if (ecran === 'ticket') void this.chargerTicket(Number(param));
-    else if (ecran === 'fiche') void this.chargerFiche(param, false);
-  }
-
-  /** `/receipt/12` ne désigne qu'un identifiant : la session, elle, nous
-   *  passe le ticket entier. Il faut donc aller le chercher — `ticketOuvert`
-   *  est un objet, pas un numéro. */
-  private async chargerTicket(id: number): Promise<void> {
-    // `agentConfigure` dit si une entité `ai_task` est réglée, ce qui concerne
-    // la PHOTO d'un ticket, pas la lecture d'un ticket déjà pris — et aucune
-    // route ne le sait, `receipt/get` ne le rend pas. On le repose donc à son
-    // défaut : hériter du `false` d'un `ticket-ouvert` précédent cacherait,
-    // derrière « aucune entité de lecture n'est configurée », un ticket qui se
-    // charge parfaitement.
-    this.agentTicketConfigure = true;
-    this.ticketOuvert = null;
-    try {
-      this.ticketOuvert = await this.connexion!.appeler<ReceiptData>(
-        'home_stock/receipt/get', { receipt_id: id });
-    } catch {
-      // Surtout pas un `catch` muet : l'écran resterait vide sans dire
-      // pourquoi, et ce lot passe son temps à débusquer des pannes muettes.
-      // On le dit par la bannière de l'en-tête, le canal qui existe déjà pour
-      // ça — plutôt qu'en reposant l'écran précédent, qui déplacerait
-      // l'utilisateur sans expliquer ce qui a échoué juste après qu'il a
-      // délibérément demandé CE ticket.
-      this.queueError = `Ticket n° ${id} introuvable ou injoignable.`;
-    }
+    this.details.applyRouteParam(route.screen, route.param);
   }
 
   connectedCallback(): void {
-    super.connectedCallback();
-    window.addEventListener('resize', this.surRedimensionnement);
-    // Écoutés sur l'hôte, pas sur chaque enfant : `recette-ouverte` est émis
-    // par la liste ET par le planning, et les deux événements remontent
-    // (bubbles + composed). Un écouteur ici couvre les deux émetteurs, et
-    // rend surtout ces écrans atteignables autrement qu'en câblant chaque
-    // parent — c'est ce que fait déjà `manger-produit` au lot 2.
-    this.addEventListener('recette-ouverte', this.surRecetteOuverte as EventListener);
-    this.addEventListener('valider-repas', this.surValiderRepas as EventListener);
-    this.addEventListener('repas-valide', this.surRepasValide as EventListener);
+    // Before the controllers connect: the queue's first replay sends.
     this.connexion = new Connexion(this.hass);
-    this.file = new FileAttente(
-      window.localStorage,
-      (type, charge) => this.connexion!.appeler(type, charge),
-      (_action, message) => { this.queueError = message; },
-    );
-    this.pendingCount = this.file.size();
-    // Rejeu générique de ce qui traînait déjà dans le stockage local (une
-    // page précédente, une reconnexion) : aucun appelant précis n'attend le
-    // sort d'une action en particulier ici — chaque entrée porte désormais
-    // sa propre promesse (voir `FileAttente.ajouter`), donc rien à purger.
-    void this.file.rejouer().then(() => {
-      this.pendingCount = this.file!.size();
-    });
-    void this.actualiserSession();
+    super.connectedCallback();
+    window.addEventListener('resize', this.onResize);
     void this.connexion.abonner(() => {
-      // Le panier peut se vider (checkout) ou s'ouvrir depuis un autre
-      // appareil pendant qu'on range : la bannière doit suivre.
-      void this.actualiserSession();
+      // The cart can change on another device while this one shows it.
+      void this.shopping.refresh();
       this.requestUpdate();
-    }).then((desabonner) => {
-      // L'élément a pu quitter le DOM pendant que l'abonnement était en vol :
-      // disconnectedCallback s'est déjà exécuté et ne sera pas rappelé, donc
-      // stocker la fonction ici la laisserait fuiter pour toujours. On s'en
-      // sert tout de suite à la place de la garder.
-      if (this.isConnected) {
-        this.desabonner = desabonner;
-      } else {
-        desabonner();
-      }
+    }).then((unsubscribe) => {
+      // Left the DOM while subscribing: disconnectedCallback already ran and
+      // will not run again, so drop the subscription now.
+      if (this.isConnected) this.unsubscribe = unsubscribe;
+      else unsubscribe();
     });
-    window.addEventListener('online', this.auRetourDuReseau);
-    // `manger-produit` peut venir de la fiche comme du catalogue — deux
-    // écrans différents, jamais montés ensemble — donc écouté ici, sur
-    // l'hôte, plutôt que câblé à chaque enfant qui pourrait l'émettre.
-    // Listened to on the panel itself, like `manger-produit`: the receipt
-    // is opened from the shopping session, whose emitter is not always a
-    // child rendered at that moment.
-    this.addEventListener('ticket-ouvert', this.surTicketOuvert as EventListener);
-    this.addEventListener('aller-liste', this.surAllerListe);
-    this.addEventListener('manger-produit', this.surMangerProduit as EventListener);
-    this.addEventListener('consommation-enregistree', this.surConsommationEnregistree);
   }
 
   disconnectedCallback(): void {
     super.disconnectedCallback();
-    this.desabonner?.();
-    this.desabonner = undefined;
-    window.removeEventListener('online', this.auRetourDuReseau);
-    window.removeEventListener('resize', this.surRedimensionnement);
-    this.removeEventListener('recette-ouverte', this.surRecetteOuverte as EventListener);
-    this.removeEventListener('valider-repas', this.surValiderRepas as EventListener);
-    this.removeEventListener('repas-valide', this.surRepasValide as EventListener);
-    this.removeEventListener('manger-produit', this.surMangerProduit as EventListener);
-    this.removeEventListener('consommation-enregistree', this.surConsommationEnregistree);
+    this.unsubscribe?.();
+    this.unsubscribe = undefined;
+    window.removeEventListener('resize', this.onResize);
   }
 
-  private auRetourDuReseau = (): void => {
-    // Même rejeu générique qu'au démarrage (voir connectedCallback) : ce
-    // retour réseau peut faire partir des actions posées par un écran
-    // depuis longtemps démonté, personne ne réclamera leur sort — chacune
-    // le résout d'elle-même.
-    void this.file?.rejouer().then(() => {
-      this.pendingCount = this.file!.size();
-    });
+  private onResize = (): void => {
+    this.measuredWide = window.innerWidth >= 1000;
   };
 
-  /** `session/current` répond `null`, ou l'enveloppe complète
-   *  `{session, lines, totals, stores}` — jamais juste `{store}` : c'est
-   *  cette enveloppe entière que le panier et le rangement lisent. */
-  private async actualiserSession(): Promise<void> {
-    try {
-      this.session = await this.connexion!.appeler<SessionData | null>('home_stock/session/current');
-    } catch {
-      // Hors ligne : on garde la dernière bannière connue plutôt que d'en
-      // afficher une fausse.
-    }
-  }
-
-  /** Un code lu (scanner ou clavier) devient une fiche : c'est la commande
-   *  home_stock/lookup, jamais une écriture. */
-  private surCodeLu = async (evenement: CustomEvent<{ code: string }>): Promise<void> => {
-    await this.chargerFiche(evenement.detail.code);
-  };
-
-  /** Le `lookup` et l'écran qui va avec. Séparé de l'écouteur parce que la
-   *  route `/item/<code>` l'appelle aussi — mais elle, sans repousser une
-   *  entrée d'historique pour l'écran où l'on vient déjà d'arriver. */
-  private async chargerFiche(code: string, naviguer = true): Promise<void> {
-    try {
-      const result = await this.connexion!.appeler<LookupResult>(
-        'home_stock/lookup', { code });
-      this.currentLookup = result;
-      if (naviguer) this.nav.go('fiche', code);
-      else this.showScreen('fiche');
-    } catch {
-      this.lastSheet = {
-        nom: code, marque: null, image: null,
-        statut: 'Connexion indisponible — réessayez.',
-      };
-      // Un `/item/<code>` que le serveur ne sait pas résoudre n'a rien à
-      // montrer : on retombe sur le scanner, où le message ci-dessus
-      // s'affiche — en `replace`, pour ne pas piéger le bouton Retour.
-      if (!naviguer) this.nav.go('scanner', null, { replace: true });
-    }
-  }
-
-  /** La fiche a résolu l'article (créé au besoin) et dit ce qu'elle veut en
-   *  faire. En session (courses en cours), ajouter au panier ne demande rien
-   *  de plus : c'est la file hors-ligne qui l'envoie — c'est tout le sens de
-   *  son existence, le rayon d'un magasin est précisément l'endroit où le
-   *  réseau lâche. Hors session, l'article vient d'être rapporté seul :
-   *  choisir l'emplacement et la DLC revient à l'écran « rangement », vers
-   *  lequel on route directement plutôt que de laisser la valeur sur la
-   *  bannière du scanner. */
-  private surArticlePret = (evenement: CustomEvent<ReadyItem>): void => {
-    const { articleId, quantite, prixUnitaire, mode, offDroppedFields } = evenement.detail;
-    if (mode === 'panier') {
-      // Le refus (s'il y en a un) est déjà annoncé par la bannière French
-      // via `surRefus` : cet écran-ci n'a besoin de rien de plus, il ne lit
-      // pas le `sort` de `ajouter` — inutile de s'y accrocher pour rien.
-      this.file!.ajouter('home_stock/session/add_line', {
-        article_id: articleId, quantity: quantite, unit_price: prixUnitaire,
-      });
-      this.pendingCount = this.file!.size();
-      void this.file!.rejouer().then(() => {
-        this.pendingCount = this.file!.size();
-      });
-      this.lastSheet = resumeDe(this.currentLookup, 'Ajouté au panier.', offDroppedFields);
-      this.currentLookup = null;
-      this.nav.go('scanner');
-      return;
-    }
-    // Out of a trip the item sheet puts the item away itself
-    // (`fiche-rangement.ts`) and says so with `article-range`.
-  };
-
-  /** Put away from the item sheet, out of a trip: back to its opener, with
-   *  the summary on the scanner's last-sheet banner. */
-  private onPutAway = (e: CustomEvent<PutAwayDone>): void => {
-    const status = e.detail.queued ? 'Rangement en attente de réseau.' : 'Rangé dans le stock.';
-    this.lastSheet = resumeDe(this.currentLookup, status, e.detail.offDroppedFields); // policy: allow-fr
-    this.currentLookup = null; // policy: allow-fr
-    this.goUp();
-  };
-
-  /** L'écran « Courses » vient d'ouvrir ou de clore une session côté
-   *  serveur. On relit `session/current` — c'est lui la vérité, pas ce que
-   *  le panneau croyait — puis on renvoie au scanner : ouvrir une session
-   *  n'a qu'un but, scanner en rayon ; la clore n'en laisse plus aucun. */
-  private surSessionChangee = async (): Promise<void> => {
-    await this.actualiserSession();
+  /** The item sheet resolved the article. During a trip it joins the cart,
+   *  through the offline queue (a shop's aisle is where the network drops),
+   *  and the scanner comes back for the next item; its ← returns to
+   *  Courses. Out of a trip the sheet puts the item away itself
+   *  (`fiche-rangement.ts`) and says so with `article-range`. */
+  private onItemReady = (e: CustomEvent<ReadyItem>): void => {
+    const { articleId, quantite, prixUnitaire, mode, offDroppedFields } = e.detail; // policy: allow-fr
+    if (mode !== 'panier') return;
+    this.shopping.addToCart(articleId, quantite, prixUnitaire); // policy: allow-fr
+    this.details.itemDone('Ajouté au panier.', offDroppedFields);
     this.nav.go('scanner');
   };
 
-  /** La fiche ou le catalogue désignent un produit à manger : on le retient
-   *  et on bascule dessus — via `demanderNavigation`, pour que quitter un
-   *  rangement en attente prévienne d'abord, comme pour toute autre cible. */
-  private surMangerProduit = (evenement: CustomEvent<{ product_id: number; batch_id?: number }>): void => {
-    this.produitAManger = evenement.detail.product_id;
-    this.batchToEat = evenement.detail.batch_id ?? null;
-    this.demanderNavigation('consommation', evenement.detail.product_id);
+  /** Courses started or abandoned a trip: read the truth again now, and
+   *  again when the write lands if it waited for the network. Stay there. */
+  private onSessionChanged = (e: CustomEvent<{ settled: Promise<Settlement> }>): void => {
+    void this.shopping.refresh();
+    this.shopping.refreshWhenSent(e.detail.settled);
   };
 
-  /** Saved (or queued, offline): the eat screen has said so itself. Back to
-   *  whoever opened it, the way the header ← goes: Stock from the batch
-   *  sheet, the item sheet or the catalogue from theirs. */
-  private surConsommationEnregistree = (): void => {
-    this.produitAManger = null;
-    this.batchToEat = null;
-    this.goUp();
-  };
-
-  /** Le panier et le rangement écrivent directement dans la file (chacun
-   *  leurs propres actions : quantité, prix, suppression, checkout,
-   *  store_line…) : c'est ce signal qui tient le compteur affiché à jour,
-   *  plutôt qu'un panneau qui devrait connaître le détail de leurs écritures. */
-  private surFileChangee = (): void => {
-    this.pendingCount = this.file!.size();
-  };
-
-  /** La recette ouverte en vue cuisine, et le repas en cours de validation.
-   *  Retenus ici parce que `recette` et `validation` n'ont pas de bouton de
-   *  navigation : on y entre depuis une liste ou depuis le planning, comme
-   *  `fiche` et `consommation` au lot 2. */
-  /** La largeur RÉELLEMENT mesurée : `window.innerWidth >= 1000`, relevée à
-   *  chaque `resize`. Mesurée, jamais déduite d'un agent utilisateur — c'est
-   *  aussi ce qui la rend vraie hors du panneau Home Assistant, dans le
-   *  harnais du vérificateur de rendu, qui ne fournit aucun `narrow`. */
-  @state() private largeMesuree = typeof window !== 'undefined' && window.innerWidth >= 1000;
-
-  /** Vrai au-delà de 1000 px de large — sauf si l'hôte affirme être étroit.
-   *
-   *  Home Assistant fournit `narrow` au panneau depuis toujours et ne s'en
-   *  était jamais servi : la barre latérale dépliée sur une tablette large
-   *  laisse au panneau bien moins que `innerWidth`, et une mise en page dense
-   *  écrasée dans 400 px est pire que la mise en page étroite qu'elle
-   *  remplace. L'hôte gagne donc contre la mesure, jamais l'inverse. */
-  get large(): boolean {
-    return this.largeMesuree && !this.narrow;
-  }
-
-  private surRedimensionnement = () => {
-    this.largeMesuree = window.innerWidth >= 1000;
-  };
-
-  /** The open receipt, and whether a reading entity is set. Opened from
-   *  Courses (a new photo, `ticket-ouvert`) or from a row of Plus → Tickets
-   *  (`ticket-choisi`, loaded by id). */
-  @state() ticketOuvert: ReceiptData | null = null;
-  @state() agentTicketConfigure = true;
-
-  private surAllerListe = (): void => {
-    this.demanderNavigation('liste');
-  };
-
-  private surTicketOuvert = (e: CustomEvent<{ ticket: ReceiptData | null;
-                                              agent_configure?: boolean }>): void => {
-    this.ticketOuvert = e.detail.ticket;
-    this.agentTicketConfigure = e.detail.agent_configure ?? true;
-    // `null` when photographing a receipt that does not exist yet: no
-    // `/receipt/<id>` names it, so `Navigator.go` leaves the URL alone.
-    this.demanderNavigation('ticket', e.detail.ticket?.id ?? null);
-  };
-
-  @state() recetteOuverte: number | null = null;
-  @state() repasDeLaRecette: number | null = null;
-  @state() repasAValider: number | null = null;
-
-  private surRecetteOuverte = (e: CustomEvent) => {
-    this.recetteOuverte = e.detail.recipe_id;
-    this.repasDeLaRecette = e.detail.meal_id ?? null;
-    this.demanderNavigation('recette', e.detail.recipe_id);
-  };
-
-  private surValiderRepas = (e: CustomEvent) => {
-    this.repasAValider = e.detail.meal_id;
-    this.demanderNavigation('validation', e.detail.meal_id);
-  };
-
-  private surRepasValide = () => {
-    this.repasAValider = null;
-    this.demanderNavigation('planning');
-  };
-
-  /** Changes screen. The parent of the shown screen is reached by popping
-   *  (see `Navigator.go`), so the header back button, closing a recipe and
-   *  a validated meal all go up the same way. */
-  private demanderNavigation(cible: Ecran, param: string | number | null = null): void {
-    this.nav.go(cible, param);
-  }
-
-  /** A row of Plus → Tickets: load that receipt, and open it. */
-  private surTicketChoisi = (e: CustomEvent<{ receipt_id: number }>): void => {
-    void this.chargerTicket(e.detail.receipt_id);
-    this.demanderNavigation('ticket', e.detail.receipt_id);
+  private onFinish = (e: CustomEvent<FinishedTrip>): void => {
+    this.shopping.finish(e.detail);
   };
 
   /** The header ←: one level up (to the opener, for a contextual screen). */
@@ -438,107 +181,83 @@ export class PanneauGardeManger extends LitElement {
     this.nav.back(this.ecran);
   };
 
-  /** The bar's badge on « Courses »: the cart in progress. What a trip left
-   *  to put away is on the Stock tab's « À ranger » card. */
-  private get pastilles(): Partial<Record<TabId, number>> {
-    return { shopping: this.session?.session?.state === 'shopping' ? this.session.totals.lines : 0 };
-  }
-
-  /** The floating Scan button, on the three working tabs (the spec's
-   *  structure section): list, stock and shopping. The more tab has nothing
-   *  to do with what it would read. */
-  private get actionPrimaire(): { icon: IconName; label: string; text: string } | null {
+  /** The floating Scan button, on the three working tabs (list, stock,
+   *  shopping). The « more » tab has nothing to do with what it reads. */
+  private get primaryAction(): { icon: IconName; label: string; text: string } | null {
     const offered = this.nav.tabFor(this.ecran) !== 'more' && this.ecran !== 'scanner';
     return offered ? { icon: 'scan', label: 'Scanner un article', text: 'Scanner' } : null;
   }
 
   /** A tab leads to ITS root, never to the screen one came from: that is
    *  what makes the bar predictable. */
-  private surOngletChoisi = (evenement: CustomEvent<{ tab: TabId }>): void => {
-    const tab = TABS.find((t) => t.id === evenement.detail.tab);
-    if (tab) this.demanderNavigation(tab.root);
-  };
-
-  private onErrorAcknowledged = (): void => {
-    this.queueError = null;
+  private onTab = (e: CustomEvent<{ tab: TabId }>): void => {
+    const tab = TABS.find((t) => t.id === e.detail.tab);
+    if (tab) this.nav.go(tab.root);
   };
 
   static styles = [tokens, shellStyles];
 
   render() {
+    const d = this.details;
     return renderShell({
-      current: this.ecran, tab: this.nav.tabFor(this.ecran), hass: this.hass, narrow: this.narrow, large: this.large,
-      pending: this.pendingCount, error: this.queueError,
-      badges: this.pastilles, action: this.actionPrimaire,
+      current: this.ecran, tab: this.nav.tabFor(this.ecran), hass: this.hass, narrow: this.narrow,
+      large: this.large, pending: this.queue.pending, error: this.queue.error,
+      badges: { shopping: this.shopping.badge }, action: this.primaryAction,
       // The item sheet leaves the screen to the camera: no tab bar. The
-      // header stays — `/item/<code>` is a shareable URL and the deliberate
-      // target of the leave confirmation, so it needs a way out.
+      // header stays: `/item/<code>` is a shareable URL, it needs a way out.
       fullScreen: this.ecran === 'fiche',
       content: renderScreen({
-        screen: this.ecran, hass: this.hass, connexion: this.connexion, file: this.file,
-        pending: this.pendingCount, large: this.large, session: this.session,
-        lookup: this.currentLookup, lastSheet: this.lastSheet,
-        productToEat: this.produitAManger,
-        batchToEat: this.batchToEat,
-        recipe: this.recetteOuverte, recipeMeal: this.repasDeLaRecette,
-        mealToValidate: this.repasAValider,
-        receipt: this.ticketOuvert, receiptAgentConfigured: this.agentTicketConfigure,
+        screen: this.ecran, hass: this.hass, connexion: this.connexion, file: this.queue.file,
+        pending: this.queue.pending, large: this.large, session: this.shopping.session,
+        finishedTrip: this.shopping.finished, lookup: d.lookup, lastSheet: d.lastSheet,
+        productToEat: d.productToEat, batchToEat: d.batchToEat,
+        recipe: d.recipe, recipeMeal: d.recipeMeal, mealToValidate: d.mealToValidate,
+        receipt: d.receipt, receiptAgentConfigured: d.receiptAgentConfigured,
+        receiptSessionId: d.receiptSessionId,
         on: {
-          queueChanged: this.surFileChangee, codeRead: this.surCodeLu,
-          itemReady: this.surArticlePret, sessionChanged: this.surSessionChangee,
-          putAway: this.onPutAway,
-          recipeClosed: this.goUp, navigate: (screen) => this.demanderNavigation(screen),
-          receiptChosen: this.surTicketChoisi,
+          queueChanged: this.queue.changed, codeRead: d.onCodeRead,
+          itemReady: this.onItemReady, sessionChanged: this.onSessionChanged,
+          putAway: d.onPutAway, finish: this.onFinish, finishedClosed: this.shopping.close,
+          recipeClosed: this.goUp, navigate: (screen) => this.nav.go(screen),
+          receiptChosen: d.onReceiptChosen,
         },
       }),
       on: {
-        tab: this.surOngletChoisi,
-        action: () => this.demanderNavigation('scanner'),
+        tab: this.onTab,
+        action: () => this.nav.go('scanner'),
         back: this.goUp,
-        errorAcknowledged: this.onErrorAcknowledged,
+        errorAcknowledged: this.queue.acknowledge,
       },
     });
   }
 
-  /** Les références de `hass` qui témoignent d’un changement de THÈME, à la
-   *  dernière mesure. Voir `themeAChange`. */
-  private empreinteTheme: readonly unknown[] = [];
+  /** The `hass` references that witness a THEME change, at the last look.
+   *  HA replaces `hass` on every state change of the house (several times a
+   *  second on the kitchen tablet), but `themes` and `selectedTheme` only
+   *  when the theme really moves: comparing references is enough, and free.
+   *  `darkMode` is compared on its own: a light/dark switch changes the
+   *  value without changing the object that carries it. */
+  private themePrint: readonly unknown[] = [];
 
-  /** Home Assistant remplace l’objet `hass` à CHAQUE changement d’état de la
-   *  maison — sur la tablette de la cuisine, plusieurs fois par seconde. Or
-   *  `appliquerCouleursDeTexte` n’est pas gratuit : il monte une sonde dans
-   *  l’hôte et lit son `color` calculé, ce qui force un recalcul de style
-   *  synchrone, deux fois (une par paire). Rejouer ça sur chaque état de
-   *  lampe était du travail pur perte.
-   *
-   *  HA, lui, ne remplace `hass.themes` et `hass.selectedTheme` que quand le
-   *  thème bouge vraiment : une comparaison de RÉFÉRENCES suffit, et elle ne
-   *  coûte rien. `darkMode` est comparé à part parce qu’une bascule
-   *  clair/sombre change la valeur sans changer l’objet qui la porte. */
-  private themeAChange(): boolean {
-    const empreinte = [this.hass?.themes, this.hass?.themes?.darkMode, this.hass?.selectedTheme];
-    const change = empreinte.length !== this.empreinteTheme.length
-      || empreinte.some((valeur, i) => valeur !== this.empreinteTheme[i]);
-    this.empreinteTheme = empreinte;
-    return change;
+  private themeChanged(): boolean {
+    const print = [this.hass?.themes, this.hass?.themes?.darkMode, this.hass?.selectedTheme];
+    const changed = print.length !== this.themePrint.length
+      || print.some((value, i) => value !== this.themePrint[i]);
+    this.themePrint = print;
+    return changed;
   }
 
   firstUpdated(): void {
-    // Pas dans `connectedCallback` : la sonde de `on-color` a besoin de la
-    // feuille adoptée pour résoudre `var(--hs-accent)`, et elle n’existe
-    // qu’après le premier rendu.
-    appliquerCouleursDeTexte(this);
-    // Prend l’empreinte du thème AU MONTAGE : sans ça, le `updated()` du même
-    // cycle de vie la verrait vide, la croirait changée, et referait le calcul
-    // une seconde fois pour rien.
-    this.themeAChange();
+    // Not in connectedCallback: the on-color probe needs the adopted sheet
+    // to resolve `var(--hs-accent)`, which exists after the first render.
+    // The print is taken now, or this cycle's `updated()` would redo it.
+    appliquerCouleursDeTexte(this); // policy: allow-fr (existing name)
+    this.themeChanged();
   }
 
-  updated(changees: PropertyValues): void {
-    // Le thème peut changer sous nos pieds (bascule clair/sombre, changement
-    // de thème dans le profil) : HA repasse alors un nouvel objet `hass`. Mais
-    // il en repasse un à chaque état de la maison — d’où le filtre.
-    // `on-color.ts` ne pose rien s’il ne sait pas lire.
-    if (changees.has('hass') && this.themeAChange()) appliquerCouleursDeTexte(this);
+  updated(changed: PropertyValues): void {
+    // Measuring the text colours forces a synchronous style recalculation:
+    // only when the theme moved, not on every lamp's state.
+    if (changed.has('hass') && this.themeChanged()) appliquerCouleursDeTexte(this); // policy: allow-fr
   }
 }

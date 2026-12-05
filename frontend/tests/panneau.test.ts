@@ -65,10 +65,17 @@ async function ongletsAffiches(element: any): Promise<string[]> {
     .map((b: any) => b.querySelector('span').textContent.trim());
 }
 
+/** What a fake answers to a message its test does not care about: with no
+ *  trip open the server answers `session/current` with `null`, never `{}`. */
+function answerByDefault(msg: { type: string }): unknown {
+  return msg.type === 'home_stock/session/current' ? null : {};
+}
+
 function hassFactice(surAbonnement: () => Promise<() => void>): Hass {
   return {
     connection: {
-      sendMessagePromise: vi.fn().mockResolvedValue({}),
+      sendMessagePromise: vi.fn().mockImplementation((msg: { type: string }) =>
+        Promise.resolve(answerByDefault(msg))),
       subscribeMessage: vi.fn().mockImplementation(surAbonnement),
     },
     language: 'fr',
@@ -210,7 +217,7 @@ describe('panneau : le scan devient une fiche, avec le bon mode', () => {
     const hass = hassAvecReponses((msg: any) => {
       if (msg.type === 'home_stock/session/current') return Promise.resolve(sessionOuverte('shopping', 'Leclerc'));
       if (msg.type === 'home_stock/lookup') return Promise.resolve(RESULTAT_FACTICE);
-      return Promise.resolve({});
+      return Promise.resolve(answerByDefault(msg));
     });
     const element = monter(hass);
     await laisserPasserLesMicrotaches();
@@ -231,7 +238,7 @@ describe('panneau : le scan devient une fiche, avec le bon mode', () => {
     const hass = hassAvecReponses((msg: any) => {
       if (msg.type === 'home_stock/session/current') return Promise.resolve(null);
       if (msg.type === 'home_stock/lookup') return Promise.resolve(RESULTAT_FACTICE);
-      return Promise.resolve({});
+      return Promise.resolve(answerByDefault(msg));
     });
     const element = monter(hass);
     await laisserPasserLesMicrotaches();
@@ -253,7 +260,7 @@ describe('panneau : le scan devient une fiche, avec le bon mode', () => {
         return Promise.resolve(sessionOuverte('to_store', 'Leclerc', [{ ...LIGNE_SESSION }]));
       }
       if (msg.type === 'home_stock/lookup') return Promise.resolve(RESULTAT_FACTICE);
-      return Promise.resolve({});
+      return Promise.resolve(answerByDefault(msg));
     });
     const element = monter(hass);
     await laisserPasserLesMicrotaches();
@@ -276,7 +283,7 @@ describe('panel: out of a trip, the item sheet puts the item away itself', () =>
       if (msg.type === 'home_stock/session/current') return Promise.resolve(null);
       if (msg.type === 'home_stock/lookup') return Promise.resolve(RESULTAT_FACTICE);
       if (msg.type === 'home_stock/stock/add') return Promise.resolve({ batch_id: 77 });
-      return Promise.resolve({});
+      return Promise.resolve(answerByDefault(msg));
     });
     const element = document.createElement('home-stock-panel') as HTMLElement & {
       hass: Hass; updateComplete: Promise<boolean>; ecran: string;
@@ -347,7 +354,7 @@ describe('panneau : l’ajout au panier passe par la file hors-ligne', () => {
       if (msg.type === 'home_stock/session/current') return Promise.resolve(sessionOuverte('shopping', null));
       if (msg.type === 'home_stock/lookup') return Promise.resolve(RESULTAT_FACTICE);
       if (msg.type === 'home_stock/session/add_line') return Promise.reject(new Error('hors ligne'));
-      return Promise.resolve({});
+      return Promise.resolve(answerByDefault(msg));
     });
     const { element, fiche } = await monterSurLaFiche(hass);
 
@@ -405,7 +412,7 @@ describe('panneau : un refus du serveur sur une écriture en file remonte en fra
       if (msg.type === 'home_stock/session/add_line') {
         return Promise.reject({ code: 'shopping_refused', message: 'Cette ligne est déjà rangée.' });
       }
-      return Promise.resolve({});
+      return Promise.resolve(answerByDefault(msg));
     });
     const element = document.createElement('home-stock-panel') as HTMLElement & {
       hass: Hass; updateComplete: Promise<boolean>;
@@ -473,7 +480,7 @@ describe('panneau : le catalogue et les réglages sont toujours atteignables', (
       if (msg.type === 'home_stock/stock/view_settings') {
         return Promise.resolve({ expiration_alert_days: 3, today: '2026-12-05' });
       }
-      return Promise.resolve({});
+      return Promise.resolve(answerByDefault(msg));
     });
     const element = monter(hass);
     await laisserPasserLesMicrotaches();
@@ -496,7 +503,7 @@ describe('panneau : le catalogue et les réglages sont toujours atteignables', (
       if (msg.type === 'home_stock/session/current') return Promise.resolve(null);
       if (msg.type === 'home_stock/aisles/list') return Promise.resolve({ aisles: [] });
       if (msg.type === 'home_stock/locations/list') return Promise.resolve({ locations: [] });
-      return Promise.resolve({});
+      return Promise.resolve(answerByDefault(msg));
     });
     const element = monter(hass);
     await laisserPasserLesMicrotaches();
@@ -545,7 +552,7 @@ describe('panneau : le journal et l’écran « manger »', () => {
           end: '2026-08-22T02:00:00', entries: [],
           totals: { kcal: 0, cost: 0, waste_cost: 0, unvalued: 0 } });
       }
-      return Promise.resolve({});
+      return Promise.resolve(answerByDefault(msg));
     });
     const element = document.createElement('home-stock-panel') as HTMLElement & {
       hass: Hass; updateComplete: Promise<boolean>; ecran: string;
@@ -597,7 +604,7 @@ describe('panneau : le journal et l’écran « manger »', () => {
           totals: { kcal: 0, cost: 0, waste_cost: 0, unvalued: 0 } });
       }
       if (msg.type === 'home_stock/journal/series') return Promise.resolve({ granularity: 'day', buckets: [] });
-      return Promise.resolve({});
+      return Promise.resolve(answerByDefault(msg));
     });
     const element = document.createElement('home-stock-panel') as HTMLElement & {
       hass: Hass; updateComplete: Promise<boolean>; ecran: string;
@@ -649,7 +656,7 @@ describe('<home-stock-panel> — navigation du lot 3', () => {
           blocking: [],
         });
       }
-      return Promise.resolve({});
+      return Promise.resolve(answerByDefault(msg));
     });
     const element = document.createElement('home-stock-panel') as any;
     element.hass = hass;
@@ -765,7 +772,7 @@ describe('panneau : les deux écrans du lot 5', () => {
       if (msg.type === 'home_stock/batteries/list') return Promise.resolve({ batteries: [] });
       if (msg.type === 'home_stock/batteries/discover') return Promise.resolve({ sensors: [] });
       if (msg.type === 'home_stock/equipment/list') return Promise.resolve({ equipment: [] });
-      return Promise.resolve({});
+      return Promise.resolve(answerByDefault(msg));
     });
     const element = document.createElement('home-stock-panel') as HTMLElement & {
       hass: Hass; updateComplete: Promise<boolean>; ecran: string;
@@ -878,7 +885,7 @@ const REPONSES_VIDES: Record<string, unknown> = {
 
 const BALISE_ECRAN: Record<string, string> = {
   scanner: 'home-stock-scanner', fiche: 'home-stock-fiche', stock: 'home-stock-stock',
-  courses: 'home-stock-session', plus: 'home-stock-plus',
+  courses: 'home-stock-courses', plus: 'home-stock-plus',
   catalogue: 'home-stock-catalogue', reglages: 'home-stock-reglages',
   consommation: 'home-stock-consommation', journal: 'home-stock-journal',
   recettes: 'home-stock-recettes', recette: 'home-stock-recette',

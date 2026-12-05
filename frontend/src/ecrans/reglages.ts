@@ -27,7 +27,7 @@ import { customElement, property, state } from 'lit/decorators.js';
 import type { Connexion } from '../connexion';
 import type { FileAttente } from '../file-attente';
 import type { Emplacement } from '../stock-groupes';
-import type { Magasin } from './panier';
+import type { Store as Magasin } from '../courses-etat';
 import { tokens } from '../shell/ui/tokens';
 
 /** Un rayon dans le parcours d'UN magasin, tel que `home_stock/store/aisles`
