@@ -1,45 +1,25 @@
-// policy: allow-long-file -- 893 lines (915 before history moved to shell/navigation.ts).
-// Splitting the panel along its screens is its own change.
-import { LitElement, html, css, nothing, type PropertyValues } from 'lit';
+// policy: allow-long-file -- 701 lines (893 before the shell and the screen switch moved
+// to shell/layout.ts and screens.ts). What is left is one controller: route ⇄ state, the
+// offline queue, the session and the put-away guard; splitting it further is Task 10's job.
+import { LitElement, nothing, type PropertyValues } from 'lit';
 import { customElement, property, state } from 'lit/decorators.js';
 import { Connexion, type Hass } from './connexion';
 import { FileAttente } from './file-attente';
-import './ecrans/scanner';
-import './ecrans/fiche';
-import './ecrans/panier';
-import './ecrans/session';
-import './ecrans/rangement';
-import './ecrans/catalogue';
-import './ecrans/reglages';
-import './ecrans/consommation';
-import './ecrans/journal';
-import './ecrans/recettes';
-import './ecrans/recette';
-import './ecrans/validation';
-import './ecrans/planning';
-import './ecrans/piles';
-import './ecrans/equipements';
-import './ecrans/liste';
-import './ecrans/ticket';
 import type { ResumeDerniereFiche } from './ecrans/scanner';
 import type { ArticlePret, ResultatLookup, UniteBase } from './ecrans/fiche';
 import type { DonneesSession } from './ecrans/panier';
 import type { DonneesTicket } from './ecrans/ticket';
 import type { LigneRangement, LigneRangementAutonome, LigneRangementSession } from './ecrans/rangement';
-import './shell/nav-bar';
-import './shell/header';
-import { primeHaComponents } from './shell/ui/ha-available';
+import { renderScreen } from './screens';
+import { renderLeaveConfirmation, renderShell, shellStyles } from './shell/layout';
 import { appliquerCouleursDeTexte } from './shell/ui/on-color';
 import { tokens } from './shell/ui/tokens';
-import { FAMILIES, familyOf, parentOf, type FamilyId } from './shell/destinations';
+import { TABS, parentOf, tabOf, type Ecran, type TabId } from './shell/destinations';
 import { Navigator } from './shell/navigation';
 import { DEFAULT_SCREEN, parsePath } from './shell/router';
 import type { IconName } from './shell/ui/icons';
 
-export type Ecran = 'scanner' | 'fiche' | 'panier' | 'rangement' | 'session'
-  | 'catalogue' | 'reglages' | 'consommation' | 'journal'
-  | 'recettes' | 'recette' | 'planning' | 'validation'
-  | 'piles' | 'equipements' | 'liste' | 'ticket';
+export type { Ecran } from './shell/destinations';
 
 /** Ce que la bannière et la dernière-fiche affichent : un résumé, pas la
  *  réponse brute de `lookup`. */
@@ -187,7 +167,13 @@ export class PanneauGardeManger extends LitElement {
       this.nav.go(DEFAULT_SCREEN, null, { replace: true });
       return;
     }
-    this.showScreen(route.screen);
+    if (route.legacy) {
+      // A pre-four-tabs URL (bookmark, automation): right screen, old path.
+      // Rewritten in place, never pushed: the user did not move.
+      this.nav.go(route.screen, route.param, { replace: true });
+    } else {
+      this.showScreen(route.screen);
+    }
     this.applyRouteParam(route.screen, route.param);
   }
 
@@ -197,7 +183,13 @@ export class PanneauGardeManger extends LitElement {
    *  et bien mieux que ce qu'un segment d'URL peut en dire — un ticket
    *  arrive en objet complet, un identifiant demande un aller-retour. */
   private applyRouteParam(ecran: Ecran, param: string | null): void {
-    if (param === null) return;
+    if (param === null) {
+      // Opened bare from its URL (`/more/receipt`, `/more/eat`): whatever a
+      // previous gesture left there is not what this URL names.
+      if (ecran === 'ticket') { this.ticketOuvert = null; this.agentTicketConfigure = true; }
+      else if (ecran === 'consommation') this.produitAManger = null;
+      return;
+    }
     if (ecran === 'recette') this.recetteOuverte = Number(param);
     else if (ecran === 'validation') this.repasAValider = Number(param);
     else if (ecran === 'consommation') this.produitAManger = Number(param);
@@ -233,11 +225,6 @@ export class PanneauGardeManger extends LitElement {
 
   connectedCallback(): void {
     super.connectedCallback();
-    // Une seule tentative, au montage du panneau : si Home Assistant sait
-    // charger son chunk Lovelace, les enveloppes rendront `<ha-card>` plutôt
-    // que leur repli. Sinon (tablette cuisine, ouverture directe), le repli
-    // est correct et rien n'échoue.
-    primeHaComponents();
     window.addEventListener('resize', this.surRedimensionnement);
     // Écoutés sur l'hôte, pas sur chaque enfant : `recette-ouverte` est émis
     // par la liste ET par le planning, et les deux événements remontent
@@ -604,249 +591,70 @@ export class PanneauGardeManger extends LitElement {
     this.cheminArme = null;
   };
 
-  /** Les pastilles de la barre : un seul compte, sur « Courses ». Ce qui
-   *  attend un geste, c'est ce qu'on a rapporté et pas encore rangé — sinon,
-   *  à défaut, le panier en cours. Jamais les deux additionnés : ce sont deux
-   *  choses différentes, et un chiffre qui mêle les deux ne veut rien dire. */
-  private get pastilles(): Partial<Record<FamilyId, number>> {
+  /** The bar's badges: one count, on « Courses ». What waits for a gesture
+   *  is what was brought back and not put away yet — failing that, the cart
+   *  in progress. Never both added: they are different things. */
+  private get pastilles(): Partial<Record<TabId, number>> {
     const aRanger = this.lignesARanger.length;
     const enPanier = this.session?.session?.state === 'shopping'
       ? this.session.totals.lines : 0;
     return { shopping: aRanger || enPanier };
   }
 
+  /** The floating Scan button, on the three working tabs (spec
+   *  « Structure »): Liste, Stock and Courses. Plus has nothing to do with
+   *  what it would read. */
   private get actionPrimaire(): { icon: IconName; label: string; text: string } | null {
-    // Le scan sert aux Courses — rapporter un article, au panier ou au
-    // rangement — ET au Stock : un code lu depuis le catalogue mène à la même
-    // fiche, d'où l'on déclare une consommation. Le réserver aux Courses
-    // obligeait à changer de famille pour scanner un produit qu'on tient
-    // déjà dans la main. Ailleurs (Cuisine, Maison) il n'aurait rien à faire
-    // de ce qu'il lirait.
-    const famille = familyOf(this.ecran);
-    const offert = famille === 'shopping' || famille === 'stock';
-    return offert && this.ecran !== 'scanner'
-      ? { icon: 'scan', label: 'Scanner un article', text: 'Scanner' } : null;
+    const offered = tabOf(this.ecran) !== 'more' && this.ecran !== 'scanner';
+    return offered ? { icon: 'scan', label: 'Scanner un article', text: 'Scanner' } : null;
   }
 
-  private rendreConfirmationQuitter() {
-    return html`
-      <div class="confirmation-quitter-rangement">
-        <p>
-          Des articles rapportés seuls n’ont pas encore été rangés : ils seront perdus si vous quittez
-          maintenant.
-        </p>
-        <button class="confirmer-quitter" @click=${this.confirmerNavigation}>Quitter quand même</button>
-        <button class="annuler-quitter" @click=${this.annulerNavigation}>Rester ici</button>
-      </div>
-    `;
-  }
-
-  /** La famille choisie mène à SA racine, jamais à l’écran d’où l’on
-   *  vient : c’est ce qui rend la barre prévisible. */
-  private surFamilleChoisie = (evenement: CustomEvent<{ family: FamilyId }>): void => {
-    const famille = FAMILIES.find((f) => f.id === evenement.detail.family);
-    if (famille) this.demanderNavigation(famille.root);
+  /** A tab leads to ITS root, never to the screen one came from: that is
+   *  what makes the bar predictable. */
+  private surOngletChoisi = (evenement: CustomEvent<{ tab: TabId }>): void => {
+    const tab = TABS.find((t) => t.id === evenement.detail.tab);
+    if (tab) this.demanderNavigation(tab.root);
   };
 
   private surErreurAcquittee = (): void => {
     this.erreurFile = null;
   };
 
-  static styles = [tokens, css`
-    :host { display: block; height: 100%; background: var(--hs-surface-2); }
-    /* Ordre du DOM : la barre AVANT la colonne, pour que le rail se pose
-       naturellement à gauche en row. En column-reverse, la barre repasse en
-       bas de l’écran sans quitter sa place dans le DOM — donc sans casser
-       l’ordre de tabulation, et sans dvh ni :has(), absents de Chrome 100
-       (la tablette de la cuisine). */
-    /* position: relative — la confirmation de départ se pose EN SURCOUCHE
-       par-dessus, sans démonter l'écran en dessous (voir render). */
-    .coquille { position: relative; display: flex; flex-direction: column-reverse; height: 100%; }
-    .coquille.large { flex-direction: row; }
-    .colonne { flex: 1; display: flex; flex-direction: column; min-height: 0; }
-    .contenu { flex: 1; overflow-y: auto; }
-    .navigation { flex: 0 0 auto; }
-    /* Une surcouche opaque, qui couvre AUSSI la barre : tant qu'un départ est
-       armé, aucune autre destination n'est à un doigt de distance. Pas de
-       dialog natif : Chrome 100 (la tablette de la cuisine) ne l'a pas. Pas
-       d'inset non plus, les quatre côtés se disent très bien. */
-    .confirmation-quitter-rangement {
-      position: absolute; top: 0; right: 0; bottom: 0; left: 0; z-index: 2;
-      display: flex; flex-direction: column; justify-content: center;
-      gap: var(--hs-space-2);
-      padding: var(--hs-space-3);
-      background: var(--hs-surface); color: var(--hs-text);
-    }
-    .confirmation-quitter-rangement p { margin: 0; }
-    .confirmer-quitter, .annuler-quitter {
-      min-height: var(--hs-touch); width: 100%;
-      border-radius: var(--hs-radius-s); border: none; font-size: 0.95rem;
-      font-family: var(--hs-font); cursor: pointer;
-    }
-    /* Bordure, pas aplat : aucun texte ne tient 4,5:1 sur --hs-danger sous le
-       thème HA par défaut (spec § 6.1 ter). Ce qui protège ce geste, c’est
-       qu’il demande deux appuis — pas sa couleur. */
-    .confirmer-quitter {
-      background: var(--hs-surface); color: var(--hs-text);
-      border: 2px solid var(--hs-danger);
-    }
-    .annuler-quitter { background: var(--hs-accent); color: var(--hs-on-accent); }
-  `];
-
-  private rendreEcran() {
-    if (this.ecran === 'fiche' && this.resultatCourant) {
-      return html`
-        <home-stock-fiche .resultat=${this.resultatCourant}
-          .mode=${this.session?.session?.state === 'shopping' ? 'panier' : 'rangement'}
-          .connexion=${this.connexion} .file=${this.file} @article-pret=${this.surArticlePret}>
-        </home-stock-fiche>`;
-    }
-    if (this.ecran === 'panier' && this.session) {
-      return html`
-        <home-stock-panier .donnees=${this.session} .connexion=${this.connexion}
-          .money=${this.connexion?.money()}
-          .file=${this.file} .enAttente=${this.enAttente} @file-changee=${this.surFileChangee}>
-        </home-stock-panier>`;
-    }
-    if (this.ecran === 'rangement') {
-      return html`
-        <home-stock-rangement .lignes=${this.lignesARanger} .connexion=${this.connexion} .file=${this.file}
-          .enAttente=${this.enAttente}
-          @ligne-autonome-rangee=${this.surLigneAutonomeRangee} @termine=${this.surRangementTermine}
-          @file-changee=${this.surFileChangee}>
-        </home-stock-rangement>`;
-    }
-    if (this.ecran === 'session') {
-      return html`
-        <home-stock-session .donnees=${this.session} .connexion=${this.connexion}
-          .money=${this.connexion?.money()}
-          .file=${this.file} .enAttente=${this.enAttente}
-          @session-changee=${this.surSessionChangee} @file-changee=${this.surFileChangee}
-          >
-        </home-stock-session>`;
-    }
-    if (this.ecran === 'catalogue') {
-      return html`
-        <home-stock-catalogue .connexion=${this.connexion} .file=${this.file} .enAttente=${this.enAttente}
-          .large=${this.large} @file-changee=${this.surFileChangee}>
-        </home-stock-catalogue>`;
-    }
-    if (this.ecran === 'reglages') {
-      return html`
-        <home-stock-reglages .connexion=${this.connexion} .file=${this.file} .enAttente=${this.enAttente}
-          .large=${this.large} @file-changee=${this.surFileChangee}>
-        </home-stock-reglages>`;
-    }
-    if (this.ecran === 'consommation') {
-      return html`
-        <home-stock-consommation .connexion=${this.connexion} .file=${this.file}
-          .productId=${this.produitAManger}>
-        </home-stock-consommation>`;
-    }
-    if (this.ecran === 'journal') {
-      return html`
-        <home-stock-journal .connexion=${this.connexion} .file=${this.file}
-          .money=${this.connexion?.money()}
-          .large=${this.large} @file-changee=${this.surFileChangee}>
-        </home-stock-journal>`;
-    }
-    if (this.ecran === 'recettes') {
-      return html`
-        <home-stock-recettes .connexion=${this.connexion} .file=${this.file}
-          .enAttente=${this.enAttente} @file-changee=${this.surFileChangee}>
-        </home-stock-recettes>`;
-    }
-    if (this.ecran === 'recette' && this.recetteOuverte !== null) {
-      return html`
-        <home-stock-recette .connexion=${this.connexion} .file=${this.file}
-          .recipeId=${this.recetteOuverte} .mealId=${this.repasDeLaRecette}
-          @recette-fermee=${this.goUp}>
-        </home-stock-recette>`;
-    }
-    if (this.ecran === 'validation' && this.repasAValider !== null) {
-      return html`
-        <home-stock-validation .connexion=${this.connexion} .file=${this.file}
-          .mealId=${this.repasAValider} @file-changee=${this.surFileChangee}>
-        </home-stock-validation>`;
-    }
-    if (this.ecran === 'planning') {
-      return html`
-        <home-stock-planning .connexion=${this.connexion} .file=${this.file}
-          .hass=${this.hass}
-          .large=${this.large} @file-changee=${this.surFileChangee}>
-        </home-stock-planning>`;
-    }
-    if (this.ecran === 'piles') {
-      return html`
-        <home-stock-piles .connexion=${this.connexion} .file=${this.file}
-          .large=${this.large} @file-changee=${this.surFileChangee}>
-        </home-stock-piles>`;
-    }
-    if (this.ecran === 'equipements') {
-      return html`
-        <home-stock-equipements .connexion=${this.connexion} .file=${this.file}
-          .large=${this.large} @file-changee=${this.surFileChangee}>
-        </home-stock-equipements>`;
-    }
-    if (this.ecran === 'liste') {
-      return html`
-        <home-stock-liste .connexion=${this.connexion} .file=${this.file}
-          .money=${this.connexion?.money()}
-          .enAttente=${this.enAttente} .large=${this.large} @file-changee=${this.surFileChangee}>
-        </home-stock-liste>`;
-    }
-    if (this.ecran === 'ticket') {
-      return html`
-        <home-stock-ticket .connexion=${this.connexion} .file=${this.file}
-          .money=${this.connexion?.money()}
-          .enAttente=${this.enAttente} .ticket=${this.ticketOuvert}
-          .agentConfigure=${this.agentTicketConfigure} .large=${this.large}
-          @file-changee=${this.surFileChangee}>
-        </home-stock-ticket>`;
-    }
-    return html`
-      <home-stock-scanner .session=${this.session?.session ? { store: this.session.session.store } : null}
-        .money=${this.connexion?.money()}
-        .derniereFiche=${this.derniereFiche} .enAttente=${this.enAttente} @code-lu=${this.surCodeLu}>
-      </home-stock-scanner>`;
-  }
+  static styles = [tokens, shellStyles];
 
   render() {
-    // La fiche laisse l’écran à la caméra : sa barre de navigation reste
-    // masquée, et l’en-tête y passe en `compact` (titre, retour, bannière —
-    // pas de ligne secondaire).
-    //
-    // Mais l’en-tête, LUI, revient. La fiche n’est plus un cul-de-sac de
-    // passage : `/item/<code>` est une URL partageable, et c’est la cible
-    // délibérée de « Quitter quand même ». Sans en-tête, et sous la contrainte
-    // « aucun geste de navigation » (pas de balayage, pas de bouton système),
-    // on y entrait sans plus pouvoir en sortir — l’écran n’émet que
-    // `article-pret` et `manger-produit`, jamais un retour. Le retour de
-    // l’en-tête ramène à la racine de la famille, comme partout ailleurs.
-    const pleinEcran = this.ecran === 'fiche';
-    return html`
-      <div class="coquille ${this.large ? 'large' : ''}">
-        ${pleinEcran ? nothing : html`
-        <hs-nav-bar class="navigation" .current=${this.ecran} .rail=${this.large}
-          .badges=${this.pastilles} .action=${this.actionPrimaire}
-          @famille-choisie=${this.surFamilleChoisie}
-          @action-primaire=${() => this.demanderNavigation('scanner')}></hs-nav-bar>`}
-        <div class="colonne">
-          <hs-header .current=${this.ecran} .pending=${this.enAttente} .error=${this.erreurFile}
-            .compact=${pleinEcran}
-            @retour-demande=${this.goUp}
-            @erreur-acquittee=${this.surErreurAcquittee}
-            @ecran-choisi=${(e: CustomEvent<{ screen: Ecran }>) => this.demanderNavigation(e.detail.screen)}></hs-header>
-          <main class="contenu">${this.rendreEcran()}</main>
-        </div>
-        <!-- EN SURCOUCHE, jamais à la place : rendreEcran() s'exécute quand
-             même, donc l'écran de rangement reste MONTÉ. Le démonter jetterait
-             les emplacements que l'utilisateur vient de saisir à la main
-             (emplacementChoisi, un état local de home-stock-rangement) —
-             perdus par le bouton qui dit « je veux continuer », le pire des
-             deux pour perdre quelque chose. -->
-        ${this.navigationArmee ? this.rendreConfirmationQuitter() : nothing}
-      </div>`;
+    return renderShell({
+      current: this.ecran, hass: this.hass, narrow: this.narrow, large: this.large,
+      pending: this.enAttente, error: this.erreurFile,
+      badges: this.pastilles, action: this.actionPrimaire,
+      // The item sheet leaves the screen to the camera: no tab bar. The
+      // header stays — `/item/<code>` is a shareable URL and the deliberate
+      // target of « Quitter quand même », so it needs a way out.
+      fullScreen: this.ecran === 'fiche',
+      content: renderScreen({
+        screen: this.ecran, hass: this.hass, connexion: this.connexion, file: this.file,
+        pending: this.enAttente, large: this.large, session: this.session,
+        lookup: this.resultatCourant, lastSheet: this.derniereFiche,
+        linesToStore: this.lignesARanger, productToEat: this.produitAManger,
+        recipe: this.recetteOuverte, recipeMeal: this.repasDeLaRecette,
+        mealToValidate: this.repasAValider,
+        receipt: this.ticketOuvert, receiptAgentConfigured: this.agentTicketConfigure,
+        on: {
+          queueChanged: this.surFileChangee, codeRead: this.surCodeLu,
+          itemReady: this.surArticlePret, sessionChanged: this.surSessionChangee,
+          standaloneStored: this.surLigneAutonomeRangee, putAwayDone: this.surRangementTermine,
+          recipeClosed: this.goUp, navigate: (screen) => this.demanderNavigation(screen),
+        },
+      }),
+      overlay: this.navigationArmee
+        ? renderLeaveConfirmation(this.confirmerNavigation, this.annulerNavigation) : nothing,
+      on: {
+        tab: this.surOngletChoisi,
+        action: () => this.demanderNavigation('scanner'),
+        back: this.goUp,
+        errorAcknowledged: this.surErreurAcquittee,
+      },
+    });
   }
 
   /** Les références de `hass` qui témoignent d’un changement de THÈME, à la

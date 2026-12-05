@@ -2,19 +2,22 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import '../src/panneau';
 import type { Hass } from '../src/connexion';
 
+// Each test is a fresh page: jsdom keeps one history for the whole file, and
+// an entry left by an earlier test (a pushed depth) would make the first
+// navigation unwind through history that is not this test's.
+beforeEach(() => { window.history.replaceState(null, '', '/home-stock/list'); });
+
 /** Attend que les microtâches en attente (les .then() de connectedCallback,
  *  notamment celui de l'abonnement) se soient exécutées. */
 function laisserPasserLesMicrotaches(): Promise<void> {
   return new Promise((resolve) => setTimeout(resolve, 0));
 }
 
-/** --- piloter la NOUVELLE coquille -----------------------------------------
+/** --- driving the four-tab shell ------------------------------------------
  *
- *  La barre ne porte plus un bouton par écran : quatre familles, chacune vers
- *  SA racine, et tout le reste s'atteint par son URL. Ces trois fonctions sont
- *  les seuls gestes réellement à la disposition d'un utilisateur — on ne pose
- *  JAMAIS `element.ecran` à la main pour naviguer, ce serait éprouver un
- *  chemin que personne n'emprunte. */
+ *  The bar carries four tabs, each to ITS root; Plus lists the other
+ *  screens. These helpers are the gestures a user really has — never set
+ *  `element.ecran` by hand to navigate, that would test a path nobody takes. */
 async function barreDe(element: any): Promise<any> {
   await element.updateComplete;
   const barre = element.shadowRoot!.querySelector('hs-nav-bar');
@@ -23,11 +26,26 @@ async function barreDe(element: any): Promise<any> {
   return barre;
 }
 
-async function cliquerFamille(element: any, famille: string): Promise<void> {
+async function cliquerOnglet(element: any, onglet: string): Promise<void> {
   const barre = await barreDe(element);
-  const bouton = barre.shadowRoot!.querySelector(`[data-family="${famille}"]`) as HTMLButtonElement;
-  expect(bouton, `famille ${famille}`).not.toBeNull();
+  const bouton = barre.shadowRoot!.querySelector(`[data-tab="${onglet}"]`) as HTMLButtonElement;
+  expect(bouton, `onglet ${onglet}`).not.toBeNull();
   bouton.click();
+}
+
+/** Plus, then the row of `screen`: the only in-app way to a Plus sub-page. */
+async function ouvrirDepuisPlus(element: any, screen: string): Promise<void> {
+  await cliquerOnglet(element, 'more');
+  // Leaving a pushed sub-page unwinds through history first: popstate is a
+  // task away, not a microtask.
+  for (let i = 0; i < 10 && !element.shadowRoot!.querySelector('home-stock-plus'); i += 1) {
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    await element.updateComplete;
+  }
+  const plus = element.shadowRoot!.querySelector('home-stock-plus');
+  expect(plus, 'la page Plus').not.toBeNull();
+  plus.dispatchEvent(new CustomEvent('ecran-choisi', {
+    detail: { screen }, bubbles: true, composed: true }));
 }
 
 /** Home Assistant repasse la route au panneau : c'est par là qu'arrivent
@@ -40,16 +58,16 @@ function allerA(element: any, chemin: string): void {
   element.route = { prefix: '/home-stock', path: chemin };
 }
 
-async function famillesAffichees(element: any): Promise<string[]> {
+async function ongletsAffiches(element: any): Promise<string[]> {
   const barre = await barreDe(element);
   return Array.from(barre.shadowRoot!.querySelectorAll('.destination'))
     .map((b: any) => b.querySelector('span').textContent.trim());
 }
 
-/** Le compte affiché en pastille sur une famille, ou `null` s'il n'y en a pas. */
-async function pastilleFamille(element: any, famille: string): Promise<string | null> {
+/** The count shown as a badge on a tab, or `null` when there is none. */
+async function pastilleOnglet(element: any, onglet: string): Promise<string | null> {
   const barre = await barreDe(element);
-  const bouton = barre.shadowRoot!.querySelector(`[data-family="${famille}"]`);
+  const bouton = barre.shadowRoot!.querySelector(`[data-tab="${onglet}"]`);
   return bouton?.querySelector('.badge')?.textContent?.trim() ?? null;
 }
 
@@ -472,12 +490,12 @@ describe('panneau : parcours complet, du scan au lot rangé', () => {
     await laisserPasserLesMicrotaches();
     await (element as any).updateComplete;
 
-    // 3. La barre n'a plus de bouton « Panier » : la famille « Courses » porte
-    // le compte en pastille, et le panier s'ouvre par son URL.
-    expect(await pastilleFamille(element, 'shopping')).toBe('1');
+    // 3. The « Courses » tab carries the count as a badge, and shows the cart
+    // while shopping (the old `/cart` URL still leads there).
+    expect(await pastilleOnglet(element, 'shopping')).toBe('1');
     allerA(element, '/cart');
     await (element as any).updateComplete;
-    expect(element.ecran).toBe('panier');
+    expect(element.ecran).toBe('courses');
     const panier = element.shadowRoot!.querySelector('home-stock-panier') as any;
     expect(panier.donnees.lines).toHaveLength(1);
     expect(panier.donnees.totals.total).toBe(etatSession.totals.total);
@@ -493,10 +511,12 @@ describe('panneau : parcours complet, du scan au lot rangé', () => {
     await laisserPasserLesMicrotaches();
     await (element as any).updateComplete;
 
-    // 5. Une ligne reste à ranger : la pastille de « Courses » le dit, et le
-    // rangement s'ouvre par son URL.
-    expect(await pastilleFamille(element, 'shopping')).toBe('1');
-    allerA(element, '/put-away');
+    // 5. One line waits to be put away: the « Courses » badge says so, and
+    // Courses offers the way to the put-away screen.
+    expect(await pastilleOnglet(element, 'shopping')).toBe('1');
+    const ranger = element.shadowRoot!.querySelector('hs-button.ranger') as HTMLElement;
+    expect(ranger, 'le bouton « Ranger »').not.toBeNull();
+    ranger.click();
     await laisserPasserLesMicrotaches();
     await (element as any).updateComplete;
     expect(element.ecran).toBe('rangement');
@@ -637,7 +657,7 @@ describe('panneau : quitter le rangement avec des articles autonomes en attente 
   it('arme un avertissement en boutons (pas de popup) au lieu de naviguer tout de suite', async () => {
     const element = await monterSurLeRangement();
 
-    await cliquerFamille(element, 'shopping');
+    await cliquerOnglet(element, 'list');
     await element.updateComplete;
 
     // Toujours sur le rangement : le premier appui arme, il ne navigue pas.
@@ -650,7 +670,7 @@ describe('panneau : quitter le rangement avec des articles autonomes en attente 
   it('reste sur le rangement si l’utilisateur choisit « Rester ici »', async () => {
     const element = await monterSurLeRangement();
 
-    await cliquerFamille(element, 'shopping');
+    await cliquerOnglet(element, 'list');
     await element.updateComplete;
 
     (element.shadowRoot!.querySelector('.annuler-quitter') as HTMLButtonElement).click();
@@ -665,14 +685,13 @@ describe('panneau : quitter le rangement avec des articles autonomes en attente 
   it('quitte le rangement quand l’utilisateur confirme « Quitter quand même »', async () => {
     const element = await monterSurLeRangement();
 
-    await cliquerFamille(element, 'shopping');
+    await cliquerOnglet(element, 'list');
     await element.updateComplete;
 
     (element.shadowRoot!.querySelector('.confirmer-quitter') as HTMLButtonElement).click();
     await element.updateComplete;
 
-    // La famille « Courses » mène à sa racine, la liste — plus au scanner,
-    // qui n'est plus une destination de la barre.
+    // The « Liste » tab leads to its root.
     expect(element.ecran).toBe('liste');
   });
 
@@ -690,7 +709,7 @@ describe('panneau : quitter le rangement avec des articles autonomes en attente 
     await laisserPasserLesMicrotaches();
     await element.updateComplete;
 
-    await cliquerFamille(element, 'shopping');
+    await cliquerOnglet(element, 'list');
     await element.updateComplete;
 
     expect(element.ecran).toBe('liste');
@@ -716,7 +735,7 @@ describe('panneau : le catalogue et les réglages sont toujours atteignables', (
     return element;
   }
 
-  it('la famille « Stock » mène à <home-stock-catalogue>, avec connexion et file', async () => {
+  it('l’onglet « Stock » mène à <home-stock-catalogue>, avec connexion et file', async () => {
     const hass = hassAvecReponses((msg: any) => {
       if (msg.type === 'home_stock/session/current') return Promise.resolve(null);
       if (msg.type === 'home_stock/products/list') return Promise.resolve({ products: [] });
@@ -729,19 +748,18 @@ describe('panneau : le catalogue et les réglages sont toujours atteignables', (
     await laisserPasserLesMicrotaches();
     await (element as any).updateComplete;
 
-    await cliquerFamille(element, 'stock');
+    await cliquerOnglet(element, 'stock');
     await (element as any).updateComplete;
 
-    // « Catalogue » est la racine de la famille « Stock » : c'est elle que la
-    // barre atteint.
-    expect(element.ecran).toBe('catalogue');
+    // Until Task 8, the Stock tab renders the catalogue.
+    expect(element.ecran).toBe('stock');
     const catalogue = element.shadowRoot!.querySelector('home-stock-catalogue') as any;
     expect(catalogue).not.toBeNull();
     expect(catalogue.connexion).toBeDefined();
     expect(catalogue.file).toBeDefined();
   });
 
-  it('l’URL /settings mène à <home-stock-reglages>, avec connexion et file', async () => {
+  it('Plus → Réglages mène à <home-stock-reglages>, avec connexion et file', async () => {
     const hass = hassAvecReponses((msg: any) => {
       if (msg.type === 'home_stock/session/current') return Promise.resolve(null);
       if (msg.type === 'home_stock/aisles/list') return Promise.resolve({ aisles: [] });
@@ -752,9 +770,7 @@ describe('panneau : le catalogue et les réglages sont toujours atteignables', (
     await laisserPasserLesMicrotaches();
     await (element as any).updateComplete;
 
-    // « Réglages » n'est pas la racine de sa famille : on y va par son URL,
-    // comme le ferait un lien ou le bouton Retour du navigateur.
-    allerA(element, '/settings');
+    await ouvrirDepuisPlus(element, 'reglages');
     await (element as any).updateComplete;
 
     expect(element.ecran).toBe('reglages');
@@ -789,7 +805,7 @@ describe('panneau : le catalogue et les réglages sont toujours atteignables', (
     await (element as any).updateComplete;
     expect(element.ecran).toBe('rangement');
 
-    await cliquerFamille(element, 'stock');
+    await cliquerOnglet(element, 'stock');
     await (element as any).updateComplete;
 
     expect(element.ecran).toBe('rangement');
@@ -833,16 +849,17 @@ describe('panneau : le journal et l’écran « manger »', () => {
     return element as any;
   }
 
-  it('expose le journal par son URL, mais « manger » par aucune destination', async () => {
+  it('« Ce que j’ai mangé » s’ouvre sans produit, et dit quoi faire', async () => {
     const panneau = await monterPanneau();
-    // La barre ne porte que quatre familles : ni « Journal » ni « Manger »
-    // n'y figurent en propre.
-    expect(await famillesAffichees(panneau)).not.toContain('Journal');
-    // « Manger » a besoin d'un produit : aucune destination nue n'y mène,
-    // l'écran n'aurait rien à montrer. Son segment EXIGE l'identifiant.
-    allerA(panneau, '/eat');
+    expect(await ongletsAffiches(panneau)).not.toContain('Journal');
+    await ouvrirDepuisPlus(panneau, 'consommation');
     await panneau.updateComplete;
-    expect(panneau.ecran).toBe('liste');
+    expect(panneau.ecran).toBe('consommation');
+    expect(window.location.pathname).toBe('/home-stock/more/eat');
+    const ecran = panneau.shadowRoot.querySelector('home-stock-consommation');
+    await ecran.updateComplete;
+    // Never a blank page: without a product the screen says what to do.
+    expect(ecran.shadowRoot.querySelector('.sans-produit')).not.toBeNull();
   });
 
   it('ouvre l’écran « manger » sur le produit qu’on lui désigne', async () => {
@@ -1200,28 +1217,21 @@ describe('<home-stock-panel> — navigation du lot 3', () => {
     await element.updateComplete;
   }
 
-  it('affiche la famille « Cuisine », et ses deux écrans sont atteignables', async () => {
+  it('atteint le planning et les recettes par la page Plus', async () => {
     const element = monterPanneau();
     await stabiliser(element);
-    expect(await famillesAffichees(element)).toContain('Cuisine');
-    // Le planning est la RACINE de la famille : la barre y mène.
-    await cliquerFamille(element, 'kitchen');
+    await ouvrirDepuisPlus(element, 'planning');
     await stabiliser(element);
     expect(element.ecran).toBe('planning');
-    // Les recettes n'en sont pas la racine : leur URL, comme un lien.
-    allerA(element, '/recipes');
+    await ouvrirDepuisPlus(element, 'recettes');
     await stabiliser(element);
     expect(element.ecran).toBe('recettes');
   });
 
-  it('n’affiche que les quatre familles, jamais un bouton par écran', async () => {
-    // La vue cuisine et la validation s'ouvrent depuis une liste ou depuis le
-    // planning, comme `fiche` et `consommation` au lot 2 — et depuis le lot 7,
-    // AUCUN écran n'a plus son propre bouton : la barre ne dit que la famille.
+  it('n’affiche que les quatre onglets, jamais un bouton par écran', async () => {
     const element = monterPanneau();
     await stabiliser(element);
-    expect(await famillesAffichees(element))
-      .toEqual(['Courses', 'Stock', 'Cuisine', 'Maison']);
+    expect(await ongletsAffiches(element)).toEqual(['Liste', 'Stock', 'Courses', 'Plus']);
   });
 
   it('ouvre l’écran Recettes par son URL', async () => {
@@ -1232,10 +1242,10 @@ describe('<home-stock-panel> — navigation du lot 3', () => {
     expect(element.shadowRoot.querySelector('home-stock-recettes')).not.toBeNull();
   });
 
-  it('ouvre le planning au clic sur sa famille', async () => {
+  it('ouvre le planning depuis Plus', async () => {
     const element = monterPanneau();
     await stabiliser(element);
-    await cliquerFamille(element, 'kitchen');
+    await ouvrirDepuisPlus(element, 'planning');
     await stabiliser(element);
     expect(element.shadowRoot.querySelector('home-stock-planning')).not.toBeNull();
   });
@@ -1268,7 +1278,7 @@ describe('<home-stock-panel> — navigation du lot 3', () => {
   it('ouvre la validation sur « valider-repas »', async () => {
     const element = monterPanneau();
     await stabiliser(element);
-    await cliquerFamille(element, 'kitchen');
+    await ouvrirDepuisPlus(element, 'planning');
     await stabiliser(element);
 
     element.shadowRoot.querySelector('home-stock-planning')!.dispatchEvent(
@@ -1298,13 +1308,10 @@ describe('<home-stock-panel> — navigation du lot 3', () => {
     expect(element.repasAValider).toBeNull();
   });
 
-  // Les quatre racines de famille : les SEULES cibles qu'un doigt atteint
-  // depuis la barre. « Recettes » n'en est plus une (elle s'ouvre par son
-  // URL, qui ne passe pas par `demanderNavigation`) — le garde-fou, lui,
-  // reste le même chokepoint pour toutes.
-  it.each([['shopping', 'liste'], ['stock', 'catalogue'],
-           ['kitchen', 'planning'], ['house', 'piles']])(
-    'applique le garde-fou du rangement en attente à la famille %s', async (famille, cible) => {
+  // The four tab roots: what a finger reaches from the bar. The guard is
+  // the same chokepoint for all of them.
+  it.each([['list', 'liste'], ['stock', 'stock'], ['shopping', 'courses'], ['more', 'plus']])(
+    'applique le garde-fou du rangement en attente à l’onglet %s', async (onglet, cible) => {
       const element = monterPanneau();
       await stabiliser(element);
       element.ecran = 'rangement';
@@ -1319,7 +1326,7 @@ describe('<home-stock-panel> — navigation du lot 3', () => {
       }];
       await stabiliser(element);
 
-      await cliquerFamille(element, famille);
+      await cliquerOnglet(element, onglet);
       await stabiliser(element);
 
       // Armé, pas navigué : quitter un rangement inachevé demande deux appuis.
@@ -1350,21 +1357,15 @@ describe('panneau : les deux écrans du lot 5', () => {
     return element;
   }
 
-  it('expose la famille « Maison », qui porte les deux écrans du lot 5', async () => {
-    const element = await monterPanneauLot5();
-    expect(await famillesAffichees(element)).toContain('Maison');
-  });
-
   it('ouvre l’écran Piles et l’écran Équipements', async () => {
     const element = await monterPanneauLot5();
-    // « Piles » est la racine de la famille « Maison » : la barre y mène.
-    await cliquerFamille(element, 'house');
+    await ouvrirDepuisPlus(element, 'piles');
     await laisserPasserLesMicrotaches();
     await element.updateComplete;
     expect(element.ecran).toBe('piles');
     expect(element.shadowRoot!.querySelector('home-stock-piles')).not.toBeNull();
 
-    // « Équipements » n'en est pas la racine : son URL.
+    // Its old URL still leads there.
     allerA(element, '/equipment');
     await laisserPasserLesMicrotaches();
     await element.updateComplete;
@@ -1372,9 +1373,9 @@ describe('panneau : les deux écrans du lot 5', () => {
     expect(element.shadowRoot!.querySelector('home-stock-equipements')).not.toBeNull();
   });
 
-  it('demande confirmation avant de quitter le rangement vers Piles', async () => {
+  it('demande confirmation avant de quitter le rangement vers Plus', async () => {
     const element = await monterSurLeRangementLot5();
-    await cliquerFamille(element, 'house');
+    await cliquerOnglet(element, 'more');
     await element.updateComplete;
     // Le garde-fou du lot 1 s'applique à ces cibles comme aux autres : c'est
     // `demanderNavigation` qui le porte, donc c'est gratuit — mais c'est un
@@ -1390,7 +1391,9 @@ describe('panneau : les deux écrans du lot 5', () => {
     const element = await monterSurLeRangementLot5();
     const entete = element.shadowRoot!.querySelector('hs-header') as any;
     await entete.updateComplete;
-    (entete.shadowRoot!.querySelector('.retour') as HTMLButtonElement).click();
+    const retour = entete.shadowRoot!.querySelector('hs-back-button') as any;
+    await retour.updateComplete;
+    (retour.shadowRoot!.querySelector('button') as HTMLButtonElement).click();
     await element.updateComplete;
     expect(element.ecran).toBe('rangement');
     expect(element.shadowRoot!.querySelector('.confirmation-quitter-rangement')).not.toBeNull();
@@ -1438,27 +1441,26 @@ describe('la navigation du lot 4', () => {
     return element;
   }
 
-  it('expose la famille « Courses », dont la liste est la racine', async () => {
+  it('expose l’onglet « Courses »', async () => {
     const element = monterPanneau();
     await element.updateComplete;
 
-    expect(await famillesAffichees(element)).toContain('Courses');
+    expect(await ongletsAffiches(element)).toContain('Courses');
   });
 
-  it('bascule sur l’écran Liste et GARDE les quatre familles en place', async () => {
+  it('bascule sur l’écran Liste et GARDE les quatre onglets en place', async () => {
     const element = monterPanneau();
     await element.updateComplete;
 
-    await cliquerFamille(element, 'shopping');
+    await cliquerOnglet(element, 'list');
     await element.updateComplete;
 
     expect(element.ecran).toBe('liste');
     expect(element.shadowRoot!.querySelector('home-stock-liste')).not.toBeNull();
     // L'ancienne barre retirait le bouton de l'écran courant, ce qui décalait
-    // tous les autres à chaque navigation. Les quatre familles ne bougent
+    // tous les autres à chaque navigation. Les quatre onglets ne bougent
     // plus jamais — c'est le repère.
-    expect(await famillesAffichees(element))
-      .toEqual(['Courses', 'Stock', 'Cuisine', 'Maison']);
+    expect(await ongletsAffiches(element)).toEqual(['Liste', 'Stock', 'Courses', 'Plus']);
   });
 });
 
@@ -1470,13 +1472,13 @@ describe('la navigation du lot 4', () => {
 // vérificateur de rendu, qui ne fournit aucun `narrow`.
 
 /** Les sept écrans que la largeur sert, plus `planning` qui la recevait déjà. */
-const ECRANS_DENSES = ['catalogue', 'journal', 'liste', 'reglages', 'ticket',
+const ECRANS_DENSES = ['stock', 'catalogue', 'journal', 'liste', 'reglages', 'ticket',
                        'equipements', 'piles', 'planning'] as const;
 
 /** Les dix autres. Une main, debout, ou un magasin : la largeur ne leur
  *  apporte rien, et une mise en page conditionnelle est une seconde mise en
  *  page à tenir. */
-const ECRANS_ETROITS = ['scanner', 'fiche', 'panier', 'rangement', 'session',
+const ECRANS_ETROITS = ['scanner', 'fiche', 'rangement', 'courses', 'plus',
                         'recettes', 'recette', 'validation', 'consommation'] as const;
 
 /** De quoi laisser CHAQUE écran se charger sans lever : ce bloc les monte
@@ -1506,8 +1508,8 @@ const REPONSES_VIDES: Record<string, unknown> = {
 };
 
 const BALISE_ECRAN: Record<string, string> = {
-  scanner: 'home-stock-scanner', fiche: 'home-stock-fiche', panier: 'home-stock-panier',
-  rangement: 'home-stock-rangement', session: 'home-stock-session',
+  scanner: 'home-stock-scanner', fiche: 'home-stock-fiche', stock: 'home-stock-catalogue',
+  rangement: 'home-stock-rangement', courses: 'home-stock-session', plus: 'home-stock-plus',
   catalogue: 'home-stock-catalogue', reglages: 'home-stock-reglages',
   consommation: 'home-stock-consommation', journal: 'home-stock-journal',
   recettes: 'home-stock-recettes', recette: 'home-stock-recette',

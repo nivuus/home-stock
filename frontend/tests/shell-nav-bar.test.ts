@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import '../src/shell/nav-bar';
-import type { FamilyId } from '../src/shell/destinations';
+import type { TabId } from '../src/shell/destinations';
 
 afterEach(() => { document.body.innerHTML = ''; });
 
@@ -14,46 +14,46 @@ async function monter(props: Record<string, unknown> = {}) {
 }
 
 describe('barre de navigation', () => {
-  it('rend TOUJOURS les quatre familles, y compris celle où l’on est', async () => {
-    // Le défaut de l'ancienne barre : elle masquait le bouton de l'écran
-    // courant, ce qui décalait tous les autres à chaque navigation.
+  it('rend TOUJOURS les quatre onglets, dans l’ordre, y compris celui où l’on est', async () => {
     const el = await monter({ current: 'liste' });
-    const boutons = el.shadowRoot!.querySelectorAll('.destination');
-    expect(boutons).toHaveLength(4);
+    const boutons = Array.from(el.shadowRoot!.querySelectorAll('.destination'));
+    expect(boutons.map((b) => b.getAttribute('data-tab'))).toEqual(['list', 'stock', 'shopping', 'more']);
+    expect(boutons.map((b) => b.querySelector('span')!.textContent!.trim()))
+      .toEqual(['Liste', 'Stock', 'Courses', 'Plus']);
   });
 
-  it('marque la famille courante, et elle seule', async () => {
-    const el = await monter({ current: 'journal' });   // famille « stock »
+  it('marque l’onglet courant, et lui seul', async () => {
+    const el = await monter({ current: 'stock' });
     const actives = el.shadowRoot!.querySelectorAll('.destination.active');
     expect(actives).toHaveLength(1);
-    expect(actives[0].getAttribute('data-family')).toBe('stock');
+    expect(actives[0].getAttribute('data-tab')).toBe('stock');
     expect(actives[0].getAttribute('aria-current')).toBe('page');
   });
 
-  it('marque la famille depuis un SOUS-écran, pas seulement depuis la racine', async () => {
-    const el = await monter({ current: 'reglages' });  // famille « house »
+  it('marque l’onglet depuis une SOUS-page, pas seulement depuis la racine', async () => {
+    const el = await monter({ current: 'reglages' });
     expect(el.shadowRoot!.querySelector('.destination.active')!
-      .getAttribute('data-family')).toBe('house');
+      .getAttribute('data-tab')).toBe('more');
   });
 
-  it('émet la famille choisie', async () => {
+  it('émet l’onglet choisi', async () => {
     const el = await monter({ current: 'liste' });
     const recu = vi.fn();
-    el.addEventListener('famille-choisie', (e) => recu((e as CustomEvent).detail));
-    (el.shadowRoot!.querySelector('[data-family="kitchen"]') as HTMLElement).click();
-    expect(recu).toHaveBeenCalledWith({ family: 'kitchen' });
+    el.addEventListener('onglet-choisi', (e) => recu((e as CustomEvent).detail));
+    (el.shadowRoot!.querySelector('[data-tab="more"]') as HTMLElement).click();
+    expect(recu).toHaveBeenCalledWith({ tab: 'more' });
   });
 
   it('affiche une pastille de compte, et rien quand le compte est nul', async () => {
-    const el = await monter({ badges: { shopping: 3, house: 0 } as Partial<Record<FamilyId, number>> });
-    expect(el.shadowRoot!.querySelector('[data-family="shopping"] .badge')!.textContent!.trim())
+    const el = await monter({ badges: { shopping: 3, more: 0 } as Partial<Record<TabId, number>> });
+    expect(el.shadowRoot!.querySelector('[data-tab="shopping"] .badge')!.textContent!.trim())
       .toBe('3');
-    expect(el.shadowRoot!.querySelector('[data-family="house"] .badge')).toBeNull();
+    expect(el.shadowRoot!.querySelector('[data-tab="more"] .badge')).toBeNull();
   });
 
   it('annonce la pastille aux lecteurs d’écran', async () => {
     const el = await monter({ badges: { shopping: 3 } });
-    expect(el.shadowRoot!.querySelector('[data-family="shopping"]')!
+    expect(el.shadowRoot!.querySelector('[data-tab="shopping"]')!
       .getAttribute('aria-label')).toBe('Courses, 3 en attente');
   });
 
@@ -63,7 +63,7 @@ describe('barre de navigation', () => {
   });
 
   it('rend une action primaire quand on lui en donne une', async () => {
-    const el = await monter({ action: { icon: 'scan', label: 'Scanner un article' } });
+    const el = await monter({ action: { icon: 'scan', label: 'Scanner un article', text: 'Scanner' } });
     const bouton = el.shadowRoot!.querySelector('.action') as HTMLElement;
     expect(bouton).not.toBeNull();
     expect(bouton.getAttribute('aria-label')).toBe('Scanner un article');
@@ -75,7 +75,7 @@ describe('barre de navigation', () => {
   });
 
   it('émet l’action primaire', async () => {
-    const el = await monter({ action: { icon: 'scan', label: 'Scanner un article' } });
+    const el = await monter({ action: { icon: 'scan', label: 'Scanner un article', text: 'Scanner' } });
     const recu = vi.fn();
     el.addEventListener('action-primaire', recu);
     (el.shadowRoot!.querySelector('.action') as HTMLElement).click();

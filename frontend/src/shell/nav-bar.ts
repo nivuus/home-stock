@@ -1,24 +1,21 @@
-/** Les quatre familles, en bas sur téléphone et tablette, en rail à gauche sur
- *  bureau. Elles sont TOUJOURS les quatre : l'ancienne barre masquait le
- *  bouton de l'écran courant, ce qui décalait tous les autres à chaque
- *  navigation et faisait perdre le repère. */
+/** The four tabs, at the bottom on phone and tablet, as a rail on the left
+ *  on desktop. ALWAYS the four: the old bar hid the current screen's button,
+ *  which shifted all the others at each navigation. */
 import { LitElement, html, css, nothing } from 'lit';
 import { customElement, property } from 'lit/decorators.js';
 import { tokens } from './ui/tokens';
 import './ui/hs-icon';
-import { FAMILIES, familyOf, type FamilyId } from './destinations';
-import type { Ecran } from '../panneau';
+import { TABS, tabOf, type Ecran, type TabId } from './destinations';
 import type { IconName } from './ui/icons';
 
 @customElement('hs-nav-bar')
 export class HsNavBar extends LitElement {
   @property({ attribute: false }) current: Ecran = 'liste';
   @property({ type: Boolean }) rail = false;
-  @property({ attribute: false }) badges: Partial<Record<FamilyId, number>> = {};
-  /** L'action primaire de la famille courante — le scan, sur Courses et sur
-   *  Stock. `null` ailleurs : un bouton flottant sans action à offrir vaut
-   *  moins que rien. `text` est ce qui s'AFFICHE ; `label` reste le nom
-   *  accessible, qui peut être plus long. */
+  @property({ attribute: false }) badges: Partial<Record<TabId, number>> = {};
+  /** The current tab's primary action — the scan, on Liste, Stock and
+   *  Courses. `null` elsewhere. `text` is what is SHOWN; `label` stays the
+   *  accessible name, which may be longer. */
   @property({ attribute: false }) action:
     { icon: IconName; label: string; text: string } | null = null;
 
@@ -98,39 +95,37 @@ export class HsNavBar extends LitElement {
     }
   `];
 
-  private choisir(family: FamilyId): void {
-    this.dispatchEvent(new CustomEvent('famille-choisie', {
-      detail: { family }, bubbles: true, composed: true,
+  private choose(tab: TabId): void {
+    this.dispatchEvent(new CustomEvent('onglet-choisi', {
+      detail: { tab }, bubbles: true, composed: true,
     }));
   }
 
   render() {
-    const familleCourante = familyOf(this.current);
+    const currentTab = tabOf(this.current);
     return html`
       <nav class="barre ${this.rail ? 'rail' : ''}">
         ${this.action ? html`
           <button class="action" aria-label=${this.action.label}
                   @click=${() => this.dispatchEvent(new CustomEvent('action-primaire',
                     { bubbles: true, composed: true }))}>
-            <!-- Le nom accessible vient du bouton, pas de l'icône : sans
-                 label, hs-icon reste décorative et s'efface aux lecteurs
-                 d'écran (même parti pris que les pastilles de famille
-                 ci-dessus, qui portent déjà leur aria-label sur le bouton). -->
+            <!-- The accessible name comes from the button, not the icon:
+                 without a label hs-icon stays decorative. -->
             <hs-icon name=${this.action.icon}></hs-icon>
             <span class="action-libelle">${this.action.text}</span>
           </button>` : nothing}
-        ${FAMILIES.map((famille) => {
-          const compte = this.badges[famille.id] ?? 0;
-          const active = famille.id === familleCourante;
+        ${TABS.map((tab) => {
+          const count = this.badges[tab.id] ?? 0;
+          const active = tab.id === currentTab;
           return html`
             <button class="destination ${active ? 'active' : ''}"
-                    data-family=${famille.id}
+                    data-tab=${tab.id}
                     aria-current=${active ? 'page' : nothing}
-                    aria-label=${compte > 0 ? `${famille.label}, ${compte} en attente` : famille.label}
-                    @click=${() => this.choisir(famille.id)}>
-              <hs-icon name=${famille.icon}></hs-icon>
-              <span>${famille.label}</span>
-              ${compte > 0 ? html`<span class="badge">${compte}</span>` : nothing}
+                    aria-label=${count > 0 ? `${tab.label}, ${count} en attente` : tab.label}
+                    @click=${() => this.choose(tab.id)}>
+              <hs-icon name=${tab.icon}></hs-icon>
+              <span>${tab.label}</span>
+              ${count > 0 ? html`<span class="badge">${count}</span>` : nothing}
             </button>`;
         })}
       </nav>`;

@@ -7,8 +7,7 @@
  *  Every URL write is followed by `location-changed` with a matching
  *  `detail.replace`: the Home Assistant frontend convention, after which HA
  *  re-passes `route` to the panel. */
-import type { Ecran } from '../panneau';
-import { destinationOf, familyOf, familyScreens, parentOf } from './destinations';
+import { parentOf, requiresParam, type Ecran } from './destinations';
 import { parsePath, pathOf } from './router';
 
 /** Stored in `history.state` by every entry this module writes, so it
@@ -29,18 +28,12 @@ function isStrictDescendant(screen: Ecran, ancestor: Ecran): boolean {
   return false;
 }
 
-/** A tab pill of the header's secondary row (Magasin, Panier, Journal…):
- *  reached by a sideways tap, so it is a sibling for history purposes even
- *  though the table hangs it under its family root for the ← button. */
-function isFamilyTab(screen: Ecran): boolean {
-  return familyScreens(familyOf(screen)).some((d) => d.screen === screen);
-}
-
-/** `push` iff `to` is a detail screen strictly below `from` — a recipe under
- *  the recipe list or the planner, a receipt under the shop, the scanner under
- *  the list. Sideways (tabs, pills, other family) and upwards: `replace`. */
+/** `push` iff `to` is strictly below `from`: a Plus sub-page entered from
+ *  Plus, a recipe under the recipe list, the item sheet under the stock.
+ *  The four tab roots have no parent, so moving between them always
+ *  replaces; so does every sideways or upward move. */
 export function historyModeFor(from: Ecran, to: Ecran): HistoryMode {
-  return isStrictDescendant(to, from) && !isFamilyTab(to) ? 'push' : 'replace';
+  return isStrictDescendant(to, from) ? 'push' : 'replace';
 }
 
 function navState(value: unknown): NavState | null {
@@ -98,10 +91,10 @@ export class Navigator {
       this.back(from);
       return;
     }
-    const path = destinationOf(to).param && (param === null || param === undefined)
+    const path = requiresParam(to) && (param === null || param === undefined)
       ? null : pathOf(to, param);
     if (path === null) {
-      // A receipt being photographed has no id yet, so no /receipt/<id>.
+      // A screen whose parameter is required has no URL without it.
       // history.state.screen keeps the previous screen: harmless, since
       // back() then finds screen !== current and replaces with the parent,
       // whose path the URL still shows.
@@ -132,8 +125,8 @@ export class Navigator {
 
   /** Moves through the history and, once `popstate` lands, goes to the
    *  target from the screen the landed entry holds. For an unwind this pops
-   *  to the tab-level entry, so list → scanner → item sheet still pushes the
-   *  item sheet over the list, while recipes → recipe → shopping leaves only
+   *  to the tab-level entry, so stock → scanner → item sheet still pushes the
+   *  item sheet over the stock, while recipes → recipe → Liste leaves only
    *  the list. Nothing is shown and nothing is written until then: a `go`
    *  in the meantime only replaces the target, and `back` waits. */
   private traverse(delta: number, target: NonNullable<Navigator['pending']>): void {
@@ -145,7 +138,7 @@ export class Navigator {
       const landedPath = this.currentPath();
       this.shown = navState(window.history.state)?.screen
         ?? (landedPath !== null ? parsePath(landedPath)?.screen : null) ?? null;
-      const wanted = destinationOf(to).param && param === null ? null : pathOf(to, param);
+      const wanted = requiresParam(to) && param === null ? null : pathOf(to, param);
       if (!replace && wanted !== null && wanted === landedPath) {
         // Landed on the target itself (the ← popping to the parent).
         this.shown = to;

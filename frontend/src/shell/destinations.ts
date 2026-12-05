@@ -1,91 +1,91 @@
-/** LA source de vérité de la structure du panneau : la barre, le rail, le
- *  titre de l'en-tête et le routeur la lisent tous. Aucune seconde table à
- *  tenir synchronisée — c'était le défaut de l'ancienne barre, où l'ordre des
- *  boutons, leur libellé et l'écran atteint étaient répétés à trois endroits.
+/** THE source of truth for the panel's structure: the tab bar, the header,
+ *  the Plus page, the router and the history policy all read it. No second
+ *  table to keep in sync.
  *
- *  Les identifiants et les segments d'URL sont en ANGLAIS ; les libellés
- *  affichés restent en français. */
-import type { Ecran } from '../panneau';
+ *  Identifiers and URL segments are in ENGLISH; displayed labels stay in
+ *  French. */
 import type { IconName } from './ui/icons';
 
-export type FamilyId = 'shopping' | 'stock' | 'kitchen' | 'house';
+export type Ecran =
+  | 'liste' | 'stock' | 'courses' | 'plus'
+  | 'scanner' | 'fiche' | 'rangement'
+  | 'catalogue' | 'reglages' | 'consommation' | 'journal'
+  | 'recettes' | 'recette' | 'planning' | 'validation'
+  | 'piles' | 'equipements' | 'ticket';
+
+export type TabId = 'list' | 'stock' | 'shopping' | 'more';
 
 export type Destination = {
   screen: Ecran;
-  /** Affiché : en français. */
+  /** Displayed: in French. */
   label: string;
-  family: FamilyId;
-  /** Le segment d'URL sous `/home-stock/`. */
+  /** The URL path under `/home-stock/`: one segment, or `more/<segment>` for
+   *  a Plus sub-page. */
   segment: string;
-  /** Ce que la route porte après le segment, s'il y a lieu. */
+  /** What the route carries after the segment, if anything. */
   param?: 'id' | 'code';
-  /** La destination racine de sa famille : celle qu'atteint la barre. */
+  /** The screen opens without its parameter too (a Plus row is a bare tap:
+   *  it has no id to pass). Without this flag the parameter is required. */
+  paramOptional?: true;
+  /** A tab root: the screen the bottom bar reaches. */
   root: boolean;
   /** The screen the back gesture returns to; null for a tab root. */
   parent: Ecran | null;
-  /** Écarté de la ligne secondaire parce qu'il est offert autrement — le
-   *  scanner est l'action flottante de sa famille, l'y remettre en pastille
-   *  le proposerait deux fois sur le même écran. */
-  hiddenInFamilyNav?: boolean;
 };
 
-export const FAMILIES: ReadonlyArray<{
-  id: FamilyId; label: string; icon: IconName; root: Ecran;
-}> = [
-  { id: 'shopping', label: 'Courses', icon: 'cart', root: 'liste' },
-  { id: 'stock', label: 'Stock', icon: 'package', root: 'catalogue' },
-  { id: 'kitchen', label: 'Cuisine', icon: 'cutlery', root: 'planning' },
-  { id: 'house', label: 'Maison', icon: 'home', root: 'piles' },
+/** The four fixed bottom tabs, in display order. Always the four: a bar that
+ *  hides or moves its buttons makes the user lose their bearings. */
+export const TABS: ReadonlyArray<{ id: TabId; label: string; icon: IconName; root: Ecran }> = [
+  { id: 'list', label: 'Liste', icon: 'list', root: 'liste' },
+  { id: 'stock', label: 'Stock', icon: 'package', root: 'stock' },
+  { id: 'shopping', label: 'Courses', icon: 'cart', root: 'courses' },
+  { id: 'more', label: 'Plus', icon: 'more', root: 'plus' },
 ];
 
 export const DESTINATIONS: ReadonlyArray<Destination> = [
-  { screen: 'liste', label: 'Liste de courses', family: 'shopping', segment: 'list', root: true, parent: null },
-  { screen: 'session', label: 'Magasin', family: 'shopping', segment: 'shopping', root: false, parent: 'liste' },
-  { screen: 'panier', label: 'Panier', family: 'shopping', segment: 'cart', root: false, parent: 'liste' },
-  { screen: 'rangement', label: 'Rangement', family: 'shopping', segment: 'put-away', root: false, parent: 'liste' },
-  { screen: 'ticket', label: 'Ticket', family: 'shopping', segment: 'receipt', param: 'id', root: false, parent: 'session' },
-  { screen: 'scanner', label: 'Scanner', family: 'shopping', segment: 'scan', root: false, parent: 'liste', hiddenInFamilyNav: true },
-  { screen: 'fiche', label: 'Article', family: 'shopping', segment: 'item', param: 'code', root: false, parent: 'liste' },
+  { screen: 'liste', label: 'Liste de courses', segment: 'list', root: true, parent: null },
+  { screen: 'stock', label: 'Stock', segment: 'stock', root: true, parent: null },
+  { screen: 'courses', label: 'Courses', segment: 'shopping', root: true, parent: null },
+  { screen: 'plus', label: 'Plus', segment: 'more', root: true, parent: null },
 
-  { screen: 'catalogue', label: 'Catalogue', family: 'stock', segment: 'catalog', root: true, parent: null },
-  { screen: 'journal', label: 'Journal', family: 'stock', segment: 'log', root: false, parent: 'catalogue' },
-  { screen: 'consommation', label: 'Manger', family: 'stock', segment: 'eat', param: 'id', root: false, parent: 'catalogue' },
+  // Details of a tab.
+  { screen: 'scanner', label: 'Scanner', segment: 'scan', root: false, parent: 'stock' },
+  { screen: 'fiche', label: 'Article', segment: 'item', param: 'code', root: false, parent: 'stock' },
+  { screen: 'rangement', label: 'Rangement', segment: 'put-away', root: false, parent: 'courses' },
 
-  { screen: 'planning', label: 'Planning', family: 'kitchen', segment: 'planner', root: true, parent: null },
-  { screen: 'recettes', label: 'Recettes', family: 'kitchen', segment: 'recipes', root: false, parent: 'planning' },
-  { screen: 'recette', label: 'Recette', family: 'kitchen', segment: 'recipe', param: 'id', root: false, parent: 'recettes' },
-  { screen: 'validation', label: 'Validation du repas', family: 'kitchen', segment: 'validate', param: 'id', root: false, parent: 'planning' },
+  // The Plus sub-pages.
+  { screen: 'planning', label: 'Planning', segment: 'more/planner', root: false, parent: 'plus' },
+  { screen: 'recettes', label: 'Recettes', segment: 'more/recipes', root: false, parent: 'plus' },
+  { screen: 'consommation', label: 'Ce que j’ai mangé', segment: 'more/eat', param: 'id',
+    paramOptional: true, root: false, parent: 'plus' },
+  { screen: 'piles', label: 'Piles', segment: 'more/batteries', root: false, parent: 'plus' },
+  { screen: 'equipements', label: 'Équipements', segment: 'more/equipment', root: false, parent: 'plus' },
+  { screen: 'journal', label: 'Journal', segment: 'more/log', root: false, parent: 'plus' },
+  { screen: 'ticket', label: 'Ticket', segment: 'more/receipt', param: 'id', paramOptional: true,
+    root: false, parent: 'plus' },
+  { screen: 'catalogue', label: 'Catalogue', segment: 'more/catalog', root: false, parent: 'plus' },
+  { screen: 'reglages', label: 'Réglages', segment: 'more/settings', root: false, parent: 'plus' },
 
-  { screen: 'piles', label: 'Piles', family: 'house', segment: 'batteries', root: true, parent: null },
-  { screen: 'equipements', label: 'Équipements', family: 'house', segment: 'equipment', root: false, parent: 'piles' },
-  { screen: 'reglages', label: 'Réglages', family: 'house', segment: 'settings', root: false, parent: 'piles' },
+  // Details of a Plus sub-page.
+  { screen: 'recette', label: 'Recette', segment: 'recipe', param: 'id', root: false, parent: 'recettes' },
+  { screen: 'validation', label: 'Validation du repas', segment: 'validate', param: 'id',
+    root: false, parent: 'planning' },
 ];
 
-const PAR_ECRAN = new Map<Ecran, Destination>(DESTINATIONS.map((d) => [d.screen, d]));
+const BY_SCREEN = new Map<Ecran, Destination>(DESTINATIONS.map((d) => [d.screen, d]));
 
 export function destinationOf(screen: Ecran): Destination {
-  const destination = PAR_ECRAN.get(screen);
-  // Un écran absent de la table serait un écran sans titre, sans route et sans
-  // famille : mieux vaut le bruit d'une exception au développement qu'un
-  // en-tête vide en production.
-  if (!destination) throw new Error(`Écran hors de la table des destinations : ${screen}`);
+  const destination = BY_SCREEN.get(screen);
+  // A screen missing from the table would have no title, no route and no
+  // tab: better an exception in development than an empty header.
+  if (!destination) throw new Error(`Screen missing from the destination table: ${screen}`);
   return destination;
 }
 
-export function familyOf(screen: Ecran): FamilyId {
-  return destinationOf(screen).family;
-}
-
-/** Les écrans d'une famille qui figurent dans la ligne secondaire de
- *  l'en-tête. Ceux qui exigent un paramètre en sont exclus : un bouton nu ne
- *  saurait pas quel identifiant leur passer, on y entre depuis l'écran qui le
- *  connaît. Panier et Rangement y restent même sans session ouverte — des
- *  boutons qui apparaissent et disparaissent font perdre le repère, ce qui
- *  était le défaut de l'ancienne barre. `hiddenInFamilyNav` en écarte aussi
- *  ce qui est offert autrement (le scanner, devenu l'action flottante de sa
- *  famille) : sans ce second filtre, il y figurerait deux fois. */
-export function familyScreens(family: FamilyId): Destination[] {
-  return DESTINATIONS.filter((d) => d.family === family && !d.param && !d.hiddenInFamilyNav);
+/** True when the screen has nothing to show without its parameter. */
+export function requiresParam(screen: Ecran): boolean {
+  const destination = destinationOf(screen);
+  return Boolean(destination.param) && !destination.paramOptional;
 }
 
 /** The screen one step up the hierarchy, or null for a tab root. */
@@ -95,4 +95,13 @@ export function parentOf(screen: Ecran): Ecran | null {
 
 export function isTabRoot(screen: Ecran): boolean {
   return destinationOf(screen).parent === null;
+}
+
+/** The tab a screen belongs to: the one whose root its parents lead to. */
+export function tabOf(screen: Ecran): TabId {
+  let root = screen;
+  for (let up = parentOf(root); up !== null; up = parentOf(up)) root = up;
+  const tab = TABS.find((t) => t.root === root);
+  if (!tab) throw new Error(`No tab has this root: ${root}`);
+  return tab.id;
 }

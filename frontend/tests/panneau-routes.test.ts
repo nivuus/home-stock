@@ -29,6 +29,12 @@ const REPONSES_VIDES: Record<string, unknown> = {
               summary: null, image_url: null, language: 'fr', needs_review: 0 },
     steps: [], ingredients: [],
   },
+  'home_stock/receipt/get': {
+    id: 12, session_id: 1, media_content_id: 'media-source://media_source/local/t.jpg',
+    captured_at: '2026-08-21T20:00:00', state: 'read', store_id: 1, purchased_on: '2026-08-21',
+    total: null, agent_entity_id: null, read_at: null, attempts: 1, error: null, raw: '{}',
+    lines: [], cart_lines: [], lines_total: 0, total_gap: null,
+  },
   'home_stock/list/items': { items: [], store_id: null, store_name: null,
                              estimate: { amount: 0, confidence: 0, priced: 0, total: 0 } },
   'home_stock/lookup': {
@@ -54,6 +60,11 @@ function hassFactice(): Hass {
     language: 'fr',
     config: { currency: 'EUR' },
   } as unknown as Hass;
+}
+
+function choisirOnglet(el: HTMLElement, tab: string): void {
+  el.shadowRoot!.querySelector('hs-nav-bar')!.dispatchEvent(new CustomEvent('onglet-choisi', {
+    detail: { tab }, bubbles: true, composed: true }));
 }
 
 function laisserPasserLesMicrotaches(): Promise<void> {
@@ -101,60 +112,94 @@ describe('panneau : routes d’URL', () => {
     expect(el.ecran).toBe('piles');
   });
 
-  it('remplace l’URL et prévient Home Assistant quand on change de famille', async () => {
+  it('remplace l’URL et prévient Home Assistant quand on change d’onglet', async () => {
     const el = await monter('/list');
     const pushState = vi.spyOn(window.history, 'pushState');
     const replaceState = vi.spyOn(window.history, 'replaceState');
     const evenements: string[] = [];
     window.addEventListener('location-changed', () => evenements.push('vu'));
 
-    const barre = el.shadowRoot!.querySelector('hs-nav-bar')!;
-    barre.dispatchEvent(new CustomEvent('famille-choisie', {
-      detail: { family: 'kitchen' }, bubbles: true, composed: true,
-    }));
+    choisirOnglet(el, 'more');
     await el.updateComplete;
 
-    expect(el.ecran).toBe('planning');
+    expect(el.ecran).toBe('plus');
     expect(pushState).not.toHaveBeenCalled();
     expect(replaceState).toHaveBeenCalledWith(
-      { hs: 1, screen: 'planning', parentPath: null, depth: 0 }, '', '/home-stock/planner');
+      { hs: 1, screen: 'plus', parentPath: null, depth: 0 }, '', '/home-stock/more');
     expect(evenements).toHaveLength(1);
   });
 
-  it('Liste → Magasin → Catalogue → Journal n’empile rien : un Retour quitte le panneau',
-     async () => {
-    // The mobile bug: every tab and pill used to push, so the system back
-    // gesture replayed each visited screen instead of leaving.
+  it('Liste → Stock → Courses → Plus n’empile rien : un Retour quitte le panneau', async () => {
+    // The mobile bug: every tab used to push, so the system back gesture
+    // replayed each visited screen instead of leaving.
     const el = await monter('/list');
     const pushState = vi.spyOn(window.history, 'pushState');
     const lengthBefore = window.history.length;
-    const header = () => el.shadowRoot!.querySelector('hs-header')!;
-
-    header().dispatchEvent(new CustomEvent('ecran-choisi', {
-      detail: { screen: 'session' }, bubbles: true, composed: true }));
-    await el.updateComplete;
-    el.shadowRoot!.querySelector('hs-nav-bar')!.dispatchEvent(new CustomEvent('famille-choisie', {
-      detail: { family: 'stock' }, bubbles: true, composed: true }));
-    await el.updateComplete;
-    header().dispatchEvent(new CustomEvent('ecran-choisi', {
-      detail: { screen: 'journal' }, bubbles: true, composed: true }));
-    await el.updateComplete;
-
-    expect(el.ecran).toBe('journal');
-    expect(window.location.pathname).toBe('/home-stock/log');
+    for (const tab of ['stock', 'shopping', 'more']) {
+      choisirOnglet(el, tab);
+      await el.updateComplete;
+    }
+    expect(el.ecran).toBe('plus');
+    expect(window.location.pathname).toBe('/home-stock/more');
     expect(pushState).not.toHaveBeenCalled();
     expect(window.history.length).toBe(lengthBefore);
   });
 
-  it('empile une recette ouverte depuis Recettes, et la ← la dépile', async () => {
+  it('Plus → Réglages empile une entrée, et la ← revient à Plus', async () => {
+    const el = await monter('/more');
+    const pushState = vi.spyOn(window.history, 'pushState');
+    el.shadowRoot!.querySelector('home-stock-plus')!.dispatchEvent(new CustomEvent('ecran-choisi', {
+      detail: { screen: 'reglages' }, bubbles: true, composed: true }));
+    await el.updateComplete;
+    expect(el.ecran).toBe('reglages');
+    expect(pushState).toHaveBeenCalledWith(
+      { hs: 1, screen: 'reglages', parentPath: '/more', depth: 1 }, '', '/home-stock/more/settings');
+
+    const landed = new Promise((resolve) => window.addEventListener('popstate',
+      () => setTimeout(resolve, 0), { once: true }));
+    el.shadowRoot!.querySelector('hs-header')!.dispatchEvent(
+      new CustomEvent('retour-demande', { bubbles: true, composed: true }));
+    await landed;
+    await el.updateComplete;
+    expect(el.ecran).toBe('plus');
+    expect(window.location.pathname).toBe('/home-stock/more');
+  });
+
+  it('réécrit un ancien segment vers le nouveau chemin, sans empiler', async () => {
+    const pushState = vi.spyOn(window.history, 'pushState');
+    const replaceState = vi.spyOn(window.history, 'replaceState');
+    const el = await monter('/catalog');
+    expect(el.ecran).toBe('catalogue');
+    expect(window.location.pathname).toBe('/home-stock/more/catalog');
+    expect(replaceState).toHaveBeenLastCalledWith(
+      { hs: 1, screen: 'catalogue', parentPath: null, depth: 0 }, '', '/home-stock/more/catalog');
+    expect(pushState).not.toHaveBeenCalled();
+    // HA's echo of the rewritten path changes nothing.
+    el.route = { prefix: '/home-stock', path: '/more/catalog' };
+    await el.updateComplete;
+    expect(el.ecran).toBe('catalogue');
+  });
+
+  it('réécrit un ancien segment paramétré en gardant son paramètre', async () => {
     const el = await monter('/recipes');
+    expect(el.ecran).toBe('recettes');
+    expect(window.location.pathname).toBe('/home-stock/more/recipes');
+    document.body.innerHTML = '';
+    const ticket = await monter('/receipt/12');
+    expect(ticket.ecran).toBe('ticket');
+    expect((ticket as any).ticketOuvert?.id).toBe(12);
+    expect(window.location.pathname).toBe('/home-stock/more/receipt/12');
+  });
+
+  it('empile une recette ouverte depuis Recettes, et la ← la dépile', async () => {
+    const el = await monter('/more/recipes');
     const pushState = vi.spyOn(window.history, 'pushState');
     el.dispatchEvent(new CustomEvent('recette-ouverte', {
       detail: { recipe_id: 12 }, bubbles: true, composed: true }));
     await el.updateComplete;
     expect(el.ecran).toBe('recette');
     expect(pushState).toHaveBeenCalledWith(
-      { hs: 1, screen: 'recette', parentPath: '/recipes', depth: 1 }, '', '/home-stock/recipe/12');
+      { hs: 1, screen: 'recette', parentPath: '/more/recipes', depth: 1 }, '', '/home-stock/recipe/12');
 
     const historyGo = vi.spyOn(window.history, 'go');
     const landed = new Promise((resolve) => window.addEventListener('popstate',
@@ -165,16 +210,16 @@ describe('panneau : routes d’URL', () => {
     await el.updateComplete;
     expect(historyGo).toHaveBeenCalledWith(-1);
     expect(pushState).toHaveBeenCalledTimes(1);
-    expect(window.location.pathname).toBe('/home-stock/recipes');
+    expect(window.location.pathname).toBe('/home-stock/more/recipes');
     expect(el.ecran).toBe('recettes');
     // The pop's echo: HA re-passes the parent's route, which changes nothing.
-    el.route = { prefix: '/home-stock', path: '/recipes' };
+    el.route = { prefix: '/home-stock', path: '/more/recipes' };
     await el.updateComplete;
     expect(el.ecran).toBe('recettes');
   });
 
-  it('Recettes → recette → Courses : l’écho de Recettes n’est jamais montré', async () => {
-    const el = await monter('/recipes');
+  it('Recettes → recette → Liste : l’écho de Recettes n’est jamais montré', async () => {
+    const el = await monter('/more/recipes');
     // Home Assistant re-passes the route on every popstate, reading the URL.
     const haRoute = () => {
       el.route = { prefix: '/home-stock', path: window.location.pathname.slice('/home-stock'.length) };
@@ -186,8 +231,7 @@ describe('panneau : routes d’URL', () => {
       await el.updateComplete;
       const landed = new Promise((resolve) => window.addEventListener('popstate',
         () => setTimeout(resolve, 0), { once: true }));
-      el.shadowRoot!.querySelector('hs-nav-bar')!.dispatchEvent(new CustomEvent('famille-choisie', {
-        detail: { family: 'shopping' }, bubbles: true, composed: true }));
+      choisirOnglet(el, 'list');
       await landed;
       await el.updateComplete;
 
@@ -228,22 +272,24 @@ describe('panneau : routes d’URL', () => {
     const el = await monter('/item/3229820129488');
     const entete = await enteteDeLaFiche(el);
 
-    // La caméra garde l'essentiel : ni barre, ni ligne secondaire.
+    // La caméra garde l'essentiel : pas de barre.
     expect(el.shadowRoot!.querySelector('hs-nav-bar')).toBeNull();
-    expect(entete.shadowRoot!.querySelector('.sous-nav')).toBeNull();
     // Mais le titre et la sortie sont là.
     expect(entete.shadowRoot!.querySelector('.titre')!.textContent!.trim()).toBe('Article');
-    expect(entete.shadowRoot!.querySelector('.retour')).not.toBeNull();
+    expect(entete.shadowRoot!.querySelector('hs-back-button')).not.toBeNull();
   });
 
-  it('ramène à la racine de sa famille depuis la fiche', async () => {
+  it('ramène au Stock, son parent, depuis la fiche', async () => {
     const el = await monter('/item/3229820129488');
     const entete = await enteteDeLaFiche(el);
 
-    (entete.shadowRoot!.querySelector('.retour') as HTMLButtonElement).click();
+    const retour = entete.shadowRoot!.querySelector('hs-back-button') as HTMLElement
+      & { updateComplete: Promise<unknown> };
+    await retour.updateComplete;
+    (retour.shadowRoot!.querySelector('button') as HTMLButtonElement).click();
     await el.updateComplete;
 
-    expect(el.ecran).toBe('liste');
+    expect(el.ecran).toBe('stock');
   });
 
   // --- le garde-fou du rangement vaut AUSSI pour les routes -----------------
@@ -392,14 +438,14 @@ describe('panneau : routes d’URL', () => {
     await el.updateComplete;
 
     expect(el.ecran).toBe('rangement');
-    expect((el as any).navigationArmee).toBe('liste');
+    expect((el as any).navigationArmee).toBe('courses');
     expect(historyGo).not.toHaveBeenCalled();
     expect(replaceState).not.toHaveBeenCalled();
 
     (el.shadowRoot!.querySelector('.confirmer-quitter') as HTMLButtonElement).click();
     await el.updateComplete;
-    expect(el.ecran).toBe('liste');
-    expect(window.location.pathname).toBe('/home-stock/list');
+    expect(el.ecran).toBe('courses');
+    expect(window.location.pathname).toBe('/home-stock/shopping');
   });
 
   it('« Quitter quand même » va bien où la route voulait aller', async () => {
@@ -464,32 +510,34 @@ describe('panneau : routes d’URL', () => {
       .toContain('Ticket n° 999');
   });
 
-  it('remonte au retour de l’en-tête vers la racine de la famille', async () => {
-    const el = await monter('/settings');           // famille « house »
+  it('remonte au retour de l’en-tête vers Plus depuis une URL ouverte directement', async () => {
+    const el = await monter('/more/settings');
     const entete = el.shadowRoot!.querySelector('hs-header')!;
     entete.dispatchEvent(new CustomEvent('retour-demande', { bubbles: true, composed: true }));
     await el.updateComplete;
-    expect(el.ecran).toBe('piles');                  // la racine de « house »
+    expect(el.ecran).toBe('plus');
+    expect(window.location.pathname).toBe('/home-stock/more');
   });
 
-  it('atteint Réglages depuis Piles, sans passer par une URL tapée à la main', async () => {
-    // La régression que ce test interdit : Réglages n'était plus atteignable
-    // dans l'application, seulement en tapant son URL.
-    const el = await monter('/batteries');
-    const entete = el.shadowRoot!.querySelector('hs-header')!;
-    entete.dispatchEvent(new CustomEvent('ecran-choisi', {
-      detail: { screen: 'reglages' }, bubbles: true, composed: true }));
+  it('atteint Réglages par la page Plus, sans URL tapée à la main', async () => {
+    const el = await monter('/more');
+    const plus = el.shadowRoot!.querySelector('home-stock-plus') as HTMLElement
+      & { updateComplete: Promise<unknown> };
+    await plus.updateComplete;
+    const listes = plus.shadowRoot!.querySelectorAll('hs-nav-list');
+    const derniere = listes[listes.length - 1] as HTMLElement & { updateComplete: Promise<unknown> };
+    await derniere.updateComplete;
+    (derniere.shadowRoot!.querySelector('li > button') as HTMLButtonElement).click();
     await el.updateComplete;
     expect(el.ecran).toBe('reglages');
-    expect(window.location.pathname).toBe('/home-stock/settings');
+    expect(window.location.pathname).toBe('/home-stock/more/settings');
   });
 
-  // Les QUATRE familles, pas deux. La version précédente s'appelait « et pas
-  // sur les autres » en n'en vérifiant qu'une seule (Maison) : elle aurait
-  // laissé passer le scan apparaissant en Cuisine sans rien dire.
-  it('propose le scan sur Courses et sur Stock, jamais sur Cuisine ni Maison', async () => {
+  // Every tab, not a sample: the scan belongs to the three working tabs.
+  it('propose le scan sur Liste, Stock et Courses, jamais sur Plus ni ses sous-pages', async () => {
     const attendu: Array<[string, boolean]> = [
-      ['/list', true], ['/catalog', true], ['/planner', false], ['/batteries', false],
+      ['/list', true], ['/stock', true], ['/shopping', true],
+      ['/more', false], ['/more/planner', false], ['/more/batteries', false],
     ];
     for (const [chemin, offert] of attendu) {
       document.body.innerHTML = '';

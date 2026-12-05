@@ -244,6 +244,14 @@ export class EcranConsommation extends LitElement {
   }
 
   render() {
+    if (this.productId === null) {
+      // Opened bare from Plus: no product named yet. Interim until the eaten
+      // log exists — never a blank page.
+      return html`
+        <p class="sans-produit">
+          Choisissez un article dans le Stock, ou scannez-le, pour dire ce que vous en mangez.
+        </p>`;
+    }
     if (!this.produit) return nothing;
 
     if (!this.lot) {
@@ -303,6 +311,7 @@ export class EcranConsommation extends LitElement {
     .nom { margin: 0; font-size: 1.2rem; }
     .reste { margin: 2px 0; color: var(--hs-text-2); }
     .plus-rien { color: var(--hs-text-2); }
+    .sans-produit { margin: var(--hs-space-4); color: var(--hs-text-2); }
     .tri { margin: 4px 0; color: var(--hs-text); font-size: 0.95rem; }
     .raccourcis { display: flex; flex-wrap: wrap; gap: 8px; margin: 12px 0; }
     .raccourci {
