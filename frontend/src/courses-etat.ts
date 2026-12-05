@@ -149,3 +149,19 @@ export function groupByAisle<T extends { aisle_name: string | null }>(
 export function stillOnList(items: ListItem[]): ListItem[] {
   return items.filter((i) => i.checked_at === null && i.removed_at === null);
 }
+
+/** `home_stock/session/last_finished`: the latest finished trip whose
+ *  receipt is not photographed yet. `finished_at` is stored naive UTC. */
+export type LastFinished = {
+  session_id: number;
+  store: string | null;
+  finished_at: string;
+  total: number;
+};
+
+/** The day a trip finished, in the person's locale. */
+export function finishedDay(finishedAt: string, locale: string): string {
+  const moment = new Date(`${finishedAt}Z`);
+  if (Number.isNaN(moment.getTime())) return finishedAt;
+  return new Intl.DateTimeFormat(locale, { dateStyle: 'medium' }).format(moment);
+}

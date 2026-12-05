@@ -46,7 +46,7 @@ from .error_surface import service_error
 from .messages import french_message
 from .off.client import BULK_INTERVAL, OffRecord
 from .off.ingest import build_article_values
-from .stock_estimate import ESTIMATE_FIELD, add_stock as add_stock_estimating, one_date_source
+from . import stock_estimate as put_away
 from .storage import repositories as repo
 from .validators import (
     acknowledgement_list, bounded_int, bounded_text, finite_float,
@@ -132,11 +132,11 @@ ADD_STOCK_SCHEMA = vol.All(
         vol.Optional("price_per_base_unit"): non_negative_float,
         vol.Optional("packaging_base_quantity"): finite_float,
         vol.Optional("idempotency_key"): bounded_text,
-        ESTIMATE_FIELD: bool,
+        put_away.ESTIMATE_FIELD: bool, put_away.REMEMBER_FIELD: bool,
     }),
     # vol.Exclusive above only forbids giving both; without at least one, the
     # service reaches add_stock() with neither and answers "Code-barres None inconnu".
-    cv.has_at_least_one_key("article_id", "barcode"), one_date_source,
+    cv.has_at_least_one_key("article_id", "barcode"), put_away.one_date_source,
 )
 CONSUME_SCHEMA = vol.Schema({
     vol.Required("product_id"): _id,
@@ -478,13 +478,13 @@ def async_register_services(hass: HomeAssistant) -> None:
                 )
             article_id = article["id"]
         await _run(hass, partial(
-            add_stock_estimating, manager, today=entry.runtime_data.shopping.civil_today(),
-            estimate_best_before=call.data["estimate_best_before"], article_id=article_id,
+            put_away.add_stock, manager, today=entry.runtime_data.shopping.civil_today(),
+            estimate_best_before=call.data["estimate_best_before"],
+            remember_location=call.data["remember_location"], article_id=article_id,
             quantity=call.data["quantity"], location_id=call.data["location_id"],
-            best_before=call.data.get("best_before"),
+            best_before=call.data.get("best_before"), idempotency_key=call.data.get("idempotency_key"),
             price_per_base_unit=call.data.get("price_per_base_unit"),
             packaging_base_quantity=call.data.get("packaging_base_quantity"),
-            idempotency_key=call.data.get("idempotency_key"),
         ))
         await entry.runtime_data.coordinator.async_request_refresh()
 

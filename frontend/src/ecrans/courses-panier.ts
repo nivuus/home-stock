@@ -19,7 +19,7 @@ import { customElement, property, state } from 'lit/decorators.js';
 import type { FileAttente } from '../file-attente';
 import { tokens } from '../shell/ui/tokens';
 import '../shell/ui/hs-card';
-import { formatMoney, type MoneyFormat } from '../money';
+import { currencySymbol, formatMoney, type MoneyFormat } from '../money';
 import { formatQuantity } from '../stock-groupes';
 import { basePriceFromInput, packPriceText } from '../pack-price';
 import { groupByAisle, packStep, type CartLine, type SessionData, type Totals } from '../courses-etat';
@@ -31,7 +31,6 @@ const LABELS = {
   title: 'Courses en cours',
   unpriced: 'sans prix',
   price: 'Prix payé (paquet)',
-  pricePiece: 'Prix payé (€ / unité)',
   priceError: 'Prix non enregistré : poids du paquet inconnu.',
   less: 'Retirer un paquet',
   more: 'Ajouter un paquet',
@@ -39,6 +38,11 @@ const LABELS = {
   confirm: 'Confirmer',
   cancel: 'Annuler',
 } as const;
+
+/** The per-piece price label, in the household's currency. */
+function pricePerPiece(money: MoneyFormat | undefined): string {
+  return `Prix payé (${money ? currencySymbol(money) : ''} / unité)`;
+}
 
 function plural(n: number, one: string, many: string): string {
   return n > 1 ? many : one;
@@ -127,7 +131,7 @@ export class CartCard extends LitElement {
     const stepSize = packStep(line);
     const quantity = this.shownQuantity(line);
     const price = this.typedPrice[line.id]
-      ?? packPriceText(line.unit_price, line.base_unit, line.net_quantity);
+      ?? (this.money ? packPriceText(line.unit_price, line.base_unit, line.net_quantity, this.money) : '');
     return html`
       <div class="editor">
         <div class="quantity">
@@ -138,7 +142,7 @@ export class CartCard extends LitElement {
             @click=${() => this.step(line, stepSize)}>+</button>
         </div>
         <label class="price-label">
-          ${line.base_unit === 'piece' ? LABELS.pricePiece : LABELS.price}
+          ${line.base_unit === 'piece' ? pricePerPiece(this.money) : LABELS.price}
           <input class="price" inputmode="decimal" .value=${price}
             @input=${(e: InputEvent) => {
               this.armed = null;
@@ -158,9 +162,10 @@ export class CartCard extends LitElement {
 
   private renderLine(line: CartLine): TemplateResult {
     const open = this.open === line.id;
-    const quantity = formatQuantity(this.shownQuantity(line), line.base_unit, this.locale);
+    const shown = this.shownQuantity(line);
+    const quantity = formatQuantity(shown, line.base_unit, this.locale);
     const amount = line.unit_price === null || !this.money
-      ? LABELS.unpriced : formatMoney(line.quantity * line.unit_price, this.money);
+      ? LABELS.unpriced : formatMoney(shown * line.unit_price, this.money);
     return html`
       <button class="row" data-line=${line.id} aria-expanded=${open ? 'true' : 'false'}
         @click=${() => { this.armed = null; this.open = open ? null : line.id; }}>

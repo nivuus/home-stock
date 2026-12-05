@@ -54,6 +54,8 @@ describe('out-of-trip put-away from the item sheet', () => {
     expect(payload).toMatchObject({ article_id: 42, quantity: 500, location_id: 3,
       price_per_base_unit: 0.004, estimate_best_before: true });
     expect(payload).not.toHaveProperty('best_before');
+    // The default location is already the product's: nothing to remember.
+    expect(payload).not.toHaveProperty('remember_location');
     expect(done).toHaveBeenCalledWith({ queued: false, offDroppedFields: ['image'] });
     expect(pills(el)).toHaveLength(0);
   });
@@ -68,7 +70,9 @@ describe('out-of-trip put-away from the item sheet', () => {
 
     pills(el)[1].click();
     await settle(el);
-    expect(send.mock.calls[0][1]).toMatchObject({ location_id: 2, estimate_best_before: true });
+    // Picked by hand: it becomes the product's default, as « À ranger » does.
+    expect(send.mock.calls[0][1]).toMatchObject({ location_id: 2, estimate_best_before: true,
+                                                  remember_location: true });
     expect(done).toHaveBeenCalledWith({ queued: false, offDroppedFields: ['image'] });
   });
 

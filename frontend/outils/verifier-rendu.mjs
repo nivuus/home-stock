@@ -1038,6 +1038,23 @@ const SCENARIOS = [
     elementAttendu: { enfant: 'home-stock-courses', selector: '.start' },
   },
   {
+    // After a reload, the last finished trip still offers its receipt photo.
+    nom: 'Courses avant (dernières courses : photo du ticket)',
+    fixture: {
+      reponses: {
+        'home_stock/session/current': null,
+        'home_stock/stores/list': { stores: MAGASINS },
+        'home_stock/list/items': LISTE_CHARGEE,
+        'home_stock/session/last_finished': {
+          session_id: 4, store: 'Carrefour', finished_at: '2026-12-04T17:40:00', total: 18.4,
+        },
+      },
+    },
+    actions: [{ type: 'route', path: '/shopping' }],
+    ecranAttendu: 'home-stock-courses',
+    elementAttendu: { enfant: 'home-stock-courses', selector: '.card-last .last-photo' },
+  },
+  {
     // The second tap must really be offered: an arming that rendered no
     // button would pass for « nothing to report ».
     nom: 'Courses en magasin (abandon armé)',
@@ -1492,7 +1509,9 @@ async function monterEtMesurer({ fixture, actions, cibleMinPx, contrasteMin, sty
     if (reponse && typeof reponse === 'object' && '__erreur' in reponse) {
       return Promise.reject(reponse.__erreur);
     }
-    return Promise.resolve(reponse === undefined ? {} : reponse);
+    // Reads the real server answers with `null` when there is nothing.
+    const nulls = ['home_stock/session/last_finished'];
+    return Promise.resolve(reponse === undefined ? (nulls.includes(msg.type) ? null : {}) : reponse);
   }
 
   const hass = {

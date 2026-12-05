@@ -16,13 +16,14 @@ from functools import partial
 
 import voluptuous as vol
 from homeassistant.components import websocket_api
+from homeassistant.util import dt as dt_util
 
 from .application import PartsError
 from .const import CONSUME_REASONS, REASON_CONSUMPTION
 from .domain.stock import InsufficientStock
 from .domain.units import UnitError
-from .occurred_at import past_moment
-from .stock_estimate import ESTIMATE_FIELD, add_stock, one_date_source
+from .occurred_at import civil_date_of, past_moment
+from .stock_estimate import ESTIMATE_FIELD, REMEMBER_FIELD, add_stock, one_date_source
 from .websocket_api import (
     _NON_NEGATIVE_FLOAT,
     _NON_NEGATIVE_ID,
@@ -50,6 +51,8 @@ from .websocket_api import (
     vol.Optional("occurred_at"): past_moment,
     # Date it by the product's shelf life, marked estimated (stock_estimate.py).
     ESTIMATE_FIELD: bool,
+    # Make this location the product's default (the item sheet's pills).
+    REMEMBER_FIELD: bool,
 }), one_date_source))
 @websocket_api.async_response
 async def stock_add(hass, connection, msg) -> None:
@@ -61,8 +64,12 @@ async def stock_add(hass, connection, msg) -> None:
 
     try:
         result = await hass.async_add_executor_job(partial(
-            add_stock, runtime.manager, today=runtime.shopping.civil_today(),
-            estimate_best_before=msg["estimate_best_before"], article_id=msg["article_id"],
+            add_stock, runtime.manager,
+            # A backdated put-away is estimated from the day it really was.
+            today=(civil_date_of(msg["occurred_at"], dt_util.get_default_time_zone())
+                   if "occurred_at" in msg else runtime.shopping.civil_today()),
+            estimate_best_before=msg["estimate_best_before"],
+            remember_location=msg["remember_location"], article_id=msg["article_id"],
             quantity=msg["quantity"], location_id=msg["location_id"],
             best_before=msg.get("best_before"),
             price_per_base_unit=msg.get("price_per_base_unit"),

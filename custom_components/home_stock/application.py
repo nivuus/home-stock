@@ -146,7 +146,7 @@ def _now() -> str:
     return datetime.now(UTC).replace(microsecond=0, tzinfo=None).isoformat()
 
 
-def _namespaced_key(operation: str, key: str | None) -> str | None:
+def namespaced_key(operation: str, key: str | None) -> str | None:
     """Prefix a caller-supplied idempotency key with the operation that owns it.
 
     idempotency_key is a single UNIQUE column shared by every service: without
@@ -239,7 +239,7 @@ class StockManager:
             raise ValueError(f"unknown reason {reason!r}; expected one of {REASONS}")
         moment = occurred_at or _now()
         amount = to_base_quantity(quantity, packaging_base_quantity)
-        stored_key = _namespaced_key("add_stock", idempotency_key)
+        stored_key = namespaced_key("add_stock", idempotency_key)
         # A full nine-column row, not the caller's partial dict: the two
         # cascade helpers below index every column rather than probing for it,
         # so an absent key must arrive as an explicit None. Filtering on
@@ -319,7 +319,7 @@ class StockManager:
                 parts_total: int | None = None, parts_mine: int | None = None) -> list[int]:
         """Take a quantity out of stock, across as many batches as needed."""
         moment = occurred_at or _now()
-        stored_key = _namespaced_key("consume", idempotency_key)
+        stored_key = namespaced_key("consume", idempotency_key)
         # Validated before the write transaction opens: an inconsistent
         # entry must not take the write lock just to be refused inside it.
         parts_total, parts_mine = _checked_parts(reason, parts_total, parts_mine)
@@ -408,7 +408,7 @@ class StockManager:
         wrong product must be refused, not silently consumed.
         """
         moment = occurred_at or _now()
-        stored_key = _namespaced_key("consume_batch", idempotency_key)
+        stored_key = namespaced_key("consume_batch", idempotency_key)
         # Validated before the write transaction opens: an inconsistent
         # entry must not take the write lock just to be refused inside it.
         parts_total, parts_mine = _checked_parts(reason, parts_total, parts_mine)
@@ -514,7 +514,7 @@ class StockManager:
     def transfer_batch(self, batch_id: int, location_id: int, *, occurred_at: str | None = None,
                        idempotency_key: str | None = None) -> int:
         """Move a batch elsewhere, consuming nothing; a replayed key moves nothing."""
-        moment, stored_key = occurred_at or _now(), _namespaced_key("transfer_batch", idempotency_key)
+        moment, stored_key = occurred_at or _now(), namespaced_key("transfer_batch", idempotency_key)
         with self.db.write() as conn:
             if stored_key and (done := repo.movement_id_by_key(conn, stored_key)):
                 return done
@@ -1449,7 +1449,7 @@ class StockManager:
         # writes "declare_battery:<uuid>", the import writes "grocy:battery:7"
         # (task 13). Never store a bare id here, or lot 7's join between the
         # two systems starts matching a queue token.
-        stored_key = _namespaced_key("declare_battery", idempotency_key)
+        stored_key = namespaced_key("declare_battery", idempotency_key)
         # An explicit external_ref always wins: the import owns that column
         # for the rows it creates, and its replayability depends on it.
         marker = external_ref or stored_key
@@ -1565,14 +1565,14 @@ class StockManager:
         goes through `_consume_within`.
 
         Idempotence crosses both tables: the movement's key is
-        `_namespaced_key('battery_event', key)`, so a replay from the offline
+        `namespaced_key('battery_event', key)`, so a replay from the offline
         queue can neither write a second event nor decrement the cupboard
         twice, and answers the SAME `event_id`.
         """
         if kind not in BATTERY_EVENT_KINDS:
             raise vol.Invalid(f"unknown battery event kind {kind!r}")
         moment = occurred_at or _now()
-        stored_key = _namespaced_key("battery_event", idempotency_key)
+        stored_key = namespaced_key("battery_event", idempotency_key)
         with self.db.write() as conn:
             if stored_key:
                 existing = repo.battery_event_by_key(conn, stored_key)
@@ -1680,7 +1680,7 @@ class StockManager:
             "manual_url": manual_url, "manual_media_id": manual_media_id,
             "receipt_media_id": receipt_media_id, "note": note,
         })
-        stored_key = _namespaced_key("create_equipment", idempotency_key)
+        stored_key = namespaced_key("create_equipment", idempotency_key)
         marker = external_ref or stored_key
         with self.db.write() as conn:
             if stored_key:

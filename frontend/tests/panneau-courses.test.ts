@@ -17,7 +17,7 @@ const LOOKUP = {
   conversion_offer: null, throttled: false, timed_out: false,
 };
 
-function tripServer() {
+function tripServer(options: { finishOffline?: boolean } = {}) {
   const stores = [{ id: 1, name: 'Carrefour', position: 0, active: 1, observed_sessions: 2, last_seen: null }];
   const lines: Record<string, unknown>[] = [];
   let trip: { id: number; state: string; store: string | null } | null = null;
@@ -29,6 +29,7 @@ function tripServer() {
       case 'home_stock/list/items':
         return { items: [], store_id: 1, store_name: 'Carrefour', estimate: { amount: 0, confidence: 0, priced: 0 } };
       case 'home_stock/lookup': return LOOKUP;
+      case 'home_stock/session/last_finished': return null;
       case 'home_stock/session/current':
         return trip && trip.state === 'shopping'
           ? { session: { ...trip, started_at: '2026-12-05T10:00:00', closed_at: null }, lines, totals: totals(), stores }
@@ -44,6 +45,7 @@ function tripServer() {
                      brand: null, image: null, net_quantity: 500, aisle_name: 'Épicerie', aisle_position: 0 });
         return lines[lines.length - 1];
       case 'home_stock/session/finish':
+        if (options.finishOffline) throw new Error('network');
         trip = { ...trip!, state: 'done' };
         return { session_id: msg.session_id, stored: lines.map((l) => ({ line_id: l.id, batch_id: 1 })),
                  to_store: [], unticked_removed: 0, total: totals().total };
@@ -132,5 +134,34 @@ describe('panel: one trip, from the Courses tab to its receipt', () => {
     const receipt = await child(el, 'home-stock-ticket');
     expect(receipt.sessionId).toBe(7);
     expect(receipt.shadowRoot.querySelector('.photo')).not.toBeNull();
+  });
+
+  it('after an offline « Terminer », a scan offers to put the item away, not to add it to the closed cart', async () => {
+    const server = tripServer({ finishOffline: true });
+    const send = vi.fn(server.answer);
+    const el = document.createElement('home-stock-panel') as Panel;
+    el.hass = { connection: { sendMessagePromise: send, subscribeMessage: vi.fn().mockResolvedValue(() => {}) },
+                language: 'fr', config: { currency: 'EUR' } } as unknown as Hass;
+    onPop = () => { el.route = { prefix: '/home-stock', path: window.location.pathname.slice('/home-stock'.length) }; };
+    window.addEventListener('popstate', onPop);
+    window.history.replaceState(null, '', '/home-stock/shopping');
+    el.route = { prefix: '/home-stock', path: '/shopping' };
+    document.body.appendChild(el);
+    await settle(el);
+    const courses = await child(el, 'home-stock-courses');
+    await settle(el);
+    courses.shadowRoot.querySelector('.start').click();
+    await settle(el, () => !!courses.shadowRoot.querySelector('.finish'));
+    courses.shadowRoot.querySelector('.finish').click();
+    await settle(el, () => !!courses.shadowRoot.querySelector('.pending'));
+
+    (await child(el, 'hs-nav-bar')).dispatchEvent(new CustomEvent('action-primaire'));
+    await el.updateComplete;
+    (await child(el, 'home-stock-scanner')).dispatchEvent(new CustomEvent('code-lu', {
+      detail: { code: '3229820129488' }, bubbles: true, composed: true }));
+    await settle(el, () => el.ecran === 'fiche');
+    const sheet = await child(el, 'home-stock-fiche');
+    expect(sheet.mode).toBe('rangement');
+    expect(sheet.shadowRoot.querySelector('.action-principale').textContent.trim()).toBe('Ranger');
   });
 });

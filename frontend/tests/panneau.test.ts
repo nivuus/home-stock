@@ -66,9 +66,10 @@ async function ongletsAffiches(element: any): Promise<string[]> {
 }
 
 /** What a fake answers to a message its test does not care about: with no
- *  trip open the server answers `session/current` with `null`, never `{}`. */
+ *  trip open, or none waiting for its receipt, the server answers `null`. */
 function answerByDefault(msg: { type: string }): unknown {
-  return msg.type === 'home_stock/session/current' ? null : {};
+  const nulls = ['home_stock/session/current', 'home_stock/session/last_finished'];
+  return nulls.includes(msg.type) ? null : {};
 }
 
 function hassFactice(surAbonnement: () => Promise<() => void>): Hass {

@@ -79,6 +79,16 @@ describe('shopping tab: the cart card', () => {
     expect(file.ajouter).toHaveBeenNthCalledWith(3, 'home_stock/session/update_line', { line_id: 1, quantity: 2500 });
   });
 
+  it('prices the line from the quantity it shows, offline taps included', async () => {
+    const el = mount(session([line({ id: 1, quantity: 1000, net_quantity: 500, unit_price: 0.004 })], 4),
+                     fakeQueue('en-attente'));
+    await openLine(el, 1);
+    expect($(el, '.amount').textContent).toContain('4,00');
+    ($(el, '.more') as HTMLButtonElement).click();
+    await el.updateComplete;
+    expect($(el, '.amount').textContent).toContain('6,00');
+  });
+
   it('drops the local intent once the server sends a fresh quantity for the line', async () => {
     const el = mount(session([line({ id: 1, quantity: 1000, net_quantity: 500 })], 5));
     await openLine(el, 1);
@@ -99,6 +109,15 @@ describe('shopping tab: the cart card', () => {
     price.dispatchEvent(new Event('change'));
     // 3.00 for 500 g → 0.006 per gram.
     expect(file.ajouter).toHaveBeenCalledWith('home_stock/session/update_line', { line_id: 1, unit_price: 0.006 });
+  });
+
+  it('shows the pack price and the currency in the person locale (en, USD)', async () => {
+    const el = mount(session([line({ id: 1, base_unit: 'piece', quantity: 2, unit_price: 1.5, net_quantity: null })], 3));
+    (el as unknown as { money: unknown }).money = { locale: 'en', currency: 'USD' };
+    await openLine(el, 1);
+    expect(($(el, '.price') as HTMLInputElement).value).toBe('1.50');
+    expect($(el, '.price-label').textContent).toContain('($ / unité)');
+    expect($(el, '.amount').textContent).toContain('$3.00');
   });
 
   it('warns instead of silently dropping a price typed on a weighed line with no weight', async () => {

@@ -18,6 +18,10 @@ type Call = <T>(type: string, payload?: object) => Promise<T>;
 export class ShoppingController implements ReactiveController {
   session: SessionData | null = null;
   finished: FinishedTrip | null = null;
+  /** Trips whose finish is queued or in flight. Their session still reads
+   *  `shopping` on the server until the finish lands, but for this panel
+   *  the trip is over, recap closed or not. */
+  private readonly finishing = new Set<number>();
 
   constructor(private readonly host: ReactiveControllerHost, private readonly call: Call,
               private readonly queue: QueueController) {
@@ -39,8 +43,18 @@ export class ShoppingController implements ReactiveController {
     }
   };
 
+  /** The trip still open for this panel: `shopping` on the server, and no
+   *  « Terminer » tapped on it. */
+  get openSession(): SessionData | null {
+    const s = this.session;
+    return s && s.session.state === 'shopping' && !this.finishing.has(s.session.id) ? s : null;
+  }
+
+  /** In the shop. A finish still queued offline already closes the trip
+   *  for this panel: a scan then puts the item away, never adds it behind
+   *  the finish. */
   get shopping(): boolean {
-    return this.session?.session.state === 'shopping';
+    return this.finished === null && this.openSession !== null;
   }
 
   /** The badge on « Courses »: the lines of the cart in progress. */
@@ -68,14 +82,17 @@ export class ShoppingController implements ReactiveController {
     const file = this.queue.file;
     if (!file) return;
     this.finished = { ...trip, result: null };
+    this.finishing.add(trip.sessionId);
     this.host.requestUpdate();
     const tracked = file.ajouter('home_stock/session/finish', { session_id: trip.sessionId }); // policy: allow-fr
     this.queue.changed();
     void file.rejouer().then(() => this.queue.changed()); // policy: allow-fr
     void tracked.settled.then((outcome) => {
-      // Closed in the meantime, or another trip finished since: not ours.
-      if (this.finished?.sessionId !== trip.sessionId) return;
-      this.finished = outcome.sent ? { ...this.finished, result: outcome.response as FinishResult } : null;
+      this.finishing.delete(trip.sessionId);
+      // The recap shown is this trip's (not closed, no other since).
+      if (this.finished?.sessionId === trip.sessionId) {
+        this.finished = outcome.sent ? { ...this.finished, result: outcome.response as FinishResult } : null;
+      }
       this.host.requestUpdate();
       void this.refresh();
     });
@@ -87,7 +104,8 @@ export class ShoppingController implements ReactiveController {
     void settled.then((outcome) => { if (outcome.sent) void this.refresh(); });
   }
 
-  /** « Fermer » on the recap. */
+  /** « Fermer » on the recap, pending or not: a pending finish still lands
+   *  (and the trip stays over meanwhile, see `openSession`). */
   close = (): void => {
     this.finished = null;
     this.host.requestUpdate();

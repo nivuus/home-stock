@@ -7,7 +7,8 @@
  *  from the batch sheet), the rule a finished trip uses.
  *
  *  The location is the product's default one, sent at once. A product with
- *  none gets the location pills Stock's « À ranger » card shows; a refusal
+ *  none gets the location pills Stock's « À ranger » card shows, and the
+ *  one picked becomes the product's default, as there; a refusal
  *  shows them too, with the server's reason, so another location can be
  *  picked. Once sent (or queued offline: the queue keeps it and replays
  *  it), `article-range` tells the panel, which goes back to the opener.
@@ -64,7 +65,9 @@ export class PutAwayStep extends LitElement {
     }
   }
 
-  private async store(locationId: number): Promise<void> {
+  /** `picked`: chosen from the pills, so remembered as the product's
+   *  default (`remember_location`), as Stock's « À ranger » card does. */
+  private async store(locationId: number, picked = false): Promise<void> {
     if (!this.file || this.busy) return;
     this.busy = true;
     this.error = null;
@@ -73,6 +76,7 @@ export class PutAwayStep extends LitElement {
       estimate_best_before: true, idempotency_key: this.key,
     };
     if (this.item.prixUnitaire !== null) payload.price_per_base_unit = this.item.prixUnitaire; // policy: allow-fr
+    if (picked) payload.remember_location = true;
     const tracked = this.file.ajouter('home_stock/stock/add', payload); // policy: allow-fr
     this.notifyQueue();
     void this.file.rejouer().then(() => this.notifyQueue()); // policy: allow-fr
@@ -104,7 +108,7 @@ export class PutAwayStep extends LitElement {
           ? html`<p class="error">${LABELS.noLocation}</p>` : nothing}
         <div class="location-choice" role="group" aria-label=${LABELS.choose}>
           ${locations.map((l) => html`
-            <button ?disabled=${this.busy} @click=${() => { void this.store(l.id); }}>
+            <button ?disabled=${this.busy} @click=${() => { void this.store(l.id, true); }}>
               ${l.name}
             </button>`)}
         </div>` : nothing}`;

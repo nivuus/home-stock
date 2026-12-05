@@ -1,5 +1,5 @@
-// policy: allow-long-file -- 697 lines, untouched but for one import here; the plan's Task 12
-// splits it along its settings sections.
+// policy: allow-long-file -- 697 lines, untouched but for one import here; split in Task 12
+// along its settings sections.
 /** L'écran Réglages : l'ordre des rayons, la liste des emplacements, et la
  *  resynchronisation Open Food Facts — un écran de bureau, comme le
  *  Catalogue, jamais consulté au milieu d'un rayon de magasin.

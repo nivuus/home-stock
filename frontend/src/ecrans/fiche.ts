@@ -1,5 +1,5 @@
 // policy: allow-long-file -- 589 lines, down from 616 (price helpers moved to pack-price.ts,
-// the out-of-trip put-away to fiche-rangement.ts); the plan's Task 12 splits it further.
+// the out-of-trip put-away to fiche-rangement.ts); split in Task 12.
 /** La fiche article : ce que le scan rend, avant que l'article ne rejoigne le
  *  panier, ou le stock directement hors courses (`fiche-rangement.ts`).
  *
@@ -26,6 +26,7 @@ import type { Connexion } from '../connexion';
 import type { FileAttente } from '../file-attente';
 import { tokens } from '../shell/ui/tokens';
 import { basePriceFromInput, packPriceText, positiveFromInput } from '../pack-price';
+import { currencySymbol, formatMoney, type MoneyFormat } from '../money';
 import './fiche-rangement';
 
 export type UniteBase = 'g' | 'ml' | 'piece';
@@ -149,10 +150,9 @@ export class FicheArticle extends LitElement {
   @property({ attribute: false }) result!: LookupResult;
   @property({ attribute: false }) mode: 'panier' | 'rangement' = 'rangement';
   @property({ attribute: false }) connexion?: Connexion;
-  /** La file hors-ligne du panneau. Utilisée pour la correction de poids
-   *  d'un article déjà connu (`article/update`) : comme les ajouts au
-   *  panier, elle ne doit jamais faire échouer tout le geste parce que le
-   *  réseau est mauvais — exactement la situation d'un rayon de magasin. */
+  @property({ attribute: false }) money?: MoneyFormat; // no price shows without it
+  /** The panel's offline queue, for the weight fix of a known article
+   *  (`article/update`): a bad network in the aisle must not fail it. */
   @property({ attribute: false }) file?: FileAttente;
 
   @state() private productChoisi: number | 'new' | null = null;
@@ -243,7 +243,7 @@ export class FicheArticle extends LitElement {
     if (this.prixSaisi !== null) return this.prixSaisi;
     const unite = this.uniteConnue();
     const poids = unite === 'piece' ? null : this.poidsEffectif;
-    return packPriceText(this.result.price?.price_per_base_unit, unite, poids); // policy: allow-fr
+    return this.money ? packPriceText(this.result.price?.price_per_base_unit, unite, poids, this.money) : ''; // policy: allow-fr
   }
 
   private get raisonBlocage(): string | null {
@@ -497,13 +497,12 @@ export class FicheArticle extends LitElement {
             <span>${unite === 'ml' ? 'ml' : 'g'}</span>
           </label>` : nothing}
         <label class="prix-label">
-          ${unite === 'piece' ? 'Prix payé (€ / unité)' : 'Prix payé (paquet)'}
+          ${unite === 'piece' ? `Prix payé (${this.money ? currencySymbol(this.money) : ''} / unité)` : 'Prix payé (paquet)'}
           <input class="prix-champ" inputmode="decimal" .value=${this.valeurPrix}
             @input=${(e: InputEvent) => { this.prixSaisi = (e.target as HTMLInputElement).value; }} />
         </label>
-        ${detailParMille != null ? html`
-          <p class="prix-detail">soit ${detailParMille.toFixed(2).replace('.', ',')} €/${uniteDetail}</p>
-        ` : nothing}
+        ${detailParMille != null && this.money ? html`
+          <p class="prix-detail">soit ${formatMoney(detailParMille, this.money)}/${uniteDetail}</p>` : nothing}
       </section>
 
       <section class="quantite">

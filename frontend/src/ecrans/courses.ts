@@ -28,8 +28,8 @@ import './courses-panier';
 import { formatMoney, type MoneyFormat } from '../money';
 import { formatQuantity, type BaseUnit } from '../stock-groupes';
 import {
-  groupByAisle, preselectedStore, recapOf, shoppingState, stillOnList,
-  type FinishedTrip, type SessionData, type Store,
+  finishedDay, groupByAisle, preselectedStore, recapOf, shoppingState, stillOnList,
+  type FinishedTrip, type LastFinished, type SessionData, type Store,
 } from '../courses-etat';
 
 const LABELS = {
@@ -50,7 +50,8 @@ const LABELS = {
   cancel: 'Annuler',
   abandonQueued: 'Envoi en attente de réseau : les courses seront abandonnées à la reconnexion.',
   done: 'Courses terminées',
-  queued: 'En attente d’envoi : le résultat s’affichera au retour du réseau.',
+  last: 'Dernières courses',
+  queued: 'En attente d’envoi : le résultat s’affichera au retour du réseau. Les articles scannés hors ligne n’y sont pas encore comptés.',
   photo: 'Photographier le ticket',
   close: 'Fermer',
 } as const;
@@ -73,6 +74,9 @@ export class ShoppingScreen extends LitElement {
   @state() private chosen: Store | null = null;
   @state() private typedStore = '';
   @state() private storesError: string | null = null;
+  /** The last finished trip with no receipt yet: its photo, after a reload
+   *  or from another device. */
+  @state() private lastFinished: LastFinished | null = null;
   @state() private listItems: LigneListe[] = []; // policy: allow-fr (existing type)
   @state() private busy = false;
   @state() private message: string | null = null;
@@ -82,6 +86,12 @@ export class ShoppingScreen extends LitElement {
     // A refresh disarms the abandon: another device may have changed the
     // trip under the finger that armed it.
     if (changed.has('session')) this.abandonArmed = false;
+    // A « waiting for the network » message speaks of the state it was
+    // written in: once the trip moves on, it is stale.
+    const before = shoppingState(
+      changed.has('session') ? (changed.get('session') as SessionData | null) : this.session,
+      changed.has('finished') ? (changed.get('finished') as FinishedTrip | null) : this.finished);
+    if (before !== shoppingState(this.session, this.finished)) this.message = null;
   }
 
   /** Each state loads what it shows. A cart refresh (a scan, a quantity)
@@ -89,7 +99,7 @@ export class ShoppingScreen extends LitElement {
   protected updated(changed: PropertyValues): void {
     if (!changed.has('session') && !changed.has('finished')) return;
     const now = shoppingState(this.session, this.finished);
-    if (now === 'avant') void this.loadStores();
+    if (now === 'avant') { void this.loadStores(); void this.loadLastFinished(); }
     else if (now === 'en-magasin') void this.loadList();
   }
 
@@ -106,6 +116,32 @@ export class ShoppingScreen extends LitElement {
     } catch {
       this.storesError = LABELS.storesError;
     }
+  }
+
+  private async loadLastFinished(): Promise<void> {
+    if (!this.connexion) return;
+    try {
+      this.lastFinished = await this.connexion.appeler<LastFinished | null>( // policy: allow-fr
+        'home_stock/session/last_finished');
+    } catch {
+      // Offline: no photo offered rather than one for a trip not confirmed.
+      this.lastFinished = null;
+    }
+  }
+
+  private photograph(sessionId: number): void {
+    this.emit('ticket-ouvert', { ticket: null, agent_configure: true, session_id: sessionId });
+  }
+
+  private renderLastFinished(last: LastFinished): TemplateResult {
+    const locale = this.money?.locale ?? this.locale ?? navigator.language;
+    const title = [LABELS.last, last.store ?? LABELS.noStore, finishedDay(last.finished_at, locale)].join(' · ');
+    return html`
+      <hs-card class="card card-last">
+        <h2 class="card-title">${title}</h2>
+        <div class="row"><span class="name">${this.money ? formatMoney(last.total, this.money) : ''}</span></div>
+        <button class="link last-photo" @click=${() => this.photograph(last.session_id)}>${LABELS.photo}</button>
+      </hs-card>`;
   }
 
   private async loadList(): Promise<void> {
@@ -170,6 +206,7 @@ export class ShoppingScreen extends LitElement {
   private renderBefore(): TemplateResult {
     const typed = this.typedStore.trim();
     return html`
+      ${this.lastFinished ? this.renderLastFinished(this.lastFinished) : nothing}
       <hs-card class="card">
         <div class="pad">
           ${this.stores.length ? html`
@@ -249,12 +286,10 @@ export class ShoppingScreen extends LitElement {
         ${recap.pending ? html`<p class="pending" role="status">${LABELS.queued}</p>` : nothing}
       </hs-card>
       <button class="primary photo" ?disabled=${recap.pending}
-        @click=${() => this.emit('ticket-ouvert', {
-          ticket: null, agent_configure: true, session_id: trip.result!.session_id })}>
+        @click=${() => this.photograph(trip.result!.session_id)}>
         ${LABELS.photo}
       </button>
-      ${recap.pending ? nothing : html`
-        <button class="quiet close" @click=${() => this.emit('courses-fermees')}>${LABELS.close}</button>`}`;
+      <button class="quiet close" @click=${() => this.emit('courses-fermees')}>${LABELS.close}</button>`;
   }
 
   render(): TemplateResult {

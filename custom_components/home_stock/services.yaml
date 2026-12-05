@@ -78,6 +78,14 @@ add_stock:
       required: false
       default: false
       selector: { boolean: }
+    remember_location:
+      name: Retenir l'emplacement
+      description: >-
+        Fait de cet emplacement l'emplacement par défaut du produit. Un rejeu de
+        la même clé d'idempotence ne le change pas.
+      required: false
+      default: false
+      selector: { boolean: }
     price_per_base_unit:
       name: Prix par unité de base
       description: En euros. 0,004 €/g pour un paquet de 500 g à 2 €.

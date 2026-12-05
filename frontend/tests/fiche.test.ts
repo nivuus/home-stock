@@ -1,6 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import '../src/ecrans/fiche';
-import { basePriceFromInput as prixBaseDepuisSaisie, packPriceText as displayedPackPrice } from '../src/pack-price';
 import type { Connexion } from '../src/connexion';
 import type { LookupResult } from '../src/ecrans/fiche';
 
@@ -60,6 +59,7 @@ function creer(result: LookupResult, options: {
   element.result = result;
   element.mode = options.mode ?? 'rangement';
   if (options.connexion) element.connexion = options.connexion;
+  (element as unknown as { money: unknown }).money = { locale: 'fr', currency: 'EUR' };
   if (options.file) element.file = options.file;
   document.body.appendChild(element);
   return element;
@@ -263,56 +263,6 @@ describe('bouton principal', () => {
     const el = creer(resultatConnu(), { mode: 'rangement' });
     await el.updateComplete;
     expect(el.shadowRoot!.querySelector('.action-principale')!.textContent!.trim()).toBe('Ranger');
-  });
-});
-
-describe('conversion prix paquet <-> prix par unité de base (fonctions pures)', () => {
-  it('un prix de paquet de 2,50 € pour 500 g devient 0,005 €/g, jamais 2,50 €/g', () => {
-    const parBase = prixBaseDepuisSaisie('2,50', 'g', 500);
-    expect(parBase).toBeCloseTo(0.005);
-    expect(parBase).not.toBe(2.5);
-  });
-
-  it('à la pièce, le prix du paquet EST le prix par unité de base — pas de diviseur', () => {
-    expect(prixBaseDepuisSaisie('2,50', 'piece', null)).toBe(2.5);
-    // Même avec un poids d'article renseigné (ex. 500 g imprimé sur la
-    // boîte), un produit à la pièce ne doit JAMAIS être divisé par ce poids.
-    expect(prixBaseDepuisSaisie('2,50', 'piece', 500)).toBe(2.5);
-  });
-
-  it('ne devine jamais de diviseur : un produit pesé sans poids ne rend aucun prix', () => {
-    expect(prixBaseDepuisSaisie('2,50', 'g', null)).toBeNull();
-    expect(prixBaseDepuisSaisie('2,50', 'ml', null)).toBeNull();
-  });
-
-  it('ne devine rien non plus quand l’unité elle-même est inconnue', () => {
-    expect(prixBaseDepuisSaisie('2,50', null, 500)).toBeNull();
-  });
-
-  it('accepte le point comme séparateur décimal', () => {
-    expect(prixBaseDepuisSaisie('2.50', 'g', 500)).toBeCloseTo(0.005);
-  });
-
-  it('rend null pour une saisie vide ou invalide', () => {
-    expect(prixBaseDepuisSaisie('', 'g', 500)).toBeNull();
-    expect(prixBaseDepuisSaisie('abc', 'g', 500)).toBeNull();
-  });
-
-  it('affiche le prix du paquet à partir du prix par unité de base (aller-retour, au poids)', () => {
-    expect(displayedPackPrice(0.005, 'g', 500)).toBe('2,50');
-    expect(displayedPackPrice(prixBaseDepuisSaisie('2,50', 'g', 500), 'g', 500)).toBe('2,50');
-  });
-
-  it('affiche le prix par unité de base tel quel à la pièce', () => {
-    expect(displayedPackPrice(2.5, 'piece', null)).toBe('2,50');
-  });
-
-  it('n’affiche rien pour un produit pesé sans poids : pas de faux diviseur visible', () => {
-    expect(displayedPackPrice(0.005, 'g', null)).toBe('');
-  });
-
-  it('rend une chaîne vide quand il n’y a pas de prix', () => {
-    expect(displayedPackPrice(null, 'g', 500)).toBe('');
   });
 });
 

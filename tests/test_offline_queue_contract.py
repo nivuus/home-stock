@@ -23,13 +23,14 @@ FRONTEND_SRC = Path(__file__).resolve().parent.parent / "frontend" / "src"
 
 # Matches the literal `home_stock/...` type string passed to `.ajouter(...)`
 # (FileAttente's own method) or to a screen's wrapper around it: `ecrire(...)`
-# in the older screens (panier.ts, rangement.ts…) and `send(...)` in the batch
-# sheet (feuille-lot.ts) — the places a queued write's command type is ever
-# spelled out. `type` used as a forwarded variable (the wrapper itself) has no
-# string literal to match here, which is exactly why it's invisible to this
-# scan and doesn't need to be: it carries whatever literal a CALL SITE of the
-# wrapper passed, and every such call site is a real match. A new wrapper
-# name must be added here; the pinned set below fails until it is.
+# in the older screens (ticket.ts, liste.ts…), `write(...)` in the newer ones
+# (courses.ts, courses-panier.ts) and `send(...)` in the batch sheet
+# (feuille-lot.ts) — the places a queued write's command type is ever spelled
+# out. `type` used as a forwarded variable (the wrapper itself) has no string
+# literal to match here, which is exactly why it's invisible to this scan and
+# doesn't need to be: it carries whatever literal a CALL SITE of the wrapper
+# passed, and every such call site is a real match. A new wrapper name must be
+# added here; the pinned set below fails until it is.
 #
 # The opening quote is `['"`` ]` — single, double, or backtick — on purpose:
 # nothing in the TypeScript config or lint rules pins one quote style, and a
@@ -37,7 +38,7 @@ FRONTEND_SRC = Path(__file__).resolve().parent.parent / "frontend" / "src"
 # coding habit, not a guard. It doesn't bother matching the CLOSING quote:
 # `home_stock/[a-z_/]+` already stops at the first character that isn't part
 # of a command name, so there is nothing a closing-quote check would add.
-_QUEUED_COMMAND_RE = re.compile(r"""\.(?:ajouter|ecrire|send)\(\s*['"`](home_stock/[a-z_/]+)""")
+_QUEUED_COMMAND_RE = re.compile(r"""\.(?:ajouter|ecrire|write|send)\(\s*['"`](home_stock/[a-z_/]+)""")
 
 
 def discover_queued_command_types(root: Path = FRONTEND_SRC) -> set[str]:
@@ -54,7 +55,10 @@ EXPECTED_QUEUED_COMMAND_TYPES = {
     "home_stock/session/add_line",
     "home_stock/session/update_line",
     "home_stock/session/remove_line",
-    "home_stock/session/checkout",
+    # Task 10: « Terminer les courses » finishes the trip it names, queued
+    # like every other write (the till is no better covered than the aisle).
+    # `session/checkout` left with the put-away screen: nothing queues it.
+    "home_stock/session/finish",
     "home_stock/session/store_line",
     "home_stock/stock/add",
     "home_stock/article/update",
@@ -338,16 +342,7 @@ async def test_every_queued_command_accepts_the_offline_queue_s_idempotency_key(
     assert updated_line["success"] is True, updated_line.get("error")
     tested.add("home_stock/session/update_line")
 
-    checked_out = await _send(
-        client, _id(), "home_stock/session/checkout", idempotency_key="contract-checkout",
-    )
-    assert checked_out["success"] is True, checked_out.get("error")
-    tested.add("home_stock/session/checkout")
-
-    # remove_line doesn't require the session to still be "shopping" — only
-    # that the line itself isn't stored yet — so removing line_b after
-    # checkout (put-away, not shopping) is the realistic path: "I got home
-    # and didn't actually buy that."
+    # The cart's « Retirer », while still in the shop.
     removed_line = await _send(
         client, _id(), "home_stock/session/remove_line", line_id=line_b["result"]["id"],
         idempotency_key="contract-remove-line",
@@ -355,6 +350,17 @@ async def test_every_queued_command_accepts_the_offline_queue_s_idempotency_key(
     assert removed_line["success"] is True, removed_line.get("error")
     tested.add("home_stock/session/remove_line")
 
+    # « Terminer les courses »: the trip is named, so a late replay answers
+    # for it and never lands on a trip opened since.
+    finished = await _send(
+        client, _id(), "home_stock/session/finish", session_id=started["result"]["id"],
+        idempotency_key="contract-session-finish",
+    )
+    assert finished["success"] is True, finished.get("error")
+    tested.add("home_stock/session/finish")
+
+    # A line the finish could not put away (or one already stored: the
+    # command answers `already_stored`), from Stock's « À ranger » card.
     stored_line = await _send(
         client, _id(), "home_stock/session/store_line", line_id=line_a["result"]["id"],
         location_id=1, best_before="2027-01-01", idempotency_key="contract-store-line",
@@ -362,9 +368,8 @@ async def test_every_queued_command_accepts_the_offline_queue_s_idempotency_key(
     assert stored_line["success"] is True, stored_line.get("error")
     tested.add("home_stock/session/store_line")
 
-    # `close` needs a session to close, and the one above closed itself the
-    # moment its last line was put away (ShoppingService.store_line). So the
-    # next trip is opened and then abandoned — which is precisely what
+    # `close` needs a session to close, and the one above is finished. So
+    # the next trip is opened and then abandoned — which is precisely what
     # `close` is for, and the only way to reopen one afterwards.
     reopened = await _send(client, _id(), "home_stock/session/start", store="Lidl",
                            idempotency_key="contract-session-start-2")

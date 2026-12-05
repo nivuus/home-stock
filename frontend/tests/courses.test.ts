@@ -8,7 +8,7 @@ import { FileAttente } from '../src/file-attente';
 import { ShoppingController } from '../src/panel/shopping';
 import type { QueueController } from '../src/panel/queue';
 import {
-  groupByAisle, packStep, preselectedStore, recapOf, shoppingState, stillOnList,
+  finishedDay, groupByAisle, packStep, preselectedStore, recapOf, shoppingState, stillOnList,
   type FinishedTrip, type SessionData,
 } from '../src/courses-etat';
 import { fakeQueue, line, listItem, session, settle, store } from './courses-fixtures';
@@ -19,13 +19,14 @@ type Screen = HTMLElement & {
 };
 
 function connexion(answers: { stores?: string[]; lastStore?: number | null; items?: unknown[];
-                              storesFail?: boolean } = {}): Connexion {
+                              storesFail?: boolean; lastFinished?: unknown } = {}): Connexion {
   const stores = (answers.stores ?? ['Leclerc', 'Carrefour', 'Lidl']).map((n, i) => store(i + 1, n));
   return {
     appeler: vi.fn((type: string) => {
       if (type === 'home_stock/stores/list') {
         return answers.storesFail ? Promise.reject(new Error('offline')) : Promise.resolve({ stores });
       }
+      if (type === 'home_stock/session/last_finished') return Promise.resolve(answers.lastFinished ?? null);
       if (type === 'home_stock/list/items') {
         return Promise.resolve({ items: answers.items ?? [], store_id: answers.lastStore ?? null,
                                  store_name: null, estimate: { amount: 0, confidence: 0, priced: 0 } });
@@ -102,6 +103,14 @@ describe('shopping tab: which state shows', () => {
     expect(stillOnList(items).map((i) => i.id)).toEqual([1]);
   });
 
+  it('dates a finished trip by its day, in the person locale (stored naive UTC)', () => {
+    const at = '2026-12-04T10:00:00';
+    expect(finishedDay(at, 'fr')).toBe(new Intl.DateTimeFormat('fr', { dateStyle: 'medium' })
+      .format(new Date('2026-12-04T10:00:00Z')));
+    expect(finishedDay(at, 'en')).toContain('Dec');
+    expect(finishedDay(at, 'ja')).toContain('2026');
+  });
+
   it('recaps a finish from the server result, or from the cart while pending', () => {
     expect(recapOf(trip())).toEqual({ pending: true, lines: 3, total: 6.6 });
     expect(recapOf(trip({ session_id: 7, stored: [{ line_id: 1, batch_id: 9 }], to_store: [2, 3],
@@ -162,6 +171,36 @@ describe('shopping tab: avant', () => {
     // the start lands, even if this tab is gone by then.
     expect(changed).toHaveLength(1);
     expect(changed[0].detail.settled).toBeInstanceOf(Promise);
+  });
+
+  it('drops the « waiting » message once the trip changes state', async () => {
+    const el = mount({ file: fakeQueue('en-attente') });
+    await ready(el);
+    ($(el, '.start') as HTMLButtonElement).click();
+    await ready(el);
+    expect($(el, '.message')).not.toBeNull();
+    el.session = session([], 0);
+    await ready(el);
+    expect($(el, '.message')).toBeNull();
+  });
+
+  it('offers the receipt photo of the last finished trip, tied to it, after a reload', async () => {
+    const el = mount({ connexion: connexion({ lastFinished: {
+      session_id: 12, store: 'Leclerc', finished_at: '2026-12-04T10:00:00', total: 18.4 } }) });
+    const opened = events(el, 'ticket-ouvert');
+    await ready(el);
+    const card = $(el, '.card-last');
+    expect(card.querySelector('.card-title')!.textContent).toBe(
+      `Dernières courses · Leclerc · ${finishedDay('2026-12-04T10:00:00', 'fr')}`);
+    expect(card.textContent).toContain('18,40');
+    (card.querySelector('.last-photo') as HTMLButtonElement).click();
+    expect(opened[0].detail).toEqual({ ticket: null, agent_configure: true, session_id: 12 });
+  });
+
+  it('offers no such card when no finished trip waits for its receipt', async () => {
+    const el = mount();
+    await ready(el);
+    expect($(el, '.card-last')).toBeNull();
   });
 
   it('keeps the free text open when the stores cannot be read', async () => {
@@ -229,9 +268,10 @@ describe('shopping tab: termine', () => {
     expect($(el, '.card-done').textContent).toContain('3 articles');
     expect($(el, '.pending').textContent).toContain('En attente d’envoi');
     expect(($(el, '.photo') as HTMLButtonElement).disabled).toBe(true);
-    // No « Fermer » yet: the cart would come back, and a second « Terminer »
-    // would queue a finish the server refuses on replay.
-    expect($(el, '.close')).toBeNull();
+    // Scans queued offline land after the tap: the recap says they are
+    // not in its figures yet.
+    expect($(el, '.pending').textContent).toContain('pas encore comptés');
+    expect($(el, '.close')).not.toBeNull();
   });
 
   it('once the result is in, recaps it and ties the receipt to THIS trip', async () => {
@@ -303,6 +343,32 @@ describe('panel shopping controller: the finish', () => {
     await file.rejouer(); // policy: allow-fr (existing queue API)
     await settle();
     expect(call).toHaveBeenCalledWith('home_stock/session/current');
+  });
+
+  it('once « Terminer » is tapped the trip is over for the panel: no badge, scans are not cart adds', async () => {
+    const { shopping } = controller(vi.fn(async () => { throw new Error('network'); }));
+    shopping.session = session([line({ id: 1 })], 2.5);
+    expect(shopping.shopping).toBe(true);
+    expect(shopping.badge).toBe(1);
+    shopping.finish(trip());
+    expect(shopping.shopping).toBe(false);
+    expect(shopping.badge).toBe(0);
+  });
+
+  it('closing a pending recap does not reopen the cart while the finish is in flight', async () => {
+    let release!: (v: unknown) => void;
+    const { shopping } = controller(vi.fn(() => new Promise((r) => { release = r; })));
+    shopping.session = session([line({ id: 1 })], 2.5);
+    shopping.finish(trip());
+    shopping.close();
+    expect(shopping.finished).toBeNull();
+    expect(shopping.shopping).toBe(false);
+    expect(shopping.openSession).toBeNull();
+    release({ session_id: 7, stored: [], to_store: [], unticked_removed: 0, total: 0 });
+    await settle();
+    // Landed: the trip is read again from the server, which says it is done.
+    shopping.session = null;
+    expect(shopping.openSession).toBeNull();
   });
 
   it('a refused finish puts the cart back', async () => {

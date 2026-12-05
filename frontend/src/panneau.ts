@@ -208,7 +208,8 @@ export class HomeStockPanel extends LitElement {
       fullScreen: this.ecran === 'fiche',
       content: renderScreen({
         screen: this.ecran, hass: this.hass, connexion: this.connexion, file: this.queue.file,
-        pending: this.queue.pending, large: this.large, session: this.shopping.session,
+        pending: this.queue.pending, large: this.large, session: this.shopping.openSession,
+        shopping: this.shopping.shopping,
         finishedTrip: this.shopping.finished, lookup: d.lookup, lastSheet: d.lastSheet,
         productToEat: d.productToEat, batchToEat: d.batchToEat,
         recipe: d.recipe, recipeMeal: d.recipeMeal, mealToValidate: d.mealToValidate,

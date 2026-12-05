@@ -39,6 +39,8 @@ export type ScreenContext = {
   pending: number;
   large: boolean;
   session: SessionData | null;
+  /** In the shop: the item sheet adds to the cart (`ShoppingController.shopping`). */
+  shopping: boolean;
   /** The trip finished from Courses, until « Fermer ». */
   finishedTrip: FinishedTrip | null;
   lookup: LookupResult | null;
@@ -74,7 +76,7 @@ export function renderScreen(c: ScreenContext): TemplateResult | typeof nothing 
       if (!c.lookup) break;
       return html`
         <home-stock-fiche .result=${c.lookup}
-          .mode=${c.session?.session?.state === 'shopping' ? 'panier' : 'rangement'}
+          .mode=${c.shopping ? 'panier' : 'rangement'} .money=${money}
           .connexion=${c.connexion} .file=${c.file} @article-pret=${c.on.itemReady}
           @article-range=${c.on.putAway} @file-changee=${c.on.queueChanged}>
         </home-stock-fiche>`;

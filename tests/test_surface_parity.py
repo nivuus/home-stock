@@ -119,6 +119,9 @@ CAS_LIMITES = [
     ("home_stock/stock/add", "add_stock",
      {"article_id": 1, "quantity": 1, "location_id": 1,
       "estimate_best_before": "oui"}, "refusé"),
+    ("home_stock/stock/add", "add_stock",
+     {"article_id": 1, "quantity": 1, "location_id": 1,
+      "remember_location": "oui"}, "refusé"),
     # Déplacer un lot : mêmes champs des deux côtés. L'emplacement inconnu et
     # le cas accepté dépendent d'un lot en stock : plus bas, sur un lot réel.
     ("home_stock/batch/transfer", "transfer_batch",
