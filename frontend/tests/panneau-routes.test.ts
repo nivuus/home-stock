@@ -60,6 +60,9 @@ async function monter(path: string) {
     & { updateComplete: Promise<unknown>; hass: Hass; route: unknown; ecran: string };
   el.hass = hassFactice();
   el.route = { prefix: '/home-stock', path };
+  // What Home Assistant does before handing us the route: the URL is already
+  // there, with no state of ours (jsdom keeps one history for the whole file).
+  window.history.replaceState(null, '', `/home-stock${path}`);
   document.body.appendChild(el);
   await laisserPasserLesMicrotaches();
   await el.updateComplete;
@@ -93,9 +96,10 @@ describe('panneau : routes d’URL', () => {
     expect(el.ecran).toBe('piles');
   });
 
-  it('pousse l’URL et prévient Home Assistant quand on navigue', async () => {
+  it('remplace l’URL et prévient Home Assistant quand on change de famille', async () => {
     const el = await monter('/list');
     const pushState = vi.spyOn(window.history, 'pushState');
+    const replaceState = vi.spyOn(window.history, 'replaceState');
     const evenements: string[] = [];
     window.addEventListener('location-changed', () => evenements.push('vu'));
 
@@ -106,8 +110,58 @@ describe('panneau : routes d’URL', () => {
     await el.updateComplete;
 
     expect(el.ecran).toBe('planning');
-    expect(pushState).toHaveBeenCalledWith(null, '', '/home-stock/planner');
+    expect(pushState).not.toHaveBeenCalled();
+    expect(replaceState).toHaveBeenCalledWith(
+      { hs: 1, screen: 'planning', parentPath: null }, '', '/home-stock/planner');
     expect(evenements).toHaveLength(1);
+  });
+
+  it('Liste → Magasin → Catalogue → Journal n’empile rien : un Retour quitte le panneau',
+     async () => {
+    // The mobile bug: every tab and pill used to push, so the system back
+    // gesture replayed each visited screen instead of leaving.
+    const el = await monter('/list');
+    const pushState = vi.spyOn(window.history, 'pushState');
+    const lengthBefore = window.history.length;
+    const header = () => el.shadowRoot!.querySelector('hs-header')!;
+
+    header().dispatchEvent(new CustomEvent('ecran-choisi', {
+      detail: { screen: 'session' }, bubbles: true, composed: true }));
+    await el.updateComplete;
+    el.shadowRoot!.querySelector('hs-nav-bar')!.dispatchEvent(new CustomEvent('famille-choisie', {
+      detail: { family: 'stock' }, bubbles: true, composed: true }));
+    await el.updateComplete;
+    header().dispatchEvent(new CustomEvent('ecran-choisi', {
+      detail: { screen: 'journal' }, bubbles: true, composed: true }));
+    await el.updateComplete;
+
+    expect(el.ecran).toBe('journal');
+    expect(window.location.pathname).toBe('/home-stock/log');
+    expect(pushState).not.toHaveBeenCalled();
+    expect(window.history.length).toBe(lengthBefore);
+  });
+
+  it('empile une recette ouverte depuis Recettes, et la ← la dépile', async () => {
+    const el = await monter('/recipes');
+    const pushState = vi.spyOn(window.history, 'pushState');
+    el.dispatchEvent(new CustomEvent('recette-ouverte', {
+      detail: { recipe_id: 12 }, bubbles: true, composed: true }));
+    await el.updateComplete;
+    expect(el.ecran).toBe('recette');
+    expect(pushState).toHaveBeenCalledWith(
+      { hs: 1, screen: 'recette', parentPath: '/recipes' }, '', '/home-stock/recipe/12');
+
+    const back = vi.spyOn(window.history, 'back').mockImplementation(() => {});
+    el.shadowRoot!.querySelector('hs-header')!.dispatchEvent(
+      new CustomEvent('retour-demande', { bubbles: true, composed: true }));
+    await el.updateComplete;
+    expect(back).toHaveBeenCalledTimes(1);
+    expect(pushState).toHaveBeenCalledTimes(1);
+    expect(el.ecran).toBe('recettes');
+    // The pop's echo: HA re-passes the parent's route, which changes nothing.
+    el.route = { prefix: '/home-stock', path: '/recipes' };
+    await el.updateComplete;
+    expect(el.ecran).toBe('recettes');
   });
 
   it('rend la barre et l’en-tête sur un écran ordinaire', async () => {
@@ -211,7 +265,7 @@ describe('panneau : routes d’URL', () => {
   it('repose l’URL du rangement une seule fois, et jamais en pushState', async () => {
     // Ce test ne prouve QUE ça : une repose, en `replace`. Il ne distingue pas
     // les deux verrous qui empêchent l'écho de route de réarmer (l'égalité de
-    // `dernierChemin` et l'idempotence du chemin reposé) — c'est le test
+    // `lastAppliedPath` et l'idempotence du chemin reposé) — c'est le test
     // suivant qui s'en charge, et lui seul.
     const el = await monterSurUnRangementInacheve();
     const replaceState = vi.spyOn(window.history, 'replaceState');
@@ -221,17 +275,18 @@ describe('panneau : routes d’URL', () => {
     await el.updateComplete;
 
     expect(replaceState).toHaveBeenCalledTimes(1);
-    expect(replaceState).toHaveBeenCalledWith(null, '', '/home-stock/put-away');
+    expect(replaceState).toHaveBeenCalledWith(
+      expect.objectContaining({ hs: 1, screen: 'rangement' }), '', '/home-stock/put-away');
     // Un départ refusé ne mérite aucune entrée d'historique.
     expect(pushState).not.toHaveBeenCalled();
     expect(el.ecran).toBe('rangement');
   });
 
   it('un écho de route qui désigne le rangement AUTREMENT ne réarme rien', async () => {
-    // Le vrai verrou n'est pas `dernierChemin` mais l'IDEMPOTENCE du chemin
+    // Le vrai verrou n'est pas `lastAppliedPath` mais l'IDEMPOTENCE du chemin
     // reposé : `/put-away` reparse vers `rangement`, donc la cible est l'écran
     // courant et `departARisque` est faux. Pour le prouver, il faut un écho
-    // que `dernierChemin` ne peut PAS court-circuiter : un chemin
+    // que `lastAppliedPath` ne peut PAS court-circuiter : un chemin
     // textuellement différent qui désigne le même écran — exactement ce que
     // produirait une normalisation de chemin côté Home Assistant. Si le
     // verrou tenait à la seule égalité de chaînes, ce second passage
@@ -289,6 +344,26 @@ describe('panneau : routes d’URL', () => {
     expect(el.ecran).toBe('recette');
     expect((el as any).recetteOuverte).toBe(12);
     expect(el.shadowRoot!.querySelector('home-stock-recette')).not.toBeNull();
+  });
+
+  it('la ← de l’en-tête passe AUSSI par le garde-fou, sans toucher à l’historique',
+     async () => {
+    const el = await monterSurUnRangementInacheve();
+    const back = vi.spyOn(window.history, 'back').mockImplementation(() => {});
+    const replaceState = vi.spyOn(window.history, 'replaceState');
+    el.shadowRoot!.querySelector('hs-header')!.dispatchEvent(
+      new CustomEvent('retour-demande', { bubbles: true, composed: true }));
+    await el.updateComplete;
+
+    expect(el.ecran).toBe('rangement');
+    expect((el as any).navigationArmee).toBe('liste');
+    expect(back).not.toHaveBeenCalled();
+    expect(replaceState).not.toHaveBeenCalled();
+
+    (el.shadowRoot!.querySelector('.confirmer-quitter') as HTMLButtonElement).click();
+    await el.updateComplete;
+    expect(el.ecran).toBe('liste');
+    expect(window.location.pathname).toBe('/home-stock/list');
   });
 
   it('« Quitter quand même » va bien où la route voulait aller', async () => {

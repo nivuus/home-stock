@@ -124,6 +124,11 @@ describe('hiérarchie des écrans', () => {
     }
   });
 
+  it('ne dit jamais deux choses différentes avec `root` et `parent`', () => {
+    // `root` and `parent` encode the same fact; this keeps them from drifting.
+    for (const d of DESTINATIONS) expect(d.root, d.screen).toBe(d.parent === null);
+  });
+
   it('garde le parent dans la même famille', () => {
     for (const d of DESTINATIONS) {
       const parent = parentOf(d.screen);
