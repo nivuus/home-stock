@@ -6,9 +6,9 @@ import { customElement, property, state } from 'lit/decorators.js';
 import { Connexion, type Hass } from './connexion';
 import { FileAttente } from './file-attente';
 import type { ResumeDerniereFiche } from './ecrans/scanner';
-import type { ArticlePret, ResultatLookup, UniteBase } from './ecrans/fiche';
-import type { DonneesSession } from './ecrans/panier';
-import type { DonneesTicket } from './ecrans/ticket';
+import type { ReadyItem, LookupResult, UniteBase } from './ecrans/fiche';
+import type { SessionData } from './ecrans/panier';
+import type { ReceiptData } from './ecrans/ticket';
 import type { LigneRangement, LigneRangementAutonome, LigneRangementSession } from './ecrans/rangement';
 import { renderScreen } from './screens';
 import { renderLeaveConfirmation, renderShell, shellStyles } from './shell/layout';
@@ -23,11 +23,11 @@ export type { Ecran } from './shell/destinations';
 
 /** Ce que la bannière et la dernière-fiche affichent : un résumé, pas la
  *  réponse brute de `lookup`. */
-function resumeDe(resultat: ResultatLookup | null, statut: string, ignores: string[] = []): ResumeDerniereFiche | null {
-  if (!resultat) return null;
-  const nom = resultat.off?.label ?? resultat.article?.label ?? resultat.product?.name ?? resultat.code;
-  const marque = resultat.off?.brand ?? resultat.article?.brand ?? null;
-  const image = resultat.off?.image ?? resultat.article?.image ?? null;
+function resumeDe(result: LookupResult | null, statut: string, ignores: string[] = []): ResumeDerniereFiche | null {
+  if (!result) return null;
+  const nom = result.off?.label ?? result.article?.label ?? result.product?.name ?? result.code;
+  const marque = result.off?.brand ?? result.article?.brand ?? null;
+  const image = result.off?.image ?? result.article?.image ?? null;
   return { nom, marque, image, statut, ignores };
 }
 
@@ -36,7 +36,7 @@ function resumeDe(resultat: ResultatLookup | null, statut: string, ignores: stri
  *  panneau qui le fabrique, à partir du dernier résultat de `lookup` encore
  *  en main, pour que l'écran de rangement ait un emplacement et une DLC
  *  suggérés comme pour n'importe quelle autre ligne. */
-function ligneAutonomeDepuis(resultat: ResultatLookup | null, articleId: number, quantite: number,
+function ligneAutonomeDepuis(result: LookupResult | null, articleId: number, quantite: number,
                               prixUnitaire: number | null): LigneRangementAutonome {
   return {
     source: 'autonome',
@@ -44,14 +44,14 @@ function ligneAutonomeDepuis(resultat: ResultatLookup | null, articleId: number,
     article_id: articleId,
     quantity: quantite,
     unit_price: prixUnitaire,
-    product_name: resultat?.product?.name ?? resultat?.off?.label ?? resultat?.article?.label
-      ?? resultat?.off?.generic_name ?? 'Article',
-    base_unit: (resultat?.product?.base_unit as UniteBase | undefined) ?? 'piece',
-    default_location_id: resultat?.product?.default_location_id ?? null,
-    default_shelf_life_days: resultat?.product?.default_shelf_life_days ?? null,
-    brand: resultat?.off?.brand ?? resultat?.article?.brand ?? null,
-    image: resultat?.off?.image ?? resultat?.article?.image ?? null,
-    net_quantity: resultat?.article?.net_quantity ?? resultat?.off?.net_quantity ?? null,
+    product_name: result?.product?.name ?? result?.off?.label ?? result?.article?.label
+      ?? result?.off?.generic_name ?? 'Article',
+    base_unit: (result?.product?.base_unit as UniteBase | undefined) ?? 'piece',
+    default_location_id: result?.product?.default_location_id ?? null,
+    default_shelf_life_days: result?.product?.default_shelf_life_days ?? null,
+    brand: result?.off?.brand ?? result?.article?.brand ?? null,
+    image: result?.off?.image ?? result?.article?.image ?? null,
+    net_quantity: result?.article?.net_quantity ?? result?.off?.net_quantity ?? null,
   };
 }
 
@@ -64,10 +64,10 @@ export class PanneauGardeManger extends LitElement {
    *  écoute `popstate` et nous repasse la route, donc rien à écouter ici. */
   @property({ attribute: false }) route?: { prefix: string; path: string };
   @state() ecran: Ecran = 'scanner';
-  @state() enAttente = 0;
-  @state() private session: DonneesSession | null = null;
-  @state() private resultatCourant: ResultatLookup | null = null;
-  @state() private derniereFiche: ResumeDerniereFiche | null = null;
+  @state() pendingCount = 0;
+  @state() private session: SessionData | null = null;
+  @state() private currentLookup: LookupResult | null = null;
+  @state() private lastSheet: ResumeDerniereFiche | null = null;
   /** Articles rapportés seuls, hors session, encore à ranger : rien côté
    *  serveur ne les représente tant qu'ils n'ont pas de lot, donc le panneau
    *  les garde le temps que l'écran de rangement les traite. */
@@ -78,7 +78,7 @@ export class PanneauGardeManger extends LitElement {
    *  et une LECTURE que la route a demandée et qui n'a rien rendu (un
    *  `/receipt/<id>` introuvable — voir `chargerTicket`). Le nom garde son
    *  histoire ; la bannière, elle, n'est plus réservée à la file. */
-  @state() private erreurFile: string | null = null;
+  @state() private queueError: string | null = null;
   /** La cible de navigation en attente de confirmation, quand on quitte le
    *  rangement avec des articles autonomes encore en attente — `null` tant
    *  qu'aucun départ n'est armé (voir `demanderNavigation`). */
@@ -209,7 +209,7 @@ export class PanneauGardeManger extends LitElement {
     this.agentTicketConfigure = true;
     this.ticketOuvert = null;
     try {
-      this.ticketOuvert = await this.connexion!.appeler<DonneesTicket>(
+      this.ticketOuvert = await this.connexion!.appeler<ReceiptData>(
         'home_stock/receipt/get', { receipt_id: id });
     } catch {
       // Surtout pas un `catch` muet : l'écran resterait vide sans dire
@@ -218,7 +218,7 @@ export class PanneauGardeManger extends LitElement {
       // ça — plutôt qu'en reposant l'écran précédent, qui déplacerait
       // l'utilisateur sans expliquer ce qui a échoué juste après qu'il a
       // délibérément demandé CE ticket.
-      this.erreurFile = `Ticket n° ${id} introuvable ou injoignable.`;
+      this.queueError = `Ticket n° ${id} introuvable ou injoignable.`;
     }
   }
 
@@ -237,15 +237,15 @@ export class PanneauGardeManger extends LitElement {
     this.file = new FileAttente(
       window.localStorage,
       (type, charge) => this.connexion!.appeler(type, charge),
-      (_action, message) => { this.erreurFile = message; },
+      (_action, message) => { this.queueError = message; },
     );
-    this.enAttente = this.file.taille();
+    this.pendingCount = this.file.size();
     // Rejeu générique de ce qui traînait déjà dans le stockage local (une
     // page précédente, une reconnexion) : aucun appelant précis n'attend le
     // sort d'une action en particulier ici — chaque entrée porte désormais
     // sa propre promesse (voir `FileAttente.ajouter`), donc rien à purger.
     void this.file.rejouer().then(() => {
-      this.enAttente = this.file!.taille();
+      this.pendingCount = this.file!.size();
     });
     void this.actualiserSession();
     void this.connexion.abonner(() => {
@@ -296,7 +296,7 @@ export class PanneauGardeManger extends LitElement {
     // depuis longtemps démonté, personne ne réclamera leur sort — chacune
     // le résout d'elle-même.
     void this.file?.rejouer().then(() => {
-      this.enAttente = this.file!.taille();
+      this.pendingCount = this.file!.size();
     });
   };
 
@@ -305,7 +305,7 @@ export class PanneauGardeManger extends LitElement {
    *  cette enveloppe entière que le panier et le rangement lisent. */
   private async actualiserSession(): Promise<void> {
     try {
-      this.session = await this.connexion!.appeler<DonneesSession | null>('home_stock/session/current');
+      this.session = await this.connexion!.appeler<SessionData | null>('home_stock/session/current');
     } catch {
       // Hors ligne : on garde la dernière bannière connue plutôt que d'en
       // afficher une fausse.
@@ -323,13 +323,13 @@ export class PanneauGardeManger extends LitElement {
    *  entrée d'historique pour l'écran où l'on vient déjà d'arriver. */
   private async chargerFiche(code: string, naviguer = true): Promise<void> {
     try {
-      const resultat = await this.connexion!.appeler<ResultatLookup>(
+      const result = await this.connexion!.appeler<LookupResult>(
         'home_stock/lookup', { code });
-      this.resultatCourant = resultat;
+      this.currentLookup = result;
       if (naviguer) this.nav.go('fiche', code);
       else this.showScreen('fiche');
     } catch {
-      this.derniereFiche = {
+      this.lastSheet = {
         nom: code, marque: null, image: null,
         statut: 'Connexion indisponible — réessayez.',
       };
@@ -348,7 +348,7 @@ export class PanneauGardeManger extends LitElement {
    *  choisir l'emplacement et la DLC revient à l'écran « rangement », vers
    *  lequel on route directement plutôt que de laisser la valeur sur la
    *  bannière du scanner. */
-  private surArticlePret = (evenement: CustomEvent<ArticlePret>): void => {
+  private surArticlePret = (evenement: CustomEvent<ReadyItem>): void => {
     const { articleId, quantite, prixUnitaire, mode, offDroppedFields } = evenement.detail;
     if (mode === 'panier') {
       // Le refus (s'il y en a un) est déjà annoncé par la bannière French
@@ -357,18 +357,18 @@ export class PanneauGardeManger extends LitElement {
       this.file!.ajouter('home_stock/session/add_line', {
         article_id: articleId, quantity: quantite, unit_price: prixUnitaire,
       });
-      this.enAttente = this.file!.taille();
+      this.pendingCount = this.file!.size();
       void this.file!.rejouer().then(() => {
-        this.enAttente = this.file!.taille();
+        this.pendingCount = this.file!.size();
       });
-      this.derniereFiche = resumeDe(this.resultatCourant, 'Ajouté au panier.', offDroppedFields);
-      this.resultatCourant = null;
+      this.lastSheet = resumeDe(this.currentLookup, 'Ajouté au panier.', offDroppedFields);
+      this.currentLookup = null;
       this.nav.go('scanner');
       return;
     }
-    const ligne = ligneAutonomeDepuis(this.resultatCourant, articleId, quantite, prixUnitaire);
+    const ligne = ligneAutonomeDepuis(this.currentLookup, articleId, quantite, prixUnitaire);
     this.enAttenteRangement = [...this.enAttenteRangement, ligne];
-    this.resultatCourant = null;
+    this.currentLookup = null;
     this.nav.go('rangement');
   };
 
@@ -414,7 +414,7 @@ export class PanneauGardeManger extends LitElement {
    *  store_line…) : c'est ce signal qui tient le compteur affiché à jour,
    *  plutôt qu'un panneau qui devrait connaître le détail de leurs écritures. */
   private surFileChangee = (): void => {
-    this.enAttente = this.file!.taille();
+    this.pendingCount = this.file!.size();
   };
 
   /** Les lignes de la session encore à ranger — vide tant qu'aucune session
@@ -471,14 +471,14 @@ export class PanneauGardeManger extends LitElement {
   /** The open receipt, and whether a reading entity is set. Opened from
    *  Courses (a new photo, `ticket-ouvert`) or from a row of Plus → Tickets
    *  (`ticket-choisi`, loaded by id). */
-  @state() ticketOuvert: DonneesTicket | null = null;
+  @state() ticketOuvert: ReceiptData | null = null;
   @state() agentTicketConfigure = true;
 
   private surAllerListe = (): void => {
     this.demanderNavigation('liste');
   };
 
-  private surTicketOuvert = (e: CustomEvent<{ ticket: DonneesTicket | null;
+  private surTicketOuvert = (e: CustomEvent<{ ticket: ReceiptData | null;
                                               agent_configure?: boolean }>): void => {
     this.ticketOuvert = e.detail.ticket;
     this.agentTicketConfigure = e.detail.agent_configure ?? true;
@@ -605,9 +605,9 @@ export class PanneauGardeManger extends LitElement {
     return { shopping: aRanger || enPanier };
   }
 
-  /** The floating Scan button, on the three working tabs (spec
-   *  « Structure »): Liste, Stock and Courses. Plus has nothing to do with
-   *  what it would read. */
+  /** The floating Scan button, on the three working tabs (the spec's
+   *  structure section): list, stock and shopping. The more tab has nothing
+   *  to do with what it would read. */
   private get actionPrimaire(): { icon: IconName; label: string; text: string } | null {
     const offered = this.nav.tabFor(this.ecran) !== 'more' && this.ecran !== 'scanner';
     return offered ? { icon: 'scan', label: 'Scanner un article', text: 'Scanner' } : null;
@@ -620,8 +620,8 @@ export class PanneauGardeManger extends LitElement {
     if (tab) this.demanderNavigation(tab.root);
   };
 
-  private surErreurAcquittee = (): void => {
-    this.erreurFile = null;
+  private onErrorAcknowledged = (): void => {
+    this.queueError = null;
   };
 
   static styles = [tokens, shellStyles];
@@ -629,16 +629,16 @@ export class PanneauGardeManger extends LitElement {
   render() {
     return renderShell({
       current: this.ecran, tab: this.nav.tabFor(this.ecran), hass: this.hass, narrow: this.narrow, large: this.large,
-      pending: this.enAttente, error: this.erreurFile,
+      pending: this.pendingCount, error: this.queueError,
       badges: this.pastilles, action: this.actionPrimaire,
       // The item sheet leaves the screen to the camera: no tab bar. The
       // header stays — `/item/<code>` is a shareable URL and the deliberate
-      // target of « Quitter quand même », so it needs a way out.
+      // target of the leave confirmation, so it needs a way out.
       fullScreen: this.ecran === 'fiche',
       content: renderScreen({
         screen: this.ecran, hass: this.hass, connexion: this.connexion, file: this.file,
-        pending: this.enAttente, large: this.large, session: this.session,
-        lookup: this.resultatCourant, lastSheet: this.derniereFiche,
+        pending: this.pendingCount, large: this.large, session: this.session,
+        lookup: this.currentLookup, lastSheet: this.lastSheet,
         linesToStore: this.lignesARanger, productToEat: this.produitAManger,
         recipe: this.recetteOuverte, recipeMeal: this.repasDeLaRecette,
         mealToValidate: this.repasAValider,
@@ -657,7 +657,7 @@ export class PanneauGardeManger extends LitElement {
         tab: this.surOngletChoisi,
         action: () => this.demanderNavigation('scanner'),
         back: this.goUp,
-        errorAcknowledged: this.surErreurAcquittee,
+        errorAcknowledged: this.onErrorAcknowledged,
       },
     });
   }

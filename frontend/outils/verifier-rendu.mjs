@@ -1224,8 +1224,8 @@ const SCENARIOS = [
       },
     },
     actions: [{ type: 'click-nav', ecran: 'liste' }],
-    ecranAttendu: 'home-stock-liste',
-    elementAttendu: { enfant: 'home-stock-liste', selector: '.cochees' },
+    ecranAttendu: 'home-stock-list',
+    elementAttendu: { enfant: 'home-stock-list', selector: '.cochees' },
   },
   {
     // Pas de `click-nav` : « Ticket » n'est pas une destination de la barre,
@@ -1297,7 +1297,7 @@ const SCENARIOS = [
       },
     },
     actions: [{ type: 'click-nav', ecran: 'liste' }],
-    ecranAttendu: 'home-stock-liste',
+    ecranAttendu: 'home-stock-list',
     elementAttendu: { enfant: 'hs-nav-bar', selector: '.destination.active' },
     // A root has nowhere to go up: no ←, the sidebar menu instead. Without
     // the negative check, a header always showing a ← would look flawless.
@@ -1365,7 +1365,7 @@ const SCENARIOS = [
         mode: 'rangement', offDroppedFields: [],
       } },
       { type: 'route', path: '/item/3229820129488' },
-      { type: 'click-in-child', enfant: null, selector: '.confirmer-quitter' },
+      { type: 'click-in-child', enfant: null, selector: '.confirm-leave' },
     ],
     ecranAttendu: 'home-stock-fiche',
     // The case behind F6: we ARRIVE here through « Quitter quand même »,
@@ -1395,7 +1395,7 @@ const SCENARIOS = [
       },
     },
     actions: [{ type: 'click-nav', ecran: 'liste' }],
-    ecranAttendu: 'home-stock-liste',
+    ecranAttendu: 'home-stock-list',
     // Narrow (the harness sets it like HA, up to 870 px): the sidebar toggle
     // must be there, measured for target size and contrast like the rest.
     // Wider, HA's sidebar is on screen and the toggle must NOT be: the same
@@ -1522,7 +1522,7 @@ async function monterEtMesurer({ fixture, actions, cibleMinPx, contrasteMin, sty
       'home-stock-reglages', 'home-stock-consommation', 'home-stock-journal',
       'home-stock-recettes', 'home-stock-recette', 'home-stock-validation',
       'home-stock-planning', 'home-stock-piles', 'home-stock-equipements',
-      'home-stock-liste', 'home-stock-ticket', 'home-stock-plus', 'home-stock-tickets'];
+      'home-stock-list', 'home-stock-ticket', 'home-stock-plus', 'home-stock-tickets'];
     for (const nom of enfants) {
       const enfant = panneau.shadowRoot.querySelector(nom);
       if (enfant && enfant.updateComplete) await enfant.updateComplete;
@@ -2140,7 +2140,7 @@ const SCENARIOS_HA_CHARGE = [
       },
     },
     actions: [{ type: 'click-nav', ecran: 'liste' }],
-    ecranAttendu: 'home-stock-liste',
+    ecranAttendu: 'home-stock-list',
     // La preuve que c'est bien la branche `<ha-svg-icon>` de `hs-icon` qui
     // est rendue : sans elle, ce scénario mesurerait le même repli que les
     // autres et ne prouverait rien de plus.

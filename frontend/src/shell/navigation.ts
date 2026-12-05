@@ -184,8 +184,8 @@ export class Navigator {
 
   /** Moves through the history and, once `popstate` lands, goes to the
    *  target from the screen the landed entry holds. For an unwind this pops
-   *  to the tab-level entry, so recipes → recipe → Liste leaves only the
-   *  list. Nothing is shown and nothing is written until then: a `go` in the
+   *  to the tab-level entry, so recipes → recipe → the list tab leaves only
+   *  the list. Nothing is shown and nothing is written until then: a `go` in the
    *  meantime only replaces the target, and `back` waits. */
   private traverse(delta: number, target: Target): void {
     this.pending = target;

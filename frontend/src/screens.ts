@@ -10,9 +10,9 @@ import type { Connexion, Hass } from './connexion';
 import type { FileAttente } from './file-attente';
 import type { Ecran } from './shell/destinations';
 import type { ResumeDerniereFiche } from './ecrans/scanner';
-import type { ArticlePret, ResultatLookup } from './ecrans/fiche';
-import type { DonneesSession } from './ecrans/panier';
-import type { DonneesTicket } from './ecrans/ticket';
+import type { ReadyItem, LookupResult } from './ecrans/fiche';
+import type { SessionData } from './ecrans/panier';
+import type { ReceiptData } from './ecrans/ticket';
 import type { LigneRangement } from './ecrans/rangement';
 import './ecrans/scanner';
 import './ecrans/fiche';
@@ -43,20 +43,20 @@ export type ScreenContext = {
   file?: FileAttente;
   pending: number;
   large: boolean;
-  session: DonneesSession | null;
-  lookup: ResultatLookup | null;
+  session: SessionData | null;
+  lookup: LookupResult | null;
   lastSheet: ResumeDerniereFiche | null;
   linesToStore: LigneRangement[];
   productToEat: number | null;
   recipe: number | null;
   recipeMeal: number | null;
   mealToValidate: number | null;
-  receipt: DonneesTicket | null;
+  receipt: ReceiptData | null;
   receiptAgentConfigured: boolean;
   on: {
     queueChanged: () => void;
     codeRead: (e: CustomEvent<{ code: string }>) => void;
-    itemReady: (e: CustomEvent<ArticlePret>) => void;
+    itemReady: (e: CustomEvent<ReadyItem>) => void;
     sessionChanged: () => void;
     standaloneStored: (e: CustomEvent<{ id: string }>) => void;
     putAwayDone: () => void;
@@ -72,7 +72,7 @@ export function renderScreen(c: ScreenContext): TemplateResult | typeof nothing 
     case 'fiche':
       if (!c.lookup) break;
       return html`
-        <home-stock-fiche .resultat=${c.lookup}
+        <home-stock-fiche .result=${c.lookup}
           .mode=${c.session?.session?.state === 'shopping' ? 'panier' : 'rangement'}
           .connexion=${c.connexion} .file=${c.file} @article-pret=${c.on.itemReady}>
         </home-stock-fiche>`;
@@ -144,9 +144,9 @@ export function renderScreen(c: ScreenContext): TemplateResult | typeof nothing 
         </home-stock-equipements>`;
     case 'liste':
       return html`
-        <home-stock-liste .connexion=${c.connexion} .file=${c.file} .money=${money}
+        <home-stock-list .connexion=${c.connexion} .file=${c.file} .money=${money}
           .enAttente=${c.pending} .large=${c.large} @file-changee=${c.on.queueChanged}>
-        </home-stock-liste>`;
+        </home-stock-list>`;
     case 'ticket':
       return html`
         <home-stock-ticket .connexion=${c.connexion} .file=${c.file} .money=${money}
@@ -176,7 +176,7 @@ function renderShopping(c: ScreenContext): TemplateResult {
   const shopping = c.session?.session?.state === 'shopping';
   const toStore = c.linesToStore.length;
   return html`
-    <home-stock-session .donnees=${c.session} .connexion=${c.connexion}
+    <home-stock-session .data=${c.session} .connexion=${c.connexion}
       .money=${c.connexion?.money()} .file=${c.file} .enAttente=${c.pending}
       @session-changee=${c.on.sessionChanged} @file-changee=${c.on.queueChanged}>
     </home-stock-session>
@@ -186,7 +186,7 @@ function renderShopping(c: ScreenContext): TemplateResult {
         ${`Ranger ${toStore} article${toStore > 1 ? 's' : ''}`}
       </hs-button>` : nothing}
     ${shopping && c.session ? html`
-      <home-stock-panier .donnees=${c.session} .connexion=${c.connexion}
+      <home-stock-panier .data=${c.session} .connexion=${c.connexion}
         .money=${c.connexion?.money()} .file=${c.file} .enAttente=${c.pending}
         @file-changee=${c.on.queueChanged}>
       </home-stock-panier>` : nothing}`;

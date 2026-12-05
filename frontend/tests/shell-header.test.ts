@@ -46,7 +46,7 @@ describe('en-tête', () => {
   it('émet la demande de retour', async () => {
     const el = await monter({ current: 'reglages' });
     const recu = vi.fn();
-    el.addEventListener('retour-demande', recu);
+    el.addEventListener('back-requested', recu);
     const retour = el.shadowRoot!.querySelector('hs-back-button')!;
     (await rendu(retour)).querySelector('button')!.click();
     expect(recu).toHaveBeenCalledTimes(1);
@@ -79,7 +79,7 @@ describe('en-tête', () => {
     expect(el.shadowRoot!.querySelector('.erreur')!.textContent)
       .toContain('Stock insuffisant');
     const recu = vi.fn();
-    el.addEventListener('erreur-acquittee', recu);
+    el.addEventListener('error-acknowledged', recu);
     (el.shadowRoot!.querySelector('.fermer-erreur') as HTMLElement).click();
     expect(recu).toHaveBeenCalledTimes(1);
   });

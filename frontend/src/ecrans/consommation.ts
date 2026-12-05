@@ -28,6 +28,9 @@ const LIBELLE_MOTIF: Record<Motif, string> = {
   consumption: 'Mangé', waste: 'Jeté', expired: 'Périmé',
 };
 
+/** Shown when the screen is opened bare from the more tab, with no product. */
+const NO_PRODUCT_HINT = 'Choisissez un article dans le Stock, ou scannez-le, pour dire ce que vous en mangez.';
+
 /** `MAX_PARTS` côté serveur (`const.py`), validé par `_PARTS`
  *  (`validators.py`) sur `parts_total` comme sur `parts_mine` : au-delà, le
  *  serveur refuse. Dupliquée ici plutôt qu'importée — il n'existe aucun
@@ -247,10 +250,7 @@ export class EcranConsommation extends LitElement {
     if (this.productId === null) {
       // Opened bare from Plus: no product named yet. Interim until the eaten
       // log exists — never a blank page.
-      return html`
-        <p class="sans-produit">
-          Choisissez un article dans le Stock, ou scannez-le, pour dire ce que vous en mangez.
-        </p>`;
+      return html`<p class="sans-produit">${NO_PRODUCT_HINT}</p>`;
     }
     if (!this.produit) return nothing;
 

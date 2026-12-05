@@ -14,7 +14,7 @@ import { LitElement, html, css, nothing, type PropertyValues } from 'lit';
 import { customElement, property, state } from 'lit/decorators.js';
 import type { Connexion } from '../connexion';
 import type { FileAttente } from '../file-attente';
-import { prixBaseDepuisSaisie, prixPaquetAffiche, type UniteBase } from './fiche';
+import { prixBaseDepuisSaisie, displayedPackPrice, type UniteBase } from './fiche';
 import { tokens } from '../shell/ui/tokens';
 import { formatMoney, type MoneyFormat } from '../money';
 
@@ -81,7 +81,7 @@ export type Magasin = {
   last_seen: string | null;
 };
 
-export type DonneesSession = {
+export type SessionData = {
   session: EnTeteSession;
   lines: LigneSession[];
   totals: Totaux;
@@ -116,7 +116,7 @@ export function grouperParRayon(lignes: LigneSession[]): { rayon: string; lignes
 
 @customElement('home-stock-panier')
 export class EcranPanier extends LitElement {
-  @property({ attribute: false }) donnees: DonneesSession | null = null;
+  @property({ attribute: false }) data: SessionData | null = null;
   @property({ attribute: false }) connexion?: Connexion;
   /** How amounts are written (locale and currency, from Home Assistant). Set
    *  by the panel from `Connexion.money()`. */
@@ -159,11 +159,11 @@ export class EcranPanier extends LitElement {
   @state() private seulementHorsListe = false;
 
   protected willUpdate(changed: PropertyValues): void {
-    if (changed.has('donnees')) {
+    if (changed.has('data')) {
       // Un rafraîchissement désarme une suppression en attente : re-armer
       // est un appui, le risque de la garder est un panier vidé par erreur.
       this.ligneArmee = null;
-      for (const ligne of this.donnees?.lines ?? []) {
+      for (const ligne of this.data?.lines ?? []) {
         if (this.quantiteVueParLigne[ligne.id] !== ligne.quantity) {
           this.quantiteVueParLigne[ligne.id] = ligne.quantity;
           if (this.deltaParLigne[ligne.id]) {
@@ -253,7 +253,7 @@ export class EcranPanier extends LitElement {
   private valeurPrix(ligne: LigneSession): string {
     const saisie = this.prixSaisiParLigne[ligne.id];
     if (saisie !== undefined) return saisie;
-    return prixPaquetAffiche(ligne.unit_price, ligne.base_unit, ligne.net_quantity);
+    return displayedPackPrice(ligne.unit_price, ligne.base_unit, ligne.net_quantity);
   }
 
   private rendreLigne(ligne: LigneSession) {
@@ -319,30 +319,30 @@ export class EcranPanier extends LitElement {
   }
 
   render() {
-    const donnees = this.donnees;
-    if (!donnees) return html`<p class="vide">Aucune session de courses ouverte.</p>`;
-    const groupes = grouperParRayon(donnees.lines);
-    const enCaisse = donnees.session.state !== 'shopping';
-    const total = formatMoney(donnees.totals.total, this.money!); // policy: allow-fr (existing local)
+    const data = this.data;
+    if (!data) return html`<p class="vide">Aucune session de courses ouverte.</p>`;
+    const groupes = grouperParRayon(data.lines);
+    const enCaisse = data.session.state !== 'shopping';
+    const total = formatMoney(data.totals.total, this.money!);
     return html`
       <section class="entete">
-        <p class="magasin">${donnees.session.store ?? 'Sans enseigne'}</p>
+        <p class="magasin">${data.session.store ?? 'Sans enseigne'}</p>
         <p class="total">${total}</p>
       </section>
 
-      ${this.rendreRepartition(donnees.totals)}
+      ${this.rendreRepartition(data.totals)}
 
       ${this.enAttente > 0 ? html`
         <p class="en-attente">${this.enAttente} envoi${this.enAttente > 1 ? 's' : ''} en attente de réseau</p>
       ` : nothing}
 
-      ${donnees.lines.length === 0 ? html`<p class="vide">Le panier est vide.</p>` : nothing}
+      ${data.lines.length === 0 ? html`<p class="vide">Le panier est vide.</p>` : nothing}
 
-      ${(donnees.totals.off_list_lines ?? 0) > 0 ? html`
+      ${(data.totals.off_list_lines ?? 0) > 0 ? html`
         <button class="hors-liste"
           aria-pressed=${this.seulementHorsListe ? 'true' : 'false'}
           @click=${() => { this.seulementHorsListe = !this.seulementHorsListe; }}>
-          ${`${donnees.totals.off_list_lines} hors liste`}
+          ${`${data.totals.off_list_lines} hors liste`}
         </button>
       ` : nothing}
 
@@ -353,7 +353,7 @@ export class EcranPanier extends LitElement {
         </section>
       `)}
 
-      <button class="checkout" ?disabled=${donnees.totals.lines === 0 || enCaisse} @click=${this.passerEnCaisse}>
+      <button class="checkout" ?disabled=${data.totals.lines === 0 || enCaisse} @click=${this.passerEnCaisse}>
         ${enCaisse ? 'Déjà en caisse' : 'Passage en caisse'}
       </button>
     `;

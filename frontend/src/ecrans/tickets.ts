@@ -11,19 +11,19 @@ import { customElement, property, state } from 'lit/decorators.js';
 import type { Connexion } from '../connexion';
 import { formatMoney, type MoneyFormat } from '../money';
 import { tokens } from '../shell/ui/tokens';
-import { ETATS, type DonneesTicket } from './ticket';
+import { RECEIPT_STATE_LABELS, type ReceiptData } from './ticket';
 import '../shell/ui/hs-card';
 import '../shell/ui/hs-nav-list';
 
 /** One row of `receipt/list`: the receipt columns plus the store's name. */
-export type TicketResume = Pick<DonneesTicket,
+export type ReceiptSummary = Pick<ReceiptData,
   'id' | 'captured_at' | 'purchased_on' | 'state' | 'total'> & { store_name: string | null };
 
 /** The purchase date when the reading found one, else the capture date —
  *  written in the person's locale. A bare `YYYY-MM-DD` is read as a local
  *  calendar day, never as UTC midnight, which would show the day before
  *  west of Greenwich. */
-export function dateDuTicket(ticket: TicketResume, locale: string): string {
+export function dateDuTicket(ticket: ReceiptSummary, locale: string): string {
   const jour = /^(\d{4})-(\d{2})-(\d{2})$/.exec(ticket.purchased_on ?? '');
   const date = jour
     ? new Date(Number(jour[1]), Number(jour[2]) - 1, Number(jour[3]))
@@ -37,8 +37,8 @@ export class EcranTickets extends LitElement {
   @property({ attribute: false }) connexion?: Connexion;
   @property({ attribute: false }) money?: MoneyFormat;
 
-  @state() private tickets: TicketResume[] | null = null;
-  @state() private erreur: string | null = null;
+  @state() private tickets: ReceiptSummary[] | null = null;
+  @state() private error: string | null = null;
 
   static styles = [tokens, css`
     :host {
@@ -46,7 +46,7 @@ export class EcranTickets extends LitElement {
       max-width: 600px; margin: 0 auto;
       padding: var(--hs-space-4) var(--hs-space-3) var(--hs-space-6);
     }
-    .vide, .erreur { margin: var(--hs-space-4) var(--hs-space-2); color: var(--hs-text-2); }
+    .empty, .error { margin: var(--hs-space-4) var(--hs-space-2); color: var(--hs-text-2); }
   `];
 
   connectedCallback(): void {
@@ -57,14 +57,14 @@ export class EcranTickets extends LitElement {
   private async charger(): Promise<void> {
     if (!this.connexion) return;
     try {
-      const reponse = await this.connexion.appeler<{ receipts: TicketResume[] }>(
+      const reponse = await this.connexion.appeler<{ receipts: ReceiptSummary[] }>(
         'home_stock/receipt/list');
       this.tickets = reponse.receipts;
-      this.erreur = null;
+      this.error = null;
     } catch {
       // Said on screen, never swallowed: an empty list would claim there
       // are no receipts.
-      this.erreur = 'Impossible de charger les tickets — réessayez plus tard.';
+      this.error = 'Impossible de charger les tickets — réessayez plus tard.';
     }
   }
 
@@ -75,16 +75,16 @@ export class EcranTickets extends LitElement {
   };
 
   render() {
-    if (this.erreur) return html`<p class="erreur" role="alert">${this.erreur}</p>`;
+    if (this.error) return html`<p class="error" role="alert">${this.error}</p>`;
     if (this.tickets === null) return html``;
     if (this.tickets.length === 0) {
-      return html`<p class="vide">Aucun ticket pour l’instant : photographiez-le à la fin des courses.</p>`;
+      return html`<p class="empty">Aucun ticket pour l’instant : photographiez-le à la fin des courses.</p>`;
     }
     const locale = this.money?.locale ?? navigator.language;
     const items = this.tickets.map((t) => ({
       id: String(t.id),
       label: [dateDuTicket(t, locale), t.store_name].filter(Boolean).join(' · '),
-      supporting: ETATS[t.state] ?? t.state,
+      supporting: RECEIPT_STATE_LABELS[t.state] ?? t.state,
       trailing: t.total !== null && this.money ? formatMoney(t.total, this.money) : undefined,
       icon: 'receipt' as const,
     }));

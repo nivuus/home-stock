@@ -1,8 +1,8 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import '../src/ecrans/ticket';
-import type { DonneesTicket } from '../src/ecrans/ticket';
+import type { ReceiptData } from '../src/ecrans/ticket';
 
-function ligneLue(partiel: Partial<DonneesTicket['lines'][number]> & { id: number }) {
+function ligneLue(partiel: Partial<ReceiptData['lines'][number]> & { id: number }) {
   return {
     receipt_id: 1, position: partiel.id, label: `LIGNE ${partiel.id}`,
     quantity: 1, unit_price: 1.05, total_price: 1.05, line_id: null,
@@ -17,7 +17,7 @@ function ligneChariot(id: number, label: string) {
            unit_price: 1.0, base_unit: 'ml', brand: null };
 }
 
-function ticket(partiel: Partial<DonneesTicket> = {}): DonneesTicket {
+function ticket(partiel: Partial<ReceiptData> = {}): ReceiptData {
   return {
     id: 1, session_id: 1, media_content_id: 'media-source://media_source/local/t.jpg',
     captured_at: '2026-08-21T20:00:00', state: 'read', store_id: 1,
@@ -35,14 +35,14 @@ function fausseFile() {
 }
 
 function monter(props: {
-  ticket?: DonneesTicket | null;
+  ticket?: ReceiptData | null;
   agentConfigure?: boolean;
   file?: ReturnType<typeof fausseFile>;
   televerser?: ReturnType<typeof vi.fn>;
   enAttente?: number;
 } = {}) {
   const element = document.createElement('home-stock-ticket') as HTMLElement & {
-    ticket: DonneesTicket | null; agentConfigure: boolean; file?: unknown;
+    ticket: ReceiptData | null; agentConfigure: boolean; file?: unknown;
     televerser?: unknown; enAttente: number; large: boolean;
     updateComplete: Promise<boolean>;
   };
@@ -267,13 +267,13 @@ describe('<home-stock-ticket>', () => {
 // --- lot 6 : le rapprochement côte à côte -----------------------------------
 //
 // Le brief demandait « la photo à gauche, les lignes à droite ». Le panneau
-// n'a JAMAIS affiché la photo d'un ticket : `DonneesTicket` ne porte qu'un
+// n'a JAMAIS affiché la photo d'un ticket : `ReceiptData` ne porte qu'un
 // `media_content_id`, un identifiant de source média que le navigateur ne sait
 // pas charger tel quel. Ce qu'on compare vraiment en rapprochant, c'est le
 // TEXTE LU (`raw`) contre les lignes — et lui existe. C'est donc lui qui passe
 // à gauche.
 
-function monterTicket(options: { large: boolean; ticket?: DonneesTicket;
+function monterTicket(options: { large: boolean; ticket?: ReceiptData;
                                  file?: ReturnType<typeof fausseFile> }) {
   const element = monter({ ticket: options.ticket ?? ticket({
     raw: 'LECLERC\nLAIT 1L      1,05\nPAIN         1,05\nTOTAL        2,10',

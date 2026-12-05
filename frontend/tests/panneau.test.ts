@@ -126,7 +126,7 @@ function sessionOuverte(etat: 'shopping' | 'to_store', store: string | null, lig
   };
 }
 
-/** Une liste de courses vide, mais BIEN FORMÉE : `home-stock-liste` se charge
+/** Une liste de courses vide, mais BIEN FORMÉE : `home-stock-list` se charge
  *  toute seule au montage, et un `{}` la fait exploser au rendu. */
 const LISTE_VIDE = {
   items: [], store_id: null, store_name: null,
@@ -238,7 +238,7 @@ describe('panneau : le scan devient une fiche, avec le bon mode', () => {
     const fiche = element.shadowRoot!.querySelector('home-stock-fiche') as any;
     expect(fiche).not.toBeNull();
     expect(fiche.mode).toBe('panier');
-    expect(fiche.resultat).toEqual(RESULTAT_FACTICE);
+    expect(fiche.result).toEqual(RESULTAT_FACTICE);
   });
 
   it('route vers la fiche en mode rangement quand il n’y a pas de session', async () => {
@@ -296,7 +296,7 @@ describe('panneau : l’ajout au panier passe par la file hors-ligne', () => {
    *  propre DOM interne, il faut passer par l'élément qui l'écoute. */
   async function monterSurLaFiche(hass: Hass & { connection: { sendMessagePromise: ReturnType<typeof vi.fn> } }) {
     const element = document.createElement('home-stock-panel') as HTMLElement & {
-      hass: Hass; updateComplete: Promise<boolean>; enAttente: number;
+      hass: Hass; updateComplete: Promise<boolean>; pendingCount: number;
     };
     element.hass = hass;
     document.body.appendChild(element);
@@ -336,7 +336,7 @@ describe('panneau : l’ajout au panier passe par la file hors-ligne', () => {
     expect(file).toHaveLength(1);
     expect(file[0].type).toBe('home_stock/session/add_line');
     expect(file[0].charge.article_id).toBe(42);
-    expect((element as any).enAttente).toBe(1);
+    expect((element as any).pendingCount).toBe(1);
   });
 
   it('envoie tout de suite quand le réseau répond, et vide la file', async () => {
@@ -353,7 +353,7 @@ describe('panneau : l’ajout au panier passe par la file hors-ligne', () => {
     }));
     await laisserPasserLesMicrotaches();
 
-    expect((element as any).enAttente).toBe(0);
+    expect((element as any).pendingCount).toBe(0);
     expect(hass.connection.sendMessagePromise).toHaveBeenCalledWith(
       expect.objectContaining({ type: 'home_stock/session/add_line', article_id: 42 }));
   });
@@ -498,8 +498,8 @@ describe('panneau : parcours complet, du scan au lot rangé', () => {
     await (element as any).updateComplete;
     expect(element.ecran).toBe('courses');
     const panier = element.shadowRoot!.querySelector('home-stock-panier') as any;
-    expect(panier.donnees.lines).toHaveLength(1);
-    expect(panier.donnees.totals.total).toBe(etatSession.totals.total);
+    expect(panier.data.lines).toHaveLength(1);
+    expect(panier.data.totals.total).toBe(etatSession.totals.total);
 
     // 4. Passage en caisse depuis l'écran panier.
     const boutonCaisse = panier.shadowRoot.querySelector('.checkout') as HTMLButtonElement;
@@ -664,8 +664,8 @@ describe('panneau : quitter le rangement avec des articles autonomes en attente 
     // Toujours sur le rangement : le premier appui arme, il ne navigue pas.
     expect(element.ecran).toBe('rangement');
     expect(element.shadowRoot!.querySelector('.confirmation-quitter-rangement')).not.toBeNull();
-    expect(element.shadowRoot!.querySelector('.confirmer-quitter')).not.toBeNull();
-    expect(element.shadowRoot!.querySelector('.annuler-quitter')).not.toBeNull();
+    expect(element.shadowRoot!.querySelector('.confirm-leave')).not.toBeNull();
+    expect(element.shadowRoot!.querySelector('.cancel-leave')).not.toBeNull();
   });
 
   it('reste sur le rangement si l’utilisateur choisit « Rester ici »', async () => {
@@ -674,7 +674,7 @@ describe('panneau : quitter le rangement avec des articles autonomes en attente 
     await cliquerOnglet(element, 'list');
     await element.updateComplete;
 
-    (element.shadowRoot!.querySelector('.annuler-quitter') as HTMLButtonElement).click();
+    (element.shadowRoot!.querySelector('.cancel-leave') as HTMLButtonElement).click();
     await element.updateComplete;
 
     expect(element.ecran).toBe('rangement');
@@ -689,7 +689,7 @@ describe('panneau : quitter le rangement avec des articles autonomes en attente 
     await cliquerOnglet(element, 'list');
     await element.updateComplete;
 
-    (element.shadowRoot!.querySelector('.confirmer-quitter') as HTMLButtonElement).click();
+    (element.shadowRoot!.querySelector('.confirm-leave') as HTMLButtonElement).click();
     await element.updateComplete;
 
     // The « Liste » tab leads to its root.
@@ -1463,7 +1463,7 @@ describe('la navigation du lot 4', () => {
     await element.updateComplete;
 
     expect(element.ecran).toBe('liste');
-    expect(element.shadowRoot!.querySelector('home-stock-liste')).not.toBeNull();
+    expect(element.shadowRoot!.querySelector('home-stock-list')).not.toBeNull();
     // L'ancienne barre retirait le bouton de l'écran courant, ce qui décalait
     // tous les autres à chaque navigation. Les quatre onglets ne bougent
     // plus jamais — c'est le repère.
@@ -1522,7 +1522,7 @@ const BALISE_ECRAN: Record<string, string> = {
   recettes: 'home-stock-recettes', recette: 'home-stock-recette',
   planning: 'home-stock-planning', validation: 'home-stock-validation',
   piles: 'home-stock-piles', equipements: 'home-stock-equipements',
-  liste: 'home-stock-liste', ticket: 'home-stock-ticket',
+  liste: 'home-stock-list', ticket: 'home-stock-ticket',
 };
 
 describe('panneau : le socle de la vue dense (lot 6)', () => {

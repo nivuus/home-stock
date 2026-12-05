@@ -27,7 +27,7 @@ function monter(props: { donnees?: DonneesListe | null;
                          file?: { ajouter: ReturnType<typeof vi.fn>;
                                   rejouer?: ReturnType<typeof vi.fn> };
                          enAttente?: number } = {}) {
-  const element = document.createElement('home-stock-liste') as HTMLElement & {
+  const element = document.createElement('home-stock-list') as HTMLElement & {
     donnees: DonneesListe | null; file?: unknown; enAttente: number; large: boolean;
     updateComplete: Promise<boolean>;
   };
@@ -62,7 +62,7 @@ describe('grouperListeParRayon', () => {
   });
 });
 
-describe('<home-stock-liste>', () => {
+describe('<home-stock-list>', () => {
   afterEach(() => { document.body.innerHTML = ''; });
 
   it('groupe les lignes par rayon, dans l’ordre du magasin', async () => {
@@ -236,7 +236,7 @@ function monterListe(large: boolean, lignes = QUATRE_RAYONS) {
   return element;
 }
 
-describe('<home-stock-liste> : la vue dense (lot 6)', () => {
+describe('<home-stock-list> : la vue dense (lot 6)', () => {
   afterEach(() => { document.body.innerHTML = ''; });
 
   it('range les rayons en colonnes au-delà de 1000 px', async () => {

@@ -50,7 +50,7 @@ export type LigneChariot = {
   movements?: number;
 };
 
-export type DonneesTicket = {
+export type ReceiptData = {
   id: number;
   session_id: number | null;
   media_content_id: string;
@@ -70,7 +70,7 @@ export type DonneesTicket = {
   total_gap: number | null;
 };
 
-export const ETATS: Record<DonneesTicket['state'], string> = {
+export const RECEIPT_STATE_LABELS: Record<ReceiptData['state'], string> = {
   pending: 'Lecture en cours…',
   read: 'Ticket lu',
   failed: 'Lecture impossible',
@@ -110,7 +110,7 @@ export const DOSSIER_TICKETS = 'media-source://media_source/local/home_stock/rec
 
 @customElement('home-stock-ticket')
 export class EcranTicket extends LitElement {
-  @property({ attribute: false }) ticket: DonneesTicket | null = null;
+  @property({ attribute: false }) ticket: ReceiptData | null = null;
   @property({ attribute: false }) connexion?: Connexion;
   /** How amounts are written (locale and currency, from Home Assistant). Set
    *  by the panel from `Connexion.money()`. */
@@ -262,11 +262,11 @@ export class EcranTicket extends LitElement {
     `;
   }
 
-  private rendreTicket(ticket: DonneesTicket) {
+  private rendreTicket(ticket: ReceiptData) {
     const mouvements = this.mouvementsACorriger();
     return html`
       <section class="entete">
-        <p class="etat">${ETATS[ticket.state]}</p>
+        <p class="etat">${RECEIPT_STATE_LABELS[ticket.state]}</p>
         ${ticket.total !== null ? html`
           <p class="total">${formatMoney(ticket.total, this.money!)}</p>
         ` : nothing}

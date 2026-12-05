@@ -1,9 +1,9 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import '../src/panneau';
-import { dateDuTicket, type TicketResume } from '../src/ecrans/tickets';
+import { dateDuTicket, type ReceiptSummary } from '../src/ecrans/tickets';
 import type { Hass } from '../src/connexion';
 
-const RECU: TicketResume = {
+const RECU: ReceiptSummary = {
   id: 12, captured_at: '2026-08-21T20:00:00', purchased_on: '2026-08-21',
   state: 'read', total: 23.4, store_name: 'Biocoop',
 };
@@ -120,13 +120,13 @@ describe('écran Tickets', () => {
 
   it('dit quand il n’y a aucun ticket, et quand la liste ne se charge pas', async () => {
     const vide = await monter('/more/receipts', { ...REPONSES, 'home_stock/receipt/list': { receipts: [] } });
-    await attendre(() => !!ecranTickets(vide).shadowRoot?.querySelector('.vide'));
-    expect(ecranTickets(vide).shadowRoot!.querySelector('.vide')).not.toBeNull();
+    await attendre(() => !!ecranTickets(vide).shadowRoot?.querySelector('.empty'));
+    expect(ecranTickets(vide).shadowRoot!.querySelector('.empty')).not.toBeNull();
     document.body.innerHTML = '';
     const sansListe = { ...REPONSES };
     delete sansListe['home_stock/receipt/list'];
     const panne = await monter('/more/receipts', sansListe);
-    await attendre(() => !!ecranTickets(panne).shadowRoot?.querySelector('.erreur'));
+    await attendre(() => !!ecranTickets(panne).shadowRoot?.querySelector('.error'));
     expect(ecranTickets(panne).shadowRoot!.querySelector('[role="alert"]')).not.toBeNull();
   });
 
@@ -144,7 +144,7 @@ describe('écran Tickets', () => {
 
     const landed = new Promise((r) => window.addEventListener('popstate', () => setTimeout(r, 0), { once: true }));
     el.shadowRoot!.querySelector('hs-header')!.dispatchEvent(
-      new CustomEvent('retour-demande', { bubbles: true, composed: true }));
+      new CustomEvent('back-requested', { bubbles: true, composed: true }));
     await landed;
     await el.updateComplete;
     expect(el.ecran).toBe('tickets');

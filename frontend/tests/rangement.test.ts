@@ -398,7 +398,7 @@ describe('rangement d’un article rapporté seul, hors ligne', () => {
 
     expect(lots).toHaveLength(1);
     expect(mouvements).toHaveLength(1);
-    expect(file.taille()).toBe(0);
+    expect(file.size()).toBe(0);
 
     document.body.innerHTML = '';
   });

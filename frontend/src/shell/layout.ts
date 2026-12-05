@@ -41,10 +41,10 @@ export function renderShell(v: ShellView): TemplateResult {
       <hs-nav-bar class="navigation" .current=${v.current} .tab=${v.tab} .rail=${v.large}
         .badges=${v.badges} .action=${v.action}
         @onglet-choisi=${v.on.tab} @action-primaire=${v.on.action}></hs-nav-bar>`}
-      <div class="colonne">
+      <div class="column">
         <hs-header .current=${v.current} .hass=${v.hass} .narrow=${v.narrow}
           .pending=${v.pending} .error=${v.error}
-          @retour-demande=${v.on.back} @erreur-acquittee=${v.on.errorAcknowledged}></hs-header>
+          @back-requested=${v.on.back} @error-acknowledged=${v.on.errorAcknowledged}></hs-header>
         <main class="contenu">${v.content}</main>
       </div>
       <!-- OVER the content, never instead of it: the screen underneath stays
@@ -54,6 +54,13 @@ export function renderShell(v: ShellView): TemplateResult {
     </div>`;
 }
 
+// One single-line string per message: French UI text stays out of the
+// template's continuation lines.
+const LEAVE_WARNING =
+  'Des articles rapportés seuls n’ont pas encore été rangés : ils seront perdus si vous quittez maintenant.';
+const LEAVE_CONFIRM = 'Quitter quand même';
+const LEAVE_CANCEL = 'Rester ici';
+
 /** The two-tap leave confirmation of the put-away screen. Not
  *  `window.confirm`: its touch targets, contrast and language are not ours,
  *  and where system popups are off (Fully Kiosk) it silently returns
@@ -61,12 +68,9 @@ export function renderShell(v: ShellView): TemplateResult {
 export function renderLeaveConfirmation(onConfirm: () => void, onCancel: () => void): TemplateResult {
   return html`
     <div class="confirmation-quitter-rangement">
-      <p>
-        Des articles rapportés seuls n’ont pas encore été rangés : ils seront perdus si vous quittez
-        maintenant.
-      </p>
-      <button class="confirmer-quitter" @click=${onConfirm}>Quitter quand même</button>
-      <button class="annuler-quitter" @click=${onCancel}>Rester ici</button>
+      <p>${LEAVE_WARNING}</p>
+      <button class="confirm-leave" @click=${onConfirm}>${LEAVE_CONFIRM}</button>
+      <button class="cancel-leave" @click=${onCancel}>${LEAVE_CANCEL}</button>
     </div>`;
 }
 
@@ -79,7 +83,7 @@ export const shellStyles = css`
      overlay. */
   .coquille { position: relative; display: flex; flex-direction: column-reverse; height: 100%; }
   .coquille.large { flex-direction: row; }
-  .colonne { flex: 1; display: flex; flex-direction: column; min-height: 0; }
+  .column { flex: 1; display: flex; flex-direction: column; min-height: 0; }
   .contenu { flex: 1; overflow-y: auto; }
   .navigation { flex: 0 0 auto; }
   .ranger { display: block; margin: var(--hs-space-3); }
@@ -94,7 +98,7 @@ export const shellStyles = css`
     background: var(--hs-surface); color: var(--hs-text);
   }
   .confirmation-quitter-rangement p { margin: 0; }
-  .confirmer-quitter, .annuler-quitter {
+  .confirm-leave, .cancel-leave {
     min-height: var(--hs-touch); width: 100%;
     border-radius: var(--hs-radius-s); border: none; font-size: 0.95rem;
     font-family: var(--hs-font); cursor: pointer;
@@ -102,9 +106,9 @@ export const shellStyles = css`
   /* A border, not a fill: no text holds 4.5:1 on --hs-danger under the
      default HA theme (spec § 6.1 ter). Two taps protect this gesture, not
      its colour. */
-  .confirmer-quitter {
+  .confirm-leave {
     background: var(--hs-surface); color: var(--hs-text);
     border: 2px solid var(--hs-danger);
   }
-  .annuler-quitter { background: var(--hs-accent); color: var(--hs-on-accent); }
+  .cancel-leave { background: var(--hs-accent); color: var(--hs-on-accent); }
 `;

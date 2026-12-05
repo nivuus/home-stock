@@ -142,7 +142,7 @@ export class FileAttente {
     return { cle: contenu.idempotency_key as string, sort, reponse };
   }
 
-  taille(): number {
+  size(): number {
     return this.actions.length;
   }
 

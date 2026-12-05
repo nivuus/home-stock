@@ -1,8 +1,8 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import '../src/ecrans/fiche';
-import { prixBaseDepuisSaisie, prixPaquetAffiche } from '../src/ecrans/fiche';
+import { prixBaseDepuisSaisie, displayedPackPrice } from '../src/ecrans/fiche';
 import type { Connexion } from '../src/connexion';
-import type { ResultatLookup } from '../src/ecrans/fiche';
+import type { LookupResult } from '../src/ecrans/fiche';
 
 /** Attend que les microtâches en attente (le `.then()` de la validation, qui
  *  appelle le réseau avant d'émettre l'événement) se soient exécutées. */
@@ -18,7 +18,7 @@ const CANDIDATS = [
   { product_id: 5, name: 'Porridge', score: 0.1 },
 ];
 
-function resultatInconnu(partiel: Partial<ResultatLookup> = {}): ResultatLookup {
+function resultatInconnu(partiel: Partial<LookupResult> = {}): LookupResult {
   return {
     code: '3229820129488', known: false, article: null, product: null,
     off: {
@@ -36,7 +36,7 @@ function resultatInconnu(partiel: Partial<ResultatLookup> = {}): ResultatLookup 
   };
 }
 
-function resultatConnu(partiel: Partial<ResultatLookup> = {}): ResultatLookup {
+function resultatConnu(partiel: Partial<LookupResult> = {}): LookupResult {
   return {
     code: '1', known: true,
     article: { id: 42, label: 'Muesli Bjorg', brand: 'Bjorg', net_quantity: 500,
@@ -50,14 +50,14 @@ function resultatConnu(partiel: Partial<ResultatLookup> = {}): ResultatLookup {
   };
 }
 
-function creer(resultat: ResultatLookup, options: {
+function creer(result: LookupResult, options: {
   mode?: 'panier' | 'rangement'; connexion?: Connexion; file?: { ajouter: ReturnType<typeof vi.fn> };
 } = {}) {
   const element = document.createElement('home-stock-fiche') as HTMLElement & {
-    resultat: ResultatLookup; mode: 'panier' | 'rangement'; connexion?: Connexion; file?: unknown;
+    result: LookupResult; mode: 'panier' | 'rangement'; connexion?: Connexion; file?: unknown;
     updateComplete: Promise<boolean>;
   };
-  element.resultat = resultat;
+  element.result = result;
   element.mode = options.mode ?? 'rangement';
   if (options.connexion) element.connexion = options.connexion;
   if (options.file) element.file = options.file;
@@ -299,25 +299,25 @@ describe('conversion prix paquet <-> prix par unité de base (fonctions pures)',
   });
 
   it('affiche le prix du paquet à partir du prix par unité de base (aller-retour, au poids)', () => {
-    expect(prixPaquetAffiche(0.005, 'g', 500)).toBe('2,50');
-    expect(prixPaquetAffiche(prixBaseDepuisSaisie('2,50', 'g', 500), 'g', 500)).toBe('2,50');
+    expect(displayedPackPrice(0.005, 'g', 500)).toBe('2,50');
+    expect(displayedPackPrice(prixBaseDepuisSaisie('2,50', 'g', 500), 'g', 500)).toBe('2,50');
   });
 
   it('affiche le prix par unité de base tel quel à la pièce', () => {
-    expect(prixPaquetAffiche(2.5, 'piece', null)).toBe('2,50');
+    expect(displayedPackPrice(2.5, 'piece', null)).toBe('2,50');
   });
 
   it('n’affiche rien pour un produit pesé sans poids : pas de faux diviseur visible', () => {
-    expect(prixPaquetAffiche(0.005, 'g', null)).toBe('');
+    expect(displayedPackPrice(0.005, 'g', null)).toBe('');
   });
 
   it('rend une chaîne vide quand il n’y a pas de prix', () => {
-    expect(prixPaquetAffiche(null, 'g', 500)).toBe('');
+    expect(displayedPackPrice(null, 'g', 500)).toBe('');
   });
 });
 
 describe('cas n°1 — produit à la pièce : le paquet est l’unité, jamais de diviseur', () => {
-  function resultatPiece(partiel: Partial<ResultatLookup> = {}): ResultatLookup {
+  function resultatPiece(partiel: Partial<LookupResult> = {}): LookupResult {
     return resultatConnu({
       article: { id: 42, label: 'Œufs', brand: null, net_quantity: 500, image: null,
                 nutriscore: null, kcal_per_base_unit: null },
@@ -420,7 +420,7 @@ describe('cas n°2 — produit pesé, poids déjà connu : diviseur normal', () 
 });
 
 describe('cas n°3 — produit pesé, poids INCONNU : le cas le plus courant du catalogue', () => {
-  function resultatPoidsInconnu(partiel: Partial<ResultatLookup> = {}): ResultatLookup {
+  function resultatPoidsInconnu(partiel: Partial<LookupResult> = {}): LookupResult {
     return resultatConnu({
       article: { id: 55, label: 'Farine', brand: null, net_quantity: null, image: null,
                 nutriscore: null, kcal_per_base_unit: null },

@@ -158,7 +158,7 @@ describe('panneau : routes d’URL', () => {
     const landed = new Promise((resolve) => window.addEventListener('popstate',
       () => setTimeout(resolve, 0), { once: true }));
     el.shadowRoot!.querySelector('hs-header')!.dispatchEvent(
-      new CustomEvent('retour-demande', { bubbles: true, composed: true }));
+      new CustomEvent('back-requested', { bubbles: true, composed: true }));
     await landed;
     await el.updateComplete;
     expect(el.ecran).toBe('plus');
@@ -205,7 +205,7 @@ describe('panneau : routes d’URL', () => {
     const landed = new Promise((resolve) => window.addEventListener('popstate',
       () => setTimeout(resolve, 0), { once: true }));
     el.shadowRoot!.querySelector('hs-header')!.dispatchEvent(
-      new CustomEvent('retour-demande', { bubbles: true, composed: true }));
+      new CustomEvent('back-requested', { bubbles: true, composed: true }));
     await landed;
     await el.updateComplete;
     expect(historyGo).toHaveBeenCalledWith(-1);
@@ -405,7 +405,7 @@ describe('panneau : routes d’URL', () => {
     await el.updateComplete;
     expect((el as any).navigationArmee).toBe('fiche');
 
-    (el.shadowRoot!.querySelector('.confirmer-quitter') as HTMLButtonElement).click();
+    (el.shadowRoot!.querySelector('.confirm-leave') as HTMLButtonElement).click();
     await laisserPasserLesMicrotaches();
     await el.updateComplete;
 
@@ -413,7 +413,7 @@ describe('panneau : routes d’URL', () => {
     // Pas seulement l'écran : la fiche doit être MONTÉE, avec son résultat.
     const fiche = el.shadowRoot!.querySelector('home-stock-fiche') as any;
     expect(fiche).not.toBeNull();
-    expect(fiche.resultat.code).toBe('3229820129488');
+    expect(fiche.result.code).toBe('3229820129488');
     expect(el.shadowRoot!.querySelector('home-stock-scanner')).toBeNull();
   });
 
@@ -423,7 +423,7 @@ describe('panneau : routes d’URL', () => {
     await el.updateComplete;
     expect((el as any).navigationArmee).toBe('recette');
 
-    (el.shadowRoot!.querySelector('.confirmer-quitter') as HTMLButtonElement).click();
+    (el.shadowRoot!.querySelector('.confirm-leave') as HTMLButtonElement).click();
     await laisserPasserLesMicrotaches();
     await el.updateComplete;
 
@@ -438,7 +438,7 @@ describe('panneau : routes d’URL', () => {
     const historyGo = vi.spyOn(window.history, 'go');
     const replaceState = vi.spyOn(window.history, 'replaceState');
     el.shadowRoot!.querySelector('hs-header')!.dispatchEvent(
-      new CustomEvent('retour-demande', { bubbles: true, composed: true }));
+      new CustomEvent('back-requested', { bubbles: true, composed: true }));
     await el.updateComplete;
 
     expect(el.ecran).toBe('rangement');
@@ -446,7 +446,7 @@ describe('panneau : routes d’URL', () => {
     expect(historyGo).not.toHaveBeenCalled();
     expect(replaceState).not.toHaveBeenCalled();
 
-    (el.shadowRoot!.querySelector('.confirmer-quitter') as HTMLButtonElement).click();
+    (el.shadowRoot!.querySelector('.confirm-leave') as HTMLButtonElement).click();
     await el.updateComplete;
     expect(el.ecran).toBe('courses');
     expect(window.location.pathname).toBe('/home-stock/shopping');
@@ -457,7 +457,7 @@ describe('panneau : routes d’URL', () => {
     el.route = { prefix: '/home-stock', path: '/catalog' };
     await el.updateComplete;
 
-    (el.shadowRoot!.querySelector('.confirmer-quitter') as HTMLButtonElement).click();
+    (el.shadowRoot!.querySelector('.confirm-leave') as HTMLButtonElement).click();
     await el.updateComplete;
     expect(el.ecran).toBe('catalogue');
   });
@@ -477,7 +477,7 @@ describe('panneau : routes d’URL', () => {
     const pendant = el.shadowRoot!.querySelector('home-stock-rangement');
     expect(pendant).toBe(avant);
 
-    (el.shadowRoot!.querySelector('.annuler-quitter') as HTMLButtonElement).click();
+    (el.shadowRoot!.querySelector('.cancel-leave') as HTMLButtonElement).click();
     await el.updateComplete;
 
     const apres = el.shadowRoot!.querySelector('home-stock-rangement') as HTMLElement;
@@ -517,7 +517,7 @@ describe('panneau : routes d’URL', () => {
   it('remonte au retour de l’en-tête vers Plus depuis une URL ouverte directement', async () => {
     const el = await monter('/more/settings');
     const entete = el.shadowRoot!.querySelector('hs-header')!;
-    entete.dispatchEvent(new CustomEvent('retour-demande', { bubbles: true, composed: true }));
+    entete.dispatchEvent(new CustomEvent('back-requested', { bubbles: true, composed: true }));
     await el.updateComplete;
     expect(el.ecran).toBe('plus');
     expect(window.location.pathname).toBe('/home-stock/more');

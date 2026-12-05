@@ -66,7 +66,7 @@ export class HsHeader extends LitElement {
   `];
 
   private back = (): void => {
-    this.dispatchEvent(new CustomEvent('retour-demande', { bubbles: true, composed: true }));
+    this.dispatchEvent(new CustomEvent('back-requested', { bubbles: true, composed: true }));
   };
 
   render() {
@@ -87,7 +87,7 @@ export class HsHeader extends LitElement {
           <hs-icon name="alert"></hs-icon>
           <span class="message-erreur">${this.error}</span>
           <button class="fermer-erreur" @click=${() => this.dispatchEvent(
-            new CustomEvent('erreur-acquittee', { bubbles: true, composed: true }))}>OK</button>
+            new CustomEvent('error-acknowledged', { bubbles: true, composed: true }))}>OK</button>
         </p>` : nothing}`;
   }
 }
