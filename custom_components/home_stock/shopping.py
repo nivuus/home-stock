@@ -344,11 +344,13 @@ class ShoppingService:
             result = self.store_line_within(
                 conn, line, location_id=location_id, best_before=best_before,
                 best_before_estimated=best_before_estimated)
+            if result["already_stored"]:
+                # A late replay must not overwrite a default location the
+                # person changed in between: only a real put-away teaches.
+                return result
             if remember_location:
                 repo.update_product_fields(
                     conn, line["product_id"], {"default_location_id": location_id})
-            if result["already_stored"]:
-                return result
             # A trip that left the shop with lines still to put away becomes
             # `done` when the last one is stored — through close_within, which
             # learns the route only if the trip has not already done so.
@@ -368,13 +370,15 @@ class ShoppingService:
         """
         if best_before is None and best_before_estimated:
             raise ValueError("an estimated best-before date needs a date")
-        if conn.execute("SELECT 1 FROM location WHERE id = ?",
-                        (location_id,)).fetchone() is None:
-            raise ShoppingError("Cet emplacement n'existe pas.")
         line_id = int(line["id"])
+        # A replay of a line already stored answers what was done, even if
+        # its location has been deleted since: checked before the location.
         if line["stored_at"]:
             return {"line_id": line_id, "batch_id": line["batch_id"],
                     "already_stored": True}
+        if conn.execute("SELECT 1 FROM location WHERE id = ?",
+                        (location_id,)).fetchone() is None:
+            raise ShoppingError("Cet emplacement n'existe pas.")
         # record_price_observation=False: the price was already recorded,
         # with its shop, at scan time in add_line() — put-away is not a
         # second observation.

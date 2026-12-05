@@ -327,6 +327,39 @@ def test_an_unknown_location_is_refused_and_teaches_nothing(service):
     assert repo.get_product(service.manager.db.read(), 3)["default_location_id"] is None
 
 
+def test_a_replay_of_a_stored_line_answers_even_if_its_location_is_gone(service):
+    session = service.start(store="Leclerc")
+    (mystery,) = _scan(service, MYSTERY)
+    _finish(service, session["id"])
+    with service.manager.db.write() as conn:
+        conn.execute("INSERT INTO location (id, name, kind) VALUES (3, 'Cave', 'pantry')")
+    first = service.store_line(mystery, location_id=3, best_before=None)
+    with service.manager.db.write() as conn:
+        conn.execute("UPDATE batch SET location_id = 1 WHERE id = ?", (first["batch_id"],))
+        conn.execute("DELETE FROM location WHERE id = 3")
+
+    again = service.store_line(mystery, location_id=3, best_before=None)
+
+    assert again == {"line_id": mystery, "batch_id": first["batch_id"],
+                     "already_stored": True}
+
+
+def test_a_replayed_put_away_does_not_overwrite_a_location_changed_since(service):
+    session = service.start(store="Leclerc")
+    (mystery,) = _scan(service, MYSTERY)
+    _finish(service, session["id"])
+    service.store_line(mystery, location_id=2, best_before=None,
+                       remember_location=True)
+    with service.manager.db.write() as conn:
+        conn.execute("UPDATE product SET default_location_id = 1 WHERE id = 3")
+
+    again = service.store_line(mystery, location_id=2, best_before=None,
+                               remember_location=True)
+
+    assert again["already_stored"] is True
+    assert repo.get_product(service.manager.db.read(), 3)["default_location_id"] == 1
+
+
 # --- the list ------------------------------------------------------------------
 
 def test_ticked_items_leave_the_list_scanned_or_not(service):
